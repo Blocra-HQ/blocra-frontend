@@ -1,3 +1,5 @@
+import { validateAddress, type ChainType } from '@/services/AddressValidationService';
+
 export const validateEmail = (email: string): boolean => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
@@ -31,11 +33,9 @@ export const validatePassword = (password: string): {
   };
 };
 
-export const validateWalletAddress = (address: string): boolean => {
-  // Starknet addresses are 64 characters long and start with 0x
-  const starknetRegex = /^0x[0-9a-fA-F]{63,64}$/;
-  return starknetRegex.test(address);
-};
+/** Checks an address in the format of the given chain (Stellar by default). */
+export const validateWalletAddress = (address: string, chainType: ChainType = 'stellar'): boolean =>
+  validateAddress(address, chainType).isValid;
 
 export const validateDeadline = (deadline: string): boolean => {
   const deadlineDate = new Date(deadline);

@@ -1,4 +1,4 @@
-import { STARKNET_RPCS } from "@/config/chains";
+import { SOROBAN_RPC_URL, STELLAR_NETWORK } from "@/integrations/stellar-network";
 import { buildApiUrl } from "@/config/api";
 
 /**
@@ -49,7 +49,8 @@ export const debugEnvironment = () => {
   console.log('Production:', import.meta.env.PROD);
   console.log('Development:', import.meta.env.DEV);
   console.log('Backend URL:', import.meta.env.VITE_BACKEND_URL);
-  console.log('RPC URL:', import.meta.env.VITE_STARKNET_RPC_URL);
+  console.log('Stellar network:', STELLAR_NETWORK);
+  console.log('Stellar RPC URL:', SOROBAN_RPC_URL);
   
   // Device info
   console.log('User Agent:', navigator.userAgent);
@@ -111,7 +112,7 @@ export const debugBackendConnection = async () => {
 export const debugRPCConnection = async () => {
   console.group('⚡ RPC Connection Test');
   
-  const rpcUrl = STARKNET_RPCS[0];
+  const rpcUrl = SOROBAN_RPC_URL;
   console.log('Testing RPC:', rpcUrl);
   
   try {
@@ -121,8 +122,7 @@ export const debugRPCConnection = async () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         jsonrpc: '2.0',
-        method: 'starknet_blockNumber',
-        params: [],
+        method: 'getLatestLedger',
         id: 1,
       }),
     });
@@ -134,7 +134,7 @@ export const debugRPCConnection = async () => {
     if (response.ok) {
       const data = await response.json();
       console.log('✅ RPC is reachable!');
-      console.log('Current block:', data.result);
+      console.log('Latest ledger:', data.result?.sequence);
       console.groupEnd();
       return true;
     } else {
@@ -170,7 +170,7 @@ export const runAllDiagnostics = async () => {
       console.log('- Check CORS settings on backend');
     }
     if (!rpcOk) {
-      console.log('- Check VITE_STARKNET_RPC_URL in environment variables');
+      console.log('- Check VITE_STELLAR_RPC_URL in environment variables');
       console.log('- Try a different RPC endpoint');
       console.log('- Check if RPC is blocked by network/firewall');
     }

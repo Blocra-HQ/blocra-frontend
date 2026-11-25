@@ -1,10 +1,12 @@
 import { useRpcEndpoint } from '@/hooks/useRpcEndpoint';
+import { useChain } from '@/contexts/ChainContext';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Network } from 'lucide-react'; // ✅ valid icon
 
 export function RpcStatus() {
   const { activeEndpoint, status } = useRpcEndpoint();
+  const { currentChain } = useChain();
 
   const statusColors = {
     connecting: 'bg-yellow-500/20 text-yellow-500',
@@ -30,7 +32,7 @@ export function RpcStatus() {
           {status === 'connected'
             ? `Connected to ${new URL(activeEndpoint || '').hostname}`
             : status === 'connecting'
-              ? 'Connecting to Starknet...'
+              ? `Connecting to ${currentChain.name}...`
               : 'Connection Failed - Check Console'}
         </p>
       </TooltipContent>

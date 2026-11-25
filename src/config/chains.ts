@@ -416,9 +416,3 @@ export const SUPPORTED_CHAINS: ChainConfig[] = [
 export function getChain(id: string): ChainConfig | undefined {
   return SUPPORTED_CHAINS.find((c) => c.id === id);
 }
-
-/** Starknet RPCs, with VITE_STARKNET_RPC_URL (if set) tried first. */
-export const STARKNET_RPCS: string[] = [
-  ...(import.meta.env.VITE_STARKNET_RPC_URL ? [import.meta.env.VITE_STARKNET_RPC_URL as string] : []),
-  ...(getChain('starknet')?.rpcs ?? []),
-];

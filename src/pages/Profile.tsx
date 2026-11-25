@@ -338,7 +338,7 @@ export default function Profile() {
                     <div className="flex items-center space-x-1">
                       <TrendingUp className="w-4 h-4 text-chart-success" />
                       <span className="font-semibold text-chart-success">
-                        0 STRK
+                        0 XLM
                       </span>
                     </div>
                   </div>

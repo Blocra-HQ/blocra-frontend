@@ -7,7 +7,7 @@ export class PDFReportService {
     contractInfo: any,
     stats: any,
     aiReport: string,
-    chainName: string = 'STARKNET'
+    chainName: string = 'Stellar'
   ): Promise<Blob> {
     const pdf = new jsPDF();
     let yPos = 30;

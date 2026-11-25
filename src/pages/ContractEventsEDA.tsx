@@ -24,147 +24,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { useChain } from '@/contexts/ChainContext';
 import { validateAddress, getAddressPlaceholder } from '@/services/AddressValidationService';
 import { universalEventFetcher } from '@/services/UniversalEventFetcher';
-import { STARKNET_RPCS } from "@/config/chains";
 import { contractStatsToWidgets, HANDOFF_KEY, type HandoffDashboard } from '@/lib/contractDashboard';
-
-
-const RPC_ENDPOINTS = STARKNET_RPCS;
-
-let currentRpcIndex = 0;
-
-function getRpcUrl() {
-  return RPC_ENDPOINTS[currentRpcIndex];
-}
-
-function switchToNextRpc() {
-  currentRpcIndex = (currentRpcIndex + 1) % RPC_ENDPOINTS.length;
-}
-
-// Helper to fetch latest block number
-async function getLatestBlockNumber() {
-  for (let i = 0; i < RPC_ENDPOINTS.length; i++) {
-    try {
-      const body = {
-        jsonrpc: "2.0",
-        method: "starknet_blockNumber",
-        params: [],
-        id: 1
-      };
-      const res = await fetch(getRpcUrl(), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      const data = await res.json();
-      if (data.result) {
-        console.log('Using RPC:', getRpcUrl());
-        return data.result;
-      }
-    } catch (e) {
-      console.log('RPC failed:', getRpcUrl(), e);
-      switchToNextRpc();
-    }
-  }
-  throw new Error('All RPC endpoints failed');
-}
-
-// Helper to fetch block timestamp
-async function getBlockTimestamp(block_number: number) {
-  try {
-    const body = {
-      jsonrpc: "2.0",
-      method: "starknet_getBlockWithTxs",
-      params: [{ block_number }],
-      id: 1
-    };
-    const res = await fetch(getRpcUrl(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-    const data = await res.json();
-    return data.result?.timestamp;
-  } catch (e) {
-    return null;
-  }
-}
-
-// Estimate the block number from two weeks ago
-async function estimateBlockFromTwoWeeksAgo() {
-  const now = Math.floor(Date.now() / 1000);
-  const twoWeeksAgo = now - 14 * 24 * 60 * 60;
-  const latest = await getLatestBlockNumber();
-  let low = 0;
-  let high = latest;
-  let result = 0;
-  // Binary search for block closest to twoWeeksAgo
-  while (low <= high) {
-    const mid = Math.floor((low + high) / 2);
-    const ts = await getBlockTimestamp(mid);
-    if (!ts) break;
-    if (ts < twoWeeksAgo) {
-      low = mid + 1;
-    } else {
-      result = mid;
-      high = mid - 1;
-    }
-  }
-  return result;
-}
-
-
-
-async function getContractInfo(contractAddress: string, provider: any) {
-  try {
-    // Try to get contract class to determine type
-    const classHash = await provider.getClassHashAt(contractAddress);
-    const contractClass = await provider.getClass(classHash);
-
-    // Analyze contract based on ABI/interface
-    let contractType = 'Unknown Contract';
-    let contractName = 'Unknown';
-
-    if (contractClass.abi) {
-      const functions = contractClass.abi.filter((item: any) => item.type === 'function').map((f: any) => f.name);
-      const events = contractClass.abi.filter((item: any) => item.type === 'event').map((e: any) => e.name);
-
-      // Detect contract type based on functions/events
-      if (functions.includes('transfer') && functions.includes('balanceOf')) {
-        contractType = 'ERC20 Token';
-        // Try to get token name
-        try {
-          const nameResult = await provider.callContract({
-            contractAddress,
-            entrypoint: 'name',
-            calldata: []
-          });
-          if (nameResult.result && nameResult.result.length > 0) {
-            contractName = nameResult.result[0];
-          }
-        } catch (e) {
-          contractName = 'ERC20 Token';
-        }
-      } else if (functions.includes('transferFrom') && functions.includes('tokenURI')) {
-        contractType = 'ERC721 NFT';
-        contractName = 'NFT Collection';
-      } else if (functions.includes('swap') || functions.includes('addLiquidity')) {
-        contractType = 'DEX/AMM';
-        contractName = 'DEX Contract';
-      } else if (functions.includes('deposit') && functions.includes('withdraw')) {
-        contractType = 'DeFi Protocol';
-        contractName = 'DeFi Contract';
-      } else if (events.includes('Transfer') && events.includes('Approval')) {
-        contractType = 'Token Contract';
-        contractName = 'Token';
-      }
-    }
-
-    return { contractType, contractName, classHash };
-  } catch (error) {
-    console.log('Could not fetch contract info:', error);
-    return { contractType: 'Smart Contract', contractName: 'Contract', classHash: null };
-  }
-}
 
 async function fetchEvents(contractAddress: string, chain: any, onProgress?: (message: string) => void) {
   try {
@@ -643,7 +503,7 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
       }
       
       if (errorMessage.includes('Contract not found')) {
-        setError('Contract not found. Please verify the address is deployed on Starknet mainnet.');
+        setError(`Contract not found. Please verify the address is deployed on ${currentChain.name}.`);
       } else if (errorMessage.includes('Invalid contract address')) {
         setError('Invalid contract address. Please check the format and try again.');
       } else if (errorMessage.includes('Failed to fetch') || errorMessage.includes('NetworkError')) {

@@ -215,7 +215,6 @@ Vite reads these at build time (`.env`, `.env.production`, or your host's settin
 | `VITE_STELLAR_NETWORK` | `testnet` | Network passphrase for Freighter signing and the explorer links (`mainnet` or `testnet`). Match it to where the report registry is deployed. |
 | `VITE_STELLAR_RPC_URL` | `soroban-testnet.stellar.org` (testnet) | Soroban RPC for report-registry reads and writes. |
 | `VITE_REPORT_REGISTRY_CONTRACT_ID` | testnet registry `CD7UABTK…5CPW` | Report registry contract to publish to and verify against. |
-| `VITE_STARKNET_RPC_URL` | none | Optional Starknet RPC tried before the built-in list. |
 | `VITE_GOOGLE_CLIENT_ID` | none | Google sign-in button, if enabled. |
 
 Contract events and dashboards use each chain's RPC list in `src/config/chains.ts` (Stellar mainnet
