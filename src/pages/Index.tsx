@@ -381,9 +381,9 @@ const Index = () => {
                   </p>
                 </CardHeader>
                 <CardContent className="flex items-center justify-center">
-                  <ChartBox height={250} ready={pieData.length > 0} empty={`No transactions in the latest ${blockWord}`}>
+                  <ChartBox height={140 + 22 * pieData.length} ready={pieData.length > 0} empty={`No transactions in the latest ${blockWord}`}>
                     <PieChart>
-                      <Pie data={pieData} cx="50%" cy="50%" labelLine={false} label={false} outerRadius={70} dataKey="value">
+                      <Pie data={pieData} cx="50%" cy={70} labelLine={false} label={false} outerRadius={62} dataKey="value">
                         {pieData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
                       </Pie>
                       <Tooltip />
@@ -614,9 +614,9 @@ const Index = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Zap className="h-5 w-5 text-red-500" />
-                    Block Utilization
+                    {labels.BlockWord} Utilization
                   </CardTitle>
-                  <p className="text-xs text-muted-foreground">Gas used as a share of the block gas limit</p>
+                  <p className="text-xs text-muted-foreground">{labels.utilization}</p>
                 </CardHeader>
                 <CardContent>
                   <ChartBox height={300} ready={hasUtilization} empty={`Not reported for ${currentChain.name}`}>
@@ -732,12 +732,12 @@ const Index = () => {
               <Card className="border-l-4 border-l-orange-500">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-xs font-medium text-muted-foreground">Block Utilization</p>
+                    <p className="text-xs font-medium text-muted-foreground">{labels.BlockWord} Utilization</p>
                     <BarChart3 className="h-4 w-4 text-orange-500" />
                   </div>
                   <div className="text-xl font-bold">{summary.utilization}</div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {summary.utilization === DASH ? `Not reported for ${currentChain.name}` : 'Gas used of the block gas limit'}
+                    {summary.utilization === DASH ? `Not reported for ${currentChain.name}` : labels.utilization}
                   </p>
                 </CardContent>
               </Card>

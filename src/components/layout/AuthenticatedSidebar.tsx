@@ -71,11 +71,11 @@ export function AuthenticatedSidebar({ className }: AuthenticatedSidebarProps) {
           {/* Header */}
           <div className="flex h-16 items-center justify-between gap-3 px-4 border-b border-border">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full overflow-hidden bg-primary/10 flex items-center justify-center border border-border">
+              <div className="w-10 h-10 shrink-0">
                 <img
-                  src="/blocra-logo.png"
+                  src="/logo.svg"
                   alt="BlocRA Logo"
-                  className="w-full h-full object-cover"
+                  className="w-full h-full"
                 />
               </div>
               <span className="text-base sm:text-lg font-bold text-foreground whitespace-nowrap">
@@ -161,6 +161,7 @@ export function AuthenticatedSidebar({ className }: AuthenticatedSidebarProps) {
                 </div>
               )}
 
+              {user && (
               <Button
                 variant="outline"
                 size="sm"
@@ -170,6 +171,7 @@ export function AuthenticatedSidebar({ className }: AuthenticatedSidebarProps) {
                 <LogOut className="w-4 h-4 mr-2" />
                 Sign Out
               </Button>
+              )}
             </div>
           </div>
         </div>

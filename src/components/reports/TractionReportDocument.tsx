@@ -136,7 +136,7 @@ export function TractionReportDocument({
             </dd>
           </dl>
         </div>
-        <img src="/blocra-logo.png" alt="BlocRA" className="h-14 w-14 rounded-full border border-zinc-200 shrink-0" />
+        <img src="/logo.svg" alt="BlocRA" className="h-14 w-14 shrink-0" />
       </header>
 
       {/* 2. Partial data */}

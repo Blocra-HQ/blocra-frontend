@@ -18,6 +18,9 @@ export interface BlockchainStats {
   /** Gas (EVM, Cosmos), L1 + L2 gas (Starknet) or compute units (Solana). */
   gas_used?: number | null;
   gas_limit?: number | null;
+  /** Stellar ledger capacity: operations in the transaction set, and the ledger's limit. */
+  capacity_used?: number | null;
+  capacity_limit?: number | null;
   /** Gas requested by the block's transactions (Cosmos). */
   gas_wanted?: number | null;
   total_fees: string | null;
@@ -151,6 +154,8 @@ export interface ChainLabels {
   workInMillions: boolean;
   /** "Reverted" where a failed transaction still lands in the block (EVM, Starknet), else "Failed". */
   failed: string;
+  /** What block utilization measures, for the card and chart. */
+  utilization: string;
 }
 
 export function chainLabels(type: ChainKind): ChainLabels {
@@ -161,6 +166,7 @@ export function chainLabels(type: ChainKind): ChainLabels {
         work: 'Operations', workChart: 'Operations',
         workDescription: 'Operations applied in each ledger',
         workInMillions: false, failed: 'Failed',
+        utilization: 'Operations in the ledger of its operation limit',
       };
     case 'starknet':
       return {
@@ -168,6 +174,7 @@ export function chainLabels(type: ChainKind): ChainLabels {
         work: 'Gas used', workChart: 'L1 + L2 gas (M)',
         workDescription: 'L1 + L2 gas consumed in each block (millions)',
         workInMillions: true, failed: 'Reverted',
+        utilization: 'Gas used of the block gas limit',
       };
     case 'solana':
       return {
@@ -175,6 +182,7 @@ export function chainLabels(type: ChainKind): ChainLabels {
         work: 'Compute units', workChart: 'Compute units (M)',
         workDescription: 'Compute units consumed in each block (millions)',
         workInMillions: true, failed: 'Failed',
+        utilization: 'Gas used of the block gas limit',
       };
     case 'cosmos':
       return {
@@ -182,6 +190,7 @@ export function chainLabels(type: ChainKind): ChainLabels {
         work: 'Gas used', workChart: 'Gas used (M)',
         workDescription: 'Gas used by each block\'s transactions (millions)',
         workInMillions: true, failed: 'Failed',
+        utilization: 'Gas used of the block gas limit',
       };
     default:
       return {
@@ -189,6 +198,7 @@ export function chainLabels(type: ChainKind): ChainLabels {
         work: 'Gas used', workChart: 'Gas used (M)',
         workDescription: 'Gas used in each block (millions)',
         workInMillions: true, failed: 'Reverted',
+        utilization: 'Gas used of the block gas limit',
       };
   }
 }
@@ -269,10 +279,14 @@ export function txKindRows(stats: BlockchainStats, type: ChainKind): { name: str
   return [];
 }
 
-/** gas_used / gas_limit as a percentage (EVM only), else null. */
+/**
+ * How full the block is, as a percentage: gas used of the gas limit (EVM),
+ * or operations in the ledger of its operation limit (Stellar). Else null.
+ */
 export function blockUtilization(stats: BlockchainStats): number | null {
-  const used = toNumber(stats.gas_used);
-  const limit = toNumber(stats.gas_limit);
+  const stellar = stats.capacity_limit != null;
+  const used = toNumber(stellar ? stats.capacity_used : stats.gas_used);
+  const limit = toNumber(stellar ? stats.capacity_limit : stats.gas_limit);
   return used === null || limit === null || limit === 0 ? null : (used / limit) * 100;
 }
 

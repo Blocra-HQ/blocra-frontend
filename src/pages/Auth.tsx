@@ -173,11 +173,11 @@ export default function Auth() {
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <Link to="/" className="inline-flex items-center space-x-2 mb-6">
-            <div className="w-12 h-12 rounded-full overflow-hidden bg-primary/10 flex items-center justify-center border border-border">
+            <div className="w-12 h-12 shrink-0">
               <img
-                src="/blocra-logo.png"
+                src="/logo.svg"
                 alt="BlocRA Logo"
-                className="w-full h-full object-cover"
+                className="w-full h-full"
               />
             </div>
             <span className="text-2xl font-bold tracking-tight">
