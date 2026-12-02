@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
+import { deleteLocalDashboard, listLocalDashboards } from '@/lib/localDashboards';
 import { 
   Database, 
   Layout, 
@@ -30,6 +31,7 @@ export default function LibraryPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [savedQueries, setSavedQueries] = useState<any[]>([]);
   const [savedDashboards, setSavedDashboards] = useState<any[]>([]);
+  const [localDashboards, setLocalDashboards] = useState(listLocalDashboards);
   const [dashboardsError, setDashboardsError] = useState<string | null>(null);
   const { user } = useAuth();
   const signedIn = Boolean(user && localStorage.getItem('auth_token'));
@@ -80,10 +82,11 @@ export default function LibraryPage() {
   );
 
   const [filter, setFilter] = useState<'all' | 'queries' | 'dashboards'>(type === 'dashboards' ? 'dashboards' : type === 'queries' ? 'queries' : 'all');
-  const [pendingDelete, setPendingDelete] = useState<{ kind: 'query' | 'dashboard'; id: string | number; name: string } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ kind: 'query' | 'dashboard' | 'local'; id: string | number; name: string } | null>(null);
   const showQueries = filter !== 'dashboards';
   const showDashboards = filter !== 'queries';
-  const nothingSaved = savedQueries.length === 0 && savedDashboards.length === 0;
+  const nothingSaved = savedQueries.length === 0 && savedDashboards.length === 0 && localDashboards.length === 0;
+  const filteredLocal = localDashboards.filter((d) => d.file.name.toLowerCase().includes(searchQuery.toLowerCase()));
   const openQuery = (q: { query: string }) => {
     localStorage.setItem('loadQuery', q.query);
     navigate('/query');
@@ -96,9 +99,9 @@ export default function LibraryPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="inline-flex rounded-lg border bg-muted/50 p-0.5" role="tablist" aria-label="Show">
             {([
-              ['all', 'All', savedQueries.length + savedDashboards.length],
+              ['all', 'All', savedQueries.length + savedDashboards.length + localDashboards.length],
               ['queries', 'Queries', savedQueries.length],
-              ['dashboards', 'Dashboards', savedDashboards.length],
+              ['dashboards', 'Dashboards', savedDashboards.length + localDashboards.length],
             ] as const).map(([id, label, n]) => (
               <button
                 key={id}
@@ -137,7 +140,7 @@ export default function LibraryPage() {
               {[
                 { icon: Database, title: '1. Write a query', body: 'Start from a sample in the Query Editor and run it.', to: '/query' },
                 { icon: Save, title: '2. Save it', body: 'Saved queries live in this browser and show up here.', to: '/query' },
-                { icon: Layout, title: '3. Build a dashboard', body: 'Turn queries into charts and KPIs, saved to your account.', to: '/builder' },
+                { icon: Layout, title: '3. Build a dashboard', body: 'Turn queries into charts and KPIs, and save it.', to: '/builder' },
               ].map((s) => (
                 <button key={s.title} onClick={() => navigate(s.to)} className="lift rounded-xl border p-4 text-left">
                   <s.icon className="h-5 w-5 text-muted-foreground" />
@@ -148,7 +151,7 @@ export default function LibraryPage() {
             </div>
             {!signedIn && (
               <p className="mt-6 text-center text-sm text-muted-foreground">
-                Dashboards are saved with your account: <button className="underline underline-offset-4" onClick={() => navigate('/auth')}>sign in</button> to keep them.
+                Signed out, everything is kept in this browser. <button className="underline underline-offset-4" onClick={() => navigate('/auth')}>Sign in</button> to keep dashboards in your account.
               </p>
             )}
           </CardContent>
@@ -200,22 +203,22 @@ export default function LibraryPage() {
           {showDashboards && (
             <section className="space-y-3">
               <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                <Layout className="h-4 w-4" /> Dashboards <span className="font-normal">{filteredDashboards.length}</span>
+                <Layout className="h-4 w-4" /> Dashboards <span className="font-normal">{filteredDashboards.length + filteredLocal.length}</span>
               </h2>
               {dashboardsError && <p className="text-sm text-destructive">Could not load dashboards: {dashboardsError}</p>}
-              {!signedIn ? (
-                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                  Dashboards are saved with your account. <button className="underline" onClick={() => navigate('/auth')}>Sign in</button> to see them.
-                </p>
-              ) : filteredDashboards.length === 0 ? (
+              {filteredDashboards.length === 0 && filteredLocal.length === 0 ? (
                 <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
                   {searchQuery ? 'No dashboard matches that name.' : <>No saved dashboards. <button className="underline" onClick={() => navigate('/builder')}>Build one</button>.</>}
+                  {!signedIn && !searchQuery && <> Signed-out dashboards are kept in this browser; <button className="underline" onClick={() => navigate('/auth')}>sign in</button> to keep them in your account.</>}
                 </p>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 stagger">
-                  {filteredDashboards.map((d) => (
-                    <Card key={d.id} className="lift group overflow-hidden">
-                      <button className="block w-full text-left" onClick={() => navigate(`/builder?id=${d.id}`)}>
+                  {[
+                    ...filteredDashboards.map((d) => ({ key: `a${d.id}`, to: `/builder?id=${d.id}`, name: d.name as string, sub: d.description || `Updated ${when(d.updated_at)}`, where: 'Account', del: { kind: 'dashboard' as const, id: d.id, name: d.name } })),
+                    ...filteredLocal.map((d) => ({ key: d.id, to: `/builder?local=${d.id}`, name: d.file.name, sub: `${d.file.widgets.length} widgets · updated ${when(d.updated_at)}`, where: 'This browser', del: { kind: 'local' as const, id: d.id, name: d.file.name } })),
+                  ].map((d) => (
+                    <Card key={d.key} className="lift group overflow-hidden">
+                      <button className="block w-full text-left" onClick={() => navigate(d.to)}>
                         <div className="grid h-20 grid-cols-4 gap-1.5 bg-gradient-to-br from-sky-500/10 via-indigo-500/10 to-teal-500/10 p-3" aria-hidden="true">
                           <span className="col-span-2 rounded bg-background/70" />
                           <span className="rounded bg-background/70" />
@@ -225,11 +228,12 @@ export default function LibraryPage() {
                         </div>
                       </button>
                       <CardContent className="flex items-start justify-between gap-2 p-4">
-                        <button className="min-w-0 text-left" onClick={() => navigate(`/builder?id=${d.id}`)}>
+                        <button className="min-w-0 text-left" onClick={() => navigate(d.to)}>
                           <p className="truncate font-medium">{d.name}</p>
-                          <p className="line-clamp-1 text-xs text-muted-foreground">{d.description || `Updated ${when(d.updated_at)}`}</p>
+                          <p className="line-clamp-1 text-xs text-muted-foreground">{d.sub}</p>
+                          <Badge variant="secondary" className="mt-1.5 text-[10px]">{d.where}</Badge>
                         </button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground opacity-60 hover:text-destructive group-hover:opacity-100" onClick={() => setPendingDelete({ kind: 'dashboard', id: d.id, name: d.name })} aria-label={`Delete ${d.name}`}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground opacity-60 hover:text-destructive group-hover:opacity-100" onClick={() => setPendingDelete(d.del)} aria-label={`Delete ${d.name}`}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </CardContent>
@@ -247,7 +251,7 @@ export default function LibraryPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{pendingDelete?.name}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              {pendingDelete?.kind === 'dashboard' ? 'The dashboard and its widgets are removed from your account.' : 'The query is removed from this browser.'} This can't be undone.
+              {pendingDelete?.kind === 'dashboard' ? 'The dashboard and its widgets are removed from your account.' : `The ${pendingDelete?.kind === 'local' ? 'dashboard' : 'query'} is removed from this browser.`} This can't be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -257,7 +261,10 @@ export default function LibraryPage() {
               onClick={() => {
                 if (!pendingDelete) return;
                 if (pendingDelete.kind === 'query') deleteQuery(String(pendingDelete.id));
-                else deleteDashboard(Number(pendingDelete.id));
+                else if (pendingDelete.kind === 'local') {
+                  deleteLocalDashboard(String(pendingDelete.id));
+                  setLocalDashboards(listLocalDashboards());
+                } else deleteDashboard(Number(pendingDelete.id));
                 setPendingDelete(null);
               }}
             >

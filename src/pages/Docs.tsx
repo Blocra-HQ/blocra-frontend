@@ -175,7 +175,7 @@ export default function Docs() {
             </div>
             <p>
               New here? <button onClick={startTour} className="font-medium text-foreground underline underline-offset-4">Take the one-minute tour</button>.
-              You don't need an account to look around; sign in to save queries and dashboards.
+              You don't need an account: queries and dashboards save in your browser, and signing in keeps dashboards in your account.
             </p>
           </Section>
 
@@ -321,15 +321,15 @@ export default function Docs() {
             <p>
               The <strong>Query Editor</strong> runs SQL over the data BlocRA collects (ledgers, transactions, operations, contract
               events and daily totals); the editor lists every table and column. Save queries to your <strong>Library</strong>, then turn
-              them into charts and KPI widgets in the <strong>Dashboard Builder</strong>. Saving needs an account.
+              them into charts and KPI widgets in the <strong>Dashboard Builder</strong>, or start from the ready-made <strong>Stellar Network Pulse</strong> template. Signed out, dashboards save in this browser; signed in, they save to your account.
             </p>
           </Section>
 
           <Section id="account" title="Account & wallet" icon={Wallet}>
             <p>
               Sign in with an email and password, or with the <strong>Freighter</strong> Stellar wallet (the wallet button at the top):
-              Freighter signs a one-time message, no transaction and no fee. Browsing never needs an account. Signed in, you can save
-              queries and dashboards and set your avatar and name in Settings.
+              Freighter signs a one-time message, no transaction and no fee. Browsing and building never need an account. Signed in, your dashboards are kept with your account and you can
+              set your avatar and name in Settings.
             </p>
           </Section>
 

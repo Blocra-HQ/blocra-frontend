@@ -5,14 +5,20 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode, command }) => {
-  // A hosted build without a backend URL would ship a site that can't load
-  // any data: stop the Vercel build instead.
+  // On Vercel: a malformed backend URL stops the build. A missing one only
+  // warns, so the site can go up before the backend; it then shows a
+  // "backend not connected" notice until VITE_BACKEND_URL is set.
   if (command === 'build' && process.env.VERCEL) {
     const backend = loadEnv(mode, process.cwd(), 'VITE_').VITE_BACKEND_URL ?? '';
-    if (!/^https:\/\/[^/]+/.test(backend) || backend.endsWith('/') || backend.endsWith('/api')) {
+    if (!backend) {
+      console.warn(
+        '\n⚠ VITE_BACKEND_URL is not set: the site will build, but it cannot load data until you set it ' +
+        "(Vercel → Project → Settings → Environment Variables) and redeploy.\n",
+      );
+    } else if (!/^https:\/\/[^/]+/.test(backend) || backend.endsWith('/') || backend.endsWith('/api')) {
       throw new Error(
         `VITE_BACKEND_URL must be the backend's https URL without /api or a trailing slash ` +
-        `(e.g. https://blocra-api.onrender.com); got "${backend}". Set it in the Vercel project's Environment Variables.`,
+        `(e.g. https://blocra-api.onrender.com); got "${backend}".`,
       );
     }
   }

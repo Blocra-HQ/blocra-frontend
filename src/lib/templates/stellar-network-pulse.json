@@ -1,0 +1,165 @@
+{
+  "format": "blocra-dashboard",
+  "version": 1,
+  "exported_at": "2026-12-02T15:00:00.000Z",
+  "name": "Stellar Network Pulse",
+  "description": "Live Stellar mainnet activity: volume, success rate, accounts, fees, Soroban share, top contracts, fee payers and token movements.",
+  "widgets": [
+    {
+      "title": "Transactions, last hour",
+      "type": "number",
+      "query": "SELECT SUM(transaction_count) AS transactions_last_hour\nFROM blocks\nWHERE chain = 'stellar' AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 3600",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 300,
+        "height": 240
+      }
+    },
+    {
+      "title": "Success rate, last hour (%)",
+      "type": "number",
+      "query": "SELECT ROUND(100.0 * SUM(successful_txs) / NULLIF(SUM(transaction_count), 0), 1) AS success_rate_pct\nFROM blocks\nWHERE chain = 'stellar' AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 3600",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "size": {
+        "width": 300,
+        "height": 240
+      }
+    },
+    {
+      "title": "Active accounts, last hour",
+      "type": "number",
+      "query": "SELECT COUNT(DISTINCT sender) AS active_accounts\nFROM transactions\nWHERE chain = 'stellar' AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 3600",
+      "position": {
+        "x": 600,
+        "y": 0
+      },
+      "size": {
+        "width": 300,
+        "height": 240
+      }
+    },
+    {
+      "title": "Fees paid, last hour (XLM)",
+      "type": "number",
+      "query": "SELECT ROUND(SUM(total_fees), 2) AS fees_xlm\nFROM blocks\nWHERE chain = 'stellar' AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 3600",
+      "position": {
+        "x": 900,
+        "y": 0
+      },
+      "size": {
+        "width": 300,
+        "height": 240
+      }
+    },
+    {
+      "title": "Transactions per 5 minutes (last 6 h, UTC)",
+      "type": "line",
+      "query": "WITH recent AS (\n  SELECT timestamp - timestamp % 300 AS bucket, transaction_count\n  FROM blocks\n  WHERE chain = 'stellar' AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 6 * 3600\n)\nSELECT strftime('%H:%M', bucket, 'unixepoch') AS time_utc,\n       SUM(transaction_count) AS transactions\nFROM recent\nGROUP BY bucket\nORDER BY bucket",
+      "position": {
+        "x": 0,
+        "y": 256
+      },
+      "size": {
+        "width": 800,
+        "height": 320
+      }
+    },
+    {
+      "title": "Soroban vs classic operations (last hour)",
+      "type": "pie",
+      "query": "SELECT CASE WHEN type IN ('invoke_host_function', 'extend_footprint_ttl', 'restore_footprint')\n            THEN 'Soroban (smart contracts)' ELSE 'Classic' END AS kind,\n       COUNT(*) AS operations\nFROM operations\nWHERE chain = 'stellar' AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 3600\nGROUP BY kind\nORDER BY operations DESC",
+      "position": {
+        "x": 800,
+        "y": 256
+      },
+      "size": {
+        "width": 400,
+        "height": 320
+      }
+    },
+    {
+      "title": "Failed transactions per 15 minutes (%)",
+      "type": "line",
+      "query": "WITH buckets AS (\n  SELECT timestamp - timestamp % 900 AS bucket,\n         SUM(failed_txs) AS failed, SUM(transaction_count) AS total\n  FROM blocks\n  WHERE chain = 'stellar' AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 6 * 3600\n  GROUP BY bucket\n)\nSELECT strftime('%H:%M', bucket, 'unixepoch') AS time_utc,\n       ROUND(100.0 * failed / NULLIF(total, 0), 1) AS failed_pct\nFROM buckets\nORDER BY bucket",
+      "position": {
+        "x": 0,
+        "y": 592
+      },
+      "size": {
+        "width": 600,
+        "height": 320
+      }
+    },
+    {
+      "title": "Top operation types (last hour)",
+      "type": "bar",
+      "query": "SELECT REPLACE(type, '_', ' ') AS operation,\n       COUNT(*) AS operations\nFROM operations\nWHERE chain = 'stellar' AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 3600\nGROUP BY type\nORDER BY operations DESC\nLIMIT 8",
+      "position": {
+        "x": 600,
+        "y": 592
+      },
+      "size": {
+        "width": 600,
+        "height": 320
+      }
+    },
+    {
+      "title": "Most used smart contracts (last 24 h)",
+      "type": "table",
+      "query": "WITH calls AS (\n  SELECT contract, user_account, relayed\n  FROM operations\n  WHERE chain = 'stellar' AND contract IS NOT NULL\n    AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 24 * 3600\n)\nSELECT substr(contract, 1, 6) || '…' || substr(contract, -4) AS contract,\n       COUNT(DISTINCT user_account) AS users,\n       COUNT(*) AS calls,\n       ROUND(1.0 * COUNT(*) / COUNT(DISTINCT user_account), 1) AS calls_per_user,\n       ROUND(100.0 * SUM(relayed) / COUNT(*), 1) AS relayed_pct\nFROM calls\nGROUP BY calls.contract\nORDER BY users DESC, calls DESC\nLIMIT 10",
+      "position": {
+        "x": 0,
+        "y": 928
+      },
+      "size": {
+        "width": 800,
+        "height": 440
+      }
+    },
+    {
+      "title": "Biggest fee payers (last hour, XLM)",
+      "type": "bar",
+      "query": "SELECT substr(sender, 1, 4) || '…' || substr(sender, -4) AS account,\n       ROUND(SUM(fee), 3) AS fees_xlm\nFROM transactions\nWHERE chain = 'stellar' AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 3600\nGROUP BY sender\nORDER BY fees_xlm DESC\nLIMIT 8",
+      "position": {
+        "x": 800,
+        "y": 928
+      },
+      "size": {
+        "width": 400,
+        "height": 440
+      }
+    },
+    {
+      "title": "Token movements by asset (last 24 h)",
+      "type": "table",
+      "query": "SELECT CASE WHEN instr(asset, ':') > 0 THEN substr(asset, 1, instr(asset, ':') - 1)\n            ELSE COALESCE(asset, substr(token, 1, 6) || '…' || substr(token, -4)) END AS token,\n       kind,\n       COUNT(*) AS movements,\n       COUNT(DISTINCT user_account) AS accounts\nFROM token_transfers\nWHERE chain = 'stellar' AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 24 * 3600\nGROUP BY token, kind\nORDER BY movements DESC\nLIMIT 10",
+      "position": {
+        "x": 0,
+        "y": 1384
+      },
+      "size": {
+        "width": 600,
+        "height": 320
+      }
+    },
+    {
+      "title": "Contract events per hour (last 24 h, UTC)",
+      "type": "bar",
+      "query": "SELECT strftime('%H:00', timestamp - timestamp % 3600, 'unixepoch') AS hour_utc,\n       COUNT(*) AS events\nFROM events\nWHERE chain = 'stellar' AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 24 * 3600\nGROUP BY timestamp - timestamp % 3600\nORDER BY timestamp - timestamp % 3600",
+      "position": {
+        "x": 600,
+        "y": 1384
+      },
+      "size": {
+        "width": 600,
+        "height": 320
+      }
+    }
+  ]
+}

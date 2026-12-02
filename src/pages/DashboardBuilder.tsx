@@ -12,8 +12,10 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { api } from '@/lib/api';
 import { API_CONFIG } from '@/config/api';
-import { runQuery, SAMPLE_QUERIES } from '@/lib/queryEngine';
+import { runQueryDetailed, SAMPLE_QUERIES } from '@/lib/queryEngine';
 import { parseDashboardFile, serializeDashboard } from '@/lib/dashboardFile';
+import pulseTemplate from '@/lib/templates/stellar-network-pulse.json';
+import { getLocalDashboard, listLocalDashboards, saveLocalDashboard } from '@/lib/localDashboards';
 import { downloadText } from '@/lib/csv';
 import { exportElementAsPng, exportFileName } from '@/lib/exportImage';
 import { mapRowsToWidget, humanize, type Row, type WidgetType, WIDGET_TYPES } from '@/lib/widgetData';
@@ -89,6 +91,8 @@ interface BuilderWidget {
   /** Fixed rows (e.g. from Contract Analysis); not re-run. */
   snapshot?: boolean;
   rows?: Row[];
+  /** Result columns in SELECT order (row objects lose it). */
+  columns?: string[];
   status: 'idle' | 'running' | 'done' | 'error';
   error?: string;
   position: { x: number; y: number };
@@ -223,6 +227,10 @@ const DashboardBuilder = (): JSX.Element => {
   const [loadingDashboard, setLoadingDashboard] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [savedDashboards, setSavedDashboards] = useState<SavedDashboardSummary[]>([]);
+  /** Id of the dashboard saved in this browser, when it is one. */
+  const [localId, setLocalId] = useState<string | null>(null);
+  const localIdRef = useRef<string | null>(null);
+  localIdRef.current = localId;
 
   const [savedQueries, setSavedQueries] = useState<LocalSavedQuery[]>([]);
   const [newWidget, setNewWidget] = useState({ type: 'bar' as WidgetType, title: '', query: '' });
@@ -244,8 +252,8 @@ const DashboardBuilder = (): JSX.Element => {
     if (!widget.query) return;
     updateWidget(widget.id, { status: 'running', error: undefined });
     try {
-      const rows = await runQuery(widget.query, { apiUrl: API_CONFIG.apiUrl });
-      updateWidget(widget.id, { status: 'done', rows });
+      const result = await runQueryDetailed(widget.query, { apiUrl: API_CONFIG.apiUrl });
+      updateWidget(widget.id, { status: 'done', rows: result.rows, columns: result.columns });
     } catch (e: any) {
       updateWidget(widget.id, { status: 'error', rows: undefined, error: e?.message || 'Query failed' });
     }
@@ -259,7 +267,34 @@ const DashboardBuilder = (): JSX.Element => {
     handledSearch.current = search;
 
     const id = searchParams.get('id');
+    const local = searchParams.get('local');
     const contract = searchParams.get('contract');
+
+    if (local) {
+      if (localIdRef.current === local) return;
+      const found = getLocalDashboard(local);
+      if (!found) {
+        setNotice('That dashboard is not saved in this browser.');
+        return;
+      }
+      const widgets: BuilderWidget[] = byPosition(found.parsed.widgets).map((w, i) => ({
+        id: `${newId()}-${i}`,
+        type: w.type,
+        title: w.title,
+        query: w.query,
+        snapshot: !w.query,
+        rows: w.query ? undefined : w.rows,
+        status: w.query ? 'idle' : 'done',
+        position: w.position,
+        size: w.size,
+        expanded: false,
+      }));
+      setDashboard({ id: null, name: found.parsed.name, description: found.parsed.description, widgets });
+      setLocalId(local);
+      setNotice(signedIn ? 'Saved in this browser. Save again to also keep it in your account.' : null);
+      widgets.filter((w) => w.query).forEach((w) => { void runWidget(w); });
+      return;
+    }
     const sql = searchParams.get('sql');
 
     if (sql) {
@@ -309,6 +344,7 @@ const DashboardBuilder = (): JSX.Element => {
         const d = res?.data?.dashboard;
         const widgets: BuilderWidget[] = byPosition((res?.data?.widgets ?? []).map(fromSaved));
         setDashboard({ id: d.id, name: d.name, description: d.description ?? '', widgets });
+        setLocalId(null);
         setNotice(null);
         widgets.filter((w) => w.query).forEach((w) => { void runWidget(w); });
       })
@@ -370,9 +406,24 @@ const DashboardBuilder = (): JSX.Element => {
   };
 
   const handleSaveDashboard = async () => {
+    if (!dashboard.name.trim()) {
+      toast({ title: 'Name required', description: 'Give the dashboard a name before saving', variant: 'destructive' });
+      return;
+    }
     if (!signedIn) {
-      setNotice('Sign in to save dashboards.');
-      toast({ title: 'Sign in to save', description: 'Dashboards are stored with your account.', variant: 'destructive' });
+      // Signed out: keep it in this browser, in the export file format.
+      const flow = flowPositions(dashboard.widgets);
+      const file = serializeDashboard({
+        ...dashboard,
+        name: dashboard.name.trim(),
+        widgets: dashboard.widgets.map((w, i) => ({ ...w, position: flow[i], size: { ...w.size, width: spanOf(w) * COL_PX } })),
+      });
+      const id = saveLocalDashboard(file, localId);
+      setLocalId(id);
+      localIdRef.current = id;
+      if (searchParams.get('local') !== id) navigate(`/builder?local=${id}`, { replace: true });
+      setNotice(null);
+      toast({ title: 'Saved in this browser', description: `"${file.name}" is in your Library. Sign in to keep dashboards in your account.` });
       return;
     }
     if (!dashboard.name.trim()) {
@@ -440,6 +491,24 @@ const DashboardBuilder = (): JSX.Element => {
     downloadText(JSON.stringify(file, null, 2), exportFileName(dashboard.name, 'json'), 'application/json');
   };
 
+  const useTemplate = () => {
+    const parsed = parseDashboardFile(JSON.stringify(pulseTemplate));
+    const widgets: BuilderWidget[] = byPosition(parsed.widgets).map((w, i) => ({
+      id: `${newId()}-${i}`,
+      type: w.type,
+      title: w.title,
+      query: w.query,
+      status: 'idle',
+      position: w.position,
+      size: w.size,
+      expanded: false,
+    }));
+    setDashboard({ id: null, name: parsed.name, description: parsed.description, widgets });
+    setLocalId(null);
+    setNotice('Template loaded. Rename it, change any widget, then save.');
+    widgets.forEach((w) => { void runWidget(w); });
+  };
+
   const importJson = async (file: File) => {
     try {
       const parsed = parseDashboardFile(await file.text());
@@ -456,6 +525,7 @@ const DashboardBuilder = (): JSX.Element => {
         expanded: false,
       }));
       setDashboard({ id: null, name: parsed.name, description: parsed.description, widgets });
+      setLocalId(null);
       setPreviewMode(false);
       setNotice(`Imported "${parsed.name}" from ${file.name}. It is not saved to your account until you save it.`);
       if (searchParams.toString()) navigate('/builder', { replace: true });
@@ -495,7 +565,9 @@ const DashboardBuilder = (): JSX.Element => {
       return <div className="flex items-center justify-center h-full text-muted-foreground">The query returned no rows</div>;
     }
 
-    const view = mapRowsToWidget(widget.rows, widget.type);
+    const mapped = mapRowsToWidget(widget.rows, widget.type);
+    // Keep the query's column order for tables.
+    const view = widget.columns?.length ? { ...mapped, columns: widget.columns.filter((c) => mapped.columns.includes(c)) } : mapped;
     if (view.error) {
       return (
         <div className="flex items-start gap-2 h-full p-4 text-sm text-muted-foreground">
@@ -559,10 +631,11 @@ const DashboardBuilder = (): JSX.Element => {
                 layout="vertical"
                 align="right"
                 verticalAlign="middle"
-                wrapperStyle={{ fontSize: 11, maxWidth: '45%' }}
+                wrapperStyle={{ fontSize: 11, maxWidth: '50%', lineHeight: '18px' }}
                 formatter={(value: string, entry: any) => {
                   const total = slices.reduce((t, p) => t + p.value, 0) || 1;
-                  return `${String(value).slice(0, 22)} ${((entry?.payload?.value ?? 0) / total * 100).toFixed(0)}%`;
+                  const name = String(value);
+                  return `${name.length > 34 ? `${name.slice(0, 33)}…` : name} ${((entry?.payload?.value ?? 0) / total * 100).toFixed(0)}%`;
                 }}
               />
             </PieChart>
@@ -650,8 +723,11 @@ const DashboardBuilder = (): JSX.Element => {
                 <RefreshCw className="mr-1.5 h-4 w-4" /> Refresh all
               </Button>
             )}
-            {savedDashboards.length > 0 && (
-              <Select value={dashboard.id !== null ? String(dashboard.id) : undefined} onValueChange={(v) => navigate(`/builder?id=${v}`)}>
+            {(savedDashboards.length > 0 || listLocalDashboards().length > 0) && (
+              <Select
+                value={dashboard.id !== null ? String(dashboard.id) : localId ?? undefined}
+                onValueChange={(v) => navigate(v.startsWith('local-') ? `/builder?local=${v}` : `/builder?id=${v}`)}
+              >
                 <SelectTrigger className="h-9 w-full sm:w-52">
                   <FolderOpen className="mr-2 h-4 w-4" />
                   <SelectValue placeholder="Open saved…" />
@@ -659,6 +735,9 @@ const DashboardBuilder = (): JSX.Element => {
                 <SelectContent>
                   {savedDashboards.map((d) => (
                     <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>
+                  ))}
+                  {listLocalDashboards().map((d) => (
+                    <SelectItem key={d.id} value={d.id}>{d.file.name} (this browser)</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -700,9 +779,9 @@ const DashboardBuilder = (): JSX.Element => {
               {previewMode ? <Code className="mr-1.5 h-4 w-4" /> : <Eye className="mr-1.5 h-4 w-4" />}
               {previewMode ? 'Edit' : 'Preview'}
             </Button>
-            <Button size="sm" variant={signedIn ? 'default' : 'outline'} onClick={handleSaveDashboard} disabled={saving}>
+            <Button size="sm" onClick={handleSaveDashboard} disabled={saving} title={signedIn ? 'Save to your account' : 'Save in this browser (sign in to save to your account)'}>
               {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
-              {signedIn ? (dashboard.id === null ? 'Save' : 'Save changes') : 'Sign in to save'}
+              {dashboard.id !== null || localId ? 'Save changes' : 'Save'}
             </Button>
           </div>
         </div>
@@ -726,13 +805,18 @@ const DashboardBuilder = (): JSX.Element => {
         )}
 
         {!loadingDashboard && dashboard.widgets.length === 0 && (
-          <div className="mx-auto max-w-3xl py-12 text-center animate-fade-up">
+          <div className="mx-auto max-w-4xl py-12 text-center animate-fade-up">
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-background shadow-sm ring-1 ring-border">
               <BarChart3 className="h-6 w-6" />
             </span>
             <h3 className="mt-4 text-lg font-semibold">Start your dashboard</h3>
             <p className="mt-1 text-sm text-muted-foreground">Each widget is a query shown as a chart, a number or a table. It refreshes with new ledgers.</p>
-            <div className="mt-6 grid gap-3 text-left sm:grid-cols-3 stagger">
+            <div className="mt-6 grid gap-3 text-left sm:grid-cols-2 lg:grid-cols-4 stagger">
+              <button onClick={useTemplate} className="lift rounded-xl border border-primary/30 bg-card p-4">
+                <BarChart3 className="h-5 w-5 text-muted-foreground" />
+                <p className="mt-2 font-medium">Stellar Network Pulse</p>
+                <p className="text-xs text-muted-foreground">A ready 12-widget dashboard of live network activity.</p>
+              </button>
               <button onClick={openAddDialog} className="lift rounded-xl border bg-card p-4">
                 <Plus className="h-5 w-5 text-muted-foreground" />
                 <p className="mt-2 font-medium">From a sample</p>

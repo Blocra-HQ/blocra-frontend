@@ -53,8 +53,15 @@ function isNumericColumn(rows: Row[], col: string): boolean {
   return any;
 }
 
+/** "fees_xlm" -> "Fees XLM", "success_rate_pct" -> "Success rate %". */
 export function humanize(column: string): string {
-  const s = column.replace(/_/g, ' ').trim();
+  const UPPER = new Set(['xlm', 'usd', 'usdc', 'eth', 'id', 'utc', 'tps', 'tx', 'txs']);
+  const words = column
+    .replace(/_/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .map((w) => (w.toLowerCase() === 'pct' ? '%' : UPPER.has(w.toLowerCase()) ? w.toUpperCase() : w));
+  const s = words.join(' ');
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 

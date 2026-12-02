@@ -8,12 +8,11 @@
 // Get backend URL from environment
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
-// In production, fail fast if environment variable is missing
-if (import.meta.env.PROD && !BACKEND_URL) {
-  throw new Error(
-    'VITE_BACKEND_URL environment variable is required in production. ' +
-    'Please set it in your .env file or deployment configuration.'
-  );
+/** False on a production build made without VITE_BACKEND_URL: the app shows
+ * a notice instead of loading data (it used to throw, leaving a blank page). */
+export const BACKEND_CONFIGURED = !!BACKEND_URL || !import.meta.env.PROD;
+if (!BACKEND_CONFIGURED) {
+  console.error('VITE_BACKEND_URL was not set when this site was built; it cannot reach the BlocRA backend.');
 }
 
 // In development, provide helpful warning if using localhost on mobile
