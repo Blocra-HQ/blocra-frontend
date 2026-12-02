@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { ShieldCheck, ShieldAlert, ShieldX, Upload, ExternalLink, KeyRound, Link2, Loader2, Terminal } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Page, PageTip } from "@/components/layout/Page";
+import { ReportFlow } from "@/components/reports/ReportFlow";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { findReport, REGISTRY_EXPLORER_URL, sha256, toHex, type PublishedReport } from "@/integrations/report-registry";
@@ -100,6 +101,7 @@ export default function VerifyReport() {
       <PageTip id="verify" title="Got a report from a project?">
         Drop the <span className="font-mono">.md</span> or <span className="font-mono">.json</span> file below. If even one number was changed, the check fails.
       </PageTip>
+      <ReportFlow current="verify" progress={false} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">
           <label
@@ -137,6 +139,11 @@ export default function VerifyReport() {
               }}
             />
           </label>
+          {!result && !checking && (
+            <p className="text-sm text-muted-foreground">
+              No report yet? <Link to="/reports" className="font-medium text-foreground underline underline-offset-4">Build one on Reports</Link>, download it, then drop it here.
+            </p>
+          )}
           {checking && (
             <p className="flex items-center gap-2 text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> Checking {checking}…
@@ -246,6 +253,20 @@ export default function VerifyReport() {
         </Card>
       )}
 
+          {result && (
+            <div className="flex flex-wrap gap-2 animate-fade-in">
+              {r?.subject?.id && (
+                <Button asChild>
+                  <Link to={`/reports?subject=${encodeURIComponent(r.subject.id)}&kind=${r.subject.id.startsWith("C") ? "contract" : "asset"}`}>
+                    Build a fresh report for {r.subject.label ?? "this project"}
+                  </Link>
+                </Button>
+              )}
+              <Button variant="outline" onClick={() => setResult(null)}>
+                Check another file
+              </Button>
+            </div>
+          )}
         </div>
 
         <aside className="space-y-4 stagger">

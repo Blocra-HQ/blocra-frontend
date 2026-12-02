@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { TractionReportDocument } from "@/components/reports/TractionReportDocument";
+import { ReportFlow, type FlowStep } from "@/components/reports/ReportFlow";
 import {
   type ReportPeriod,
   PRESETS,
@@ -336,6 +337,8 @@ export default function Reports() {
   }, [last, att, FORMAT_LABEL]);
 
   const top = subjects[0];
+  // Where the user is in build → download → publish → verify.
+  const flowStep: FlowStep = !report ? "build" : !last ? "download" : publishResult ? "verify" : "publish";
   const maxAccounts = Math.max(1, ...subjects.map((s) => s.active_accounts));
 
   return (
@@ -344,6 +347,7 @@ export default function Reports() {
         Pick Contract or Asset and a time frame, then click a project in the leaderboard or paste its id. The downloaded .md and .json are
         signed, so anyone can check them on the Verify page.
       </PageTip>
+      <ReportFlow current={flowStep} />
       <div className="grid gap-6 lg:grid-cols-[24rem_minmax(0,1fr)] print:block">
         <Card className="print:hidden lg:sticky lg:top-20 lg:self-start">
           <CardHeader>
@@ -488,7 +492,7 @@ export default function Reports() {
                     <span className="w-6 text-center">#</span>
                     <span className="flex-1">{kind === "contract" ? "Contract" : "Asset"}</span>
                     <span className="hidden sm:block">{kind === "contract" ? "Calls" : "Payments"}</span>
-                    <span className="w-24 text-right">Accounts</span>
+                    <span className="w-16 text-right sm:w-24">Accounts</span>
                   </div>
                   <ol className="space-y-1.5 stagger" data-testid="subject-list">
                     {subjects.map((s, i) => (
@@ -508,12 +512,12 @@ export default function Reports() {
                             style={{ width: `${(s.active_accounts / maxAccounts) * 100}%` }}
                             aria-hidden="true"
                           />
-                          <span className={`relative w-6 text-center font-semibold tabular-nums ${i < 3 ? "text-amber-500" : "text-muted-foreground"}`}>{i + 1}</span>
+                          <span className={`relative w-5 text-center font-semibold tabular-nums sm:w-6 ${i < 3 ? "text-amber-500" : "text-muted-foreground"}`}>{i + 1}</span>
                           <span className="relative min-w-0 flex-1 truncate font-medium">{s.label}</span>
                           <span className="relative hidden items-center gap-1 text-xs text-muted-foreground sm:flex">
                             <Activity className="h-3.5 w-3.5" /> {fmtInt(s.calls)}
                           </span>
-                          <span className="relative flex w-24 items-center justify-end gap-1 text-xs tabular-nums">
+                          <span className="relative flex w-16 items-center justify-end gap-1 text-xs tabular-nums sm:w-24">
                             <Users className="h-3.5 w-3.5 text-muted-foreground" /> {fmtInt(s.active_accounts)}
                           </span>
                         </button>
@@ -584,6 +588,25 @@ export default function Reports() {
                   · <Link className="underline" to="/verify-report">verify a copy</Link>
                 </p>
               )}
+            </CardContent>
+          </Card>
+        )}
+
+        {report && last && (
+          <Card className="print:hidden border-green-500/30 bg-green-500/5 animate-fade-up">
+            <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-sm">
+                <p className="font-medium">Next: share the file you downloaded</p>
+                <p className="text-muted-foreground">
+                  Send the {FORMAT_LABEL[last.format]} to reviewers or investors. Anyone can check it on Verify Report, no account needed, or
+                  with <span className="font-mono">blocra verify</span>.
+                </p>
+              </div>
+              <Button variant="outline" asChild className="shrink-0">
+                <Link to="/verify-report">
+                  <ShieldCheck className="mr-2 h-4 w-4" /> Try Verify Report
+                </Link>
+              </Button>
             </CardContent>
           </Card>
         )}

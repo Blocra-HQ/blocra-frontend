@@ -8,6 +8,8 @@ import {
   ArrowRight,
   BookOpen,
   Code2,
+  Compass,
+  Users,
   Database,
   FileBarChart,
   Gauge,
@@ -25,9 +27,11 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { API_CONFIG } from "@/config/api";
 import { cn } from "@/lib/utils";
+import { ReportFlow } from "@/components/reports/ReportFlow";
 
 const TOC = [
   { id: "start", label: "Getting started", icon: Rocket },
+  { id: "map", label: "How it fits together", icon: Compass },
   { id: "dashboard", label: "Network dashboard", icon: Gauge },
   { id: "contracts", label: "Contract Analysis", icon: Activity },
   { id: "reports", label: "Traction reports", icon: FileBarChart },
@@ -173,6 +177,54 @@ export default function Docs() {
               New here? <button onClick={startTour} className="font-medium text-foreground underline underline-offset-4">Take the one-minute tour</button>.
               You don't need an account to look around; sign in to save queries and dashboards.
             </p>
+          </Section>
+
+          <Section id="map" title="How it fits together" icon={Compass}>
+            <p>
+              BlocRA has four stages. Each is a page in the sidebar, and each one hands off to the next: you look at the network, dig into a
+              contract, turn what you found into a signed report, and anyone can check that report.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] sm:items-stretch">
+              {[
+                { to: "/", icon: Gauge, step: "Explore", page: "Dashboard", body: "What is happening on Stellar right now." },
+                { to: "/contract-events-eda", icon: Activity, step: "Analyze", page: "Contract Analysis", body: "Who uses one contract, and how." },
+                { to: "/reports", icon: FileBarChart, step: "Report", page: "Reports", body: "A signed usage report for any period." },
+                { to: "/verify-report", icon: ShieldCheck, step: "Verify", page: "Verify Report", body: "Anyone checks the report is genuine." },
+              ].flatMap((s, i, all) => {
+                const card = (
+                  <Link key={s.to} to={s.to} className="lift group flex flex-col rounded-xl border p-4 text-foreground">
+                    <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{i + 1}. {s.step}</span>
+                    <span className="mt-2 flex items-center gap-2 font-semibold"><s.icon className="h-4 w-4" /> {s.page}</span>
+                    <span className="mt-1 text-sm text-muted-foreground">{s.body}</span>
+                  </Link>
+                );
+                return i < all.length - 1
+                  ? [card, <span key={`a${i}`} className="flex items-center justify-center text-muted-foreground" aria-hidden="true"><ArrowRight className="h-5 w-5 rotate-90 sm:rotate-0" /></span>]
+                  : [card];
+              })}
+            </div>
+            <h3>Two kinds of people use it</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border p-4">
+                <p className="flex items-center gap-2 font-semibold text-foreground"><Rocket className="h-4 w-4" /> A project team</p>
+                <p className="mt-1 text-sm">Analyzes its contract, builds a traction report for a grant or investor update, downloads the signed file and
+                optionally publishes it on Stellar. Pages: Contract Analysis → Reports.</p>
+              </div>
+              <div className="rounded-xl border p-4">
+                <p className="flex items-center gap-2 font-semibold text-foreground"><Users className="h-4 w-4" /> A reviewer or investor</p>
+                <p className="mt-1 text-sm">Receives a report file and drops it on Verify Report, no account needed, to confirm BlocRA signed it and
+                nothing was changed. They can rebuild the same report on Reports to see fresher numbers.</p>
+              </div>
+            </div>
+            <h3>The report journey</h3>
+            <p>The same four steps appear at the top of the Reports and Verify pages, so you always know where you are:</p>
+            <ReportFlow current="build" progress={false} />
+            <ol className="list-decimal space-y-1 pl-5">
+              <li><strong>Build</strong> on Reports: choose a contract or asset and a time frame.</li>
+              <li><strong>Download</strong> the signed <C>.md</C> (readable, verifiable) or <C>.json</C> (data). The PDF is for reading only.</li>
+              <li><strong>Publish</strong> (optional): record the file's fingerprint on Stellar with your Freighter wallet.</li>
+              <li><strong>Verify</strong>: whoever receives the file checks it on Verify Report or with <C>blocra verify</C>.</li>
+            </ol>
           </Section>
 
           <Section id="dashboard" title="Network dashboard" icon={Gauge}>

@@ -7,14 +7,19 @@ import { usePreferences } from "@/contexts/PreferencesContext";
 import { useStellarWallet } from "@/contexts/StellarWalletContext";
 import { ChainSelector } from "@/components/ChainSelector";
 import { UserAvatar } from "@/components/UserAvatar";
-import { Activity, Book, ChevronRight, Database, FileBarChart, Home, Layout, LogIn, Settings, ShieldCheck, X } from "lucide-react";
+import { Activity, Book, BookOpen, ChevronRight, Database, FileBarChart, Home, Layout, LogIn, Settings, ShieldCheck, X } from "lucide-react";
 
 const SECTIONS = [
   {
-    label: "Analyze",
+    label: "Explore",
     items: [
       { name: "Dashboard", href: "/", icon: Home },
       { name: "Contract Analysis", href: "/contract-events-eda", icon: Activity },
+    ],
+  },
+  {
+    label: "Reports",
+    items: [
       { name: "Reports", href: "/reports", icon: FileBarChart },
       { name: "Verify Report", href: "/verify-report", icon: ShieldCheck },
     ],
@@ -28,8 +33,11 @@ const SECTIONS = [
     ],
   },
   {
-    label: "You",
-    items: [{ name: "Settings", href: "/settings", icon: Settings }],
+    label: "Help & you",
+    items: [
+      { name: "Docs", href: "/docs", icon: BookOpen },
+      { name: "Settings", href: "/settings", icon: Settings },
+    ],
   },
 ];
 
