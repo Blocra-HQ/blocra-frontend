@@ -5,8 +5,17 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode, command }) => {
-  // Production build configuration
-  console.log('Building production version');
+  // A hosted build without a backend URL would ship a site that can't load
+  // any data: stop the Vercel build instead.
+  if (command === 'build' && process.env.VERCEL) {
+    const backend = loadEnv(mode, process.cwd(), 'VITE_').VITE_BACKEND_URL ?? '';
+    if (!/^https:\/\/[^/]+/.test(backend) || backend.endsWith('/') || backend.endsWith('/api')) {
+      throw new Error(
+        `VITE_BACKEND_URL must be the backend's https URL without /api or a trailing slash ` +
+        `(e.g. https://blocra-api.onrender.com); got "${backend}". Set it in the Vercel project's Environment Variables.`,
+      );
+    }
+  }
 
   const config = {
     server: {

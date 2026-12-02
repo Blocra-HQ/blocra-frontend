@@ -233,9 +233,28 @@ Soroban RPCs for the Stellar chain).
 
 ## Deployment
 
-The repo includes `vercel.json` (Vite preset, `npm run build`, output `dist/`). Set
-`VITE_BACKEND_URL` (and the Stellar variables if you use mainnet) in the project's environment
-variables. Any static host works: serve `dist/` with a fallback to `index.html` for client-side routes.
+### Vercel
+
+`vercel.json` sets everything else: Vite preset, `npm ci`, `npm run build`, output `dist/`, a
+fallback to `index.html` so links such as `/reports` load directly, long-lived caching for the
+hashed `assets/`, and basic security headers. Node 22 (`engines` in `package.json`).
+
+1. Deploy the backend first (blocra-backend, Render) and note its URL.
+2. In Vercel: **Add New → Project**, import `Blocra-HQ/blocra-frontend`. Vercel picks up the settings.
+3. **Environment Variables:** `VITE_BACKEND_URL` = the backend URL, e.g.
+   `https://blocra-api.onrender.com` (no `/api`, no trailing slash). The build stops with an error
+   when it is missing or malformed. Leave the Stellar variables unset to use the testnet report
+   registry; set all three (`VITE_STELLAR_NETWORK`, `VITE_STELLAR_RPC_URL`,
+   `VITE_REPORT_REGISTRY_CONTRACT_ID`) together if you deploy the registry on mainnet.
+4. **Deploy**, then add the Vercel URL to the backend's `CORS_ORIGIN` on Render. Until then the site
+   loads but every data request is refused by the browser.
+
+Vercel preview deployments get their own URLs; add one to `CORS_ORIGIN` to test it against the
+backend.
+
+### Elsewhere
+
+Any static host works: serve `dist/` with a fallback to `index.html` for client-side routes.
 
 ## Project layout
 
