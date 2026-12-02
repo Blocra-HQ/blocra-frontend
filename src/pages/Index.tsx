@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, type ReactNode } from "react";
-import { Header } from "@/components/layout/Header";
+import { Page, PageTip } from "@/components/layout/Page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AIChatBox } from "@/components/ai/AIChatBox";
 import { AIFloatingButton } from "@/components/ai/AIFloatingButton";
@@ -7,6 +7,8 @@ import { useChain } from "@/contexts/ChainContext";
 import { Activity, TrendingUp, Users, Zap, DollarSign, BarChart3, AlertCircle, Info } from "lucide-react";
 import { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { buildApiUrl } from '@/config/api';
+import { usePreferences } from '@/contexts/PreferencesContext';
+import { clockTime } from '@/lib/displaySettings';
 import { logger } from '@/utils/logger';
 import {
   type BlockchainStats,
@@ -51,6 +53,7 @@ function ChartBox({ height, ready, empty = 'Collecting data...', children }: {
 
 const Index = () => {
   const { currentChain } = useChain();
+  const { prefs: { refreshSeconds } } = usePreferences();
   const [chatOpen, setChatOpen] = useState(false);
   const [response, setResponse] = useState<BlockchainStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,7 +79,9 @@ const Index = () => {
     let cancelled = false;
     const chain = currentChain;
     // Stellar ledgers close every ~6 s; other chains' stats are slower to read.
-    const pollMs = chain.type === 'stellar' ? 10_000 : 30_000;
+    // A refresh interval chosen in Settings wins; 0 turns polling off.
+    const autoMs = chain.type === 'stellar' ? 10_000 : 30_000;
+    const pollMs = refreshSeconds < 0 ? autoMs : refreshSeconds * 1000;
     let interval: ReturnType<typeof setInterval> | undefined;
     setResponse(null);
     setHistory([]);
@@ -126,7 +131,7 @@ const Index = () => {
         logger.error('Failed to fetch blockchain stats', err);
         const timedOut = err instanceof DOMException && err.name === 'AbortError';
         setError(timedOut
-          ? `${chain.name} stats took longer than 60 seconds; its RPC endpoints may be slow. Retrying in ${pollMs / 1000} seconds.`
+          ? `${chain.name} stats took longer than 60 seconds; its RPC endpoints may be slow. ${pollMs ? `Retrying in ${pollMs / 1000} seconds.` : 'Auto refresh is off (Settings).'}`
           : err instanceof Error ? err.message : 'Failed to fetch stats');
       } finally {
         clearTimeout(timer);
@@ -137,13 +142,13 @@ const Index = () => {
     fetchHistory().finally(() => {
       if (cancelled) return;
       void fetchStats();
-      interval = setInterval(fetchStats, pollMs);
+      if (pollMs > 0) interval = setInterval(fetchStats, pollMs);
     });
     return () => {
       cancelled = true;
       if (interval) clearInterval(interval);
     };
-  }, [currentChain]);
+  }, [currentChain, refreshSeconds]);
 
   const historicalData: HistoryPoint[] = useMemo(() => historyPoints(history, currentChain.type), [history, currentChain.type]);
   const coverage = historyCoverage(history, currentChain.type, historyStored);
@@ -171,23 +176,11 @@ const Index = () => {
   const timeTooltip = (label: unknown) => `Time: ${label}`;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
-      <Header title="Dashboard" subtitle="Real-time blockchain analytics" />
-
-      {/* Chain Switch Notification */}
-      {showChainSwitch && (
-        <div className="fixed top-16 sm:top-20 right-2 sm:right-4 z-50 animate-in slide-in-from-top max-w-[calc(100vw-1rem)] sm:max-w-sm">
-          <div className="bg-blue-600 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-lg shadow-lg flex items-center gap-2 sm:gap-3">
-            <div className="w-2 h-2 sm:w-3 sm:h-3 bg-white rounded-full animate-pulse flex-shrink-0"></div>
-            <div className="min-w-0">
-              <p className="font-semibold text-sm sm:text-base truncate">Chain Switched!</p>
-              <p className="text-xs sm:text-sm truncate">Now viewing {currentChain.name}</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <main className="w-full px-2 sm:px-4 lg:px-6 py-3 sm:py-4 lg:py-6 space-y-3 sm:space-y-4">
+    <Page title="Dashboard" subtitle={`Live ${currentChain.name} network activity`}>
+        <PageTip id="dashboard" title="This is the live network">
+          Figures are for the latest {currentChain.type === 'stellar' ? 'ledger' : 'block'} and refresh on their own. Switch chain in the sidebar, or
+          press Ctrl K to search. Hover a chart to see exact values.
+        </PageTip>
         {/* Chain Info Banner */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 bg-card border rounded-lg shadow-sm">
           <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
@@ -203,7 +196,7 @@ const Index = () => {
             <div className="text-xs sm:text-sm text-muted-foreground flex flex-wrap items-center gap-1 sm:gap-2 w-full sm:w-auto">
               <span className="whitespace-nowrap">{summary.block}</span>
               <span className="hidden sm:inline">•</span>
-              <span className="whitespace-nowrap">{new Date(response.timestamp * 1000).toLocaleTimeString()}</span>
+              <span className="whitespace-nowrap">{clockTime(response.timestamp)}</span>
               {loading && <span className="animate-pulse whitespace-nowrap">• Updating...</span>}
             </div>
           )}
@@ -222,7 +215,7 @@ const Index = () => {
 
         {/* Loading State */}
         {loading && !stats && (
-          <div className="grid gap-2 sm:gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1 stagger">
             {[...Array(5)].map((_, i) => (
               <Card key={i}>
                 <CardContent className="p-4 sm:p-6">
@@ -240,7 +233,7 @@ const Index = () => {
         {stats && summary && (
           <>
             {/* Key Metrics */}
-            <div className="grid gap-2 sm:gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1 stagger">
               <Card className="border-l-4 border-l-blue-500">
                 <CardContent className="p-3 sm:p-4">
                   <p className="text-xs font-medium text-muted-foreground mb-1">Total Transactions</p>
@@ -325,7 +318,7 @@ const Index = () => {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <Zap className="h-5 w-5 text-purple-500" />
                     {workTitle} Trend
                   </CardTitle>
@@ -369,7 +362,7 @@ const Index = () => {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <Activity className="h-5 w-5 text-orange-500" />
                     {isStellar ? 'Operation Types' : type === 'cosmos' ? 'Message Types' : 'Transaction Types'}
                   </CardTitle>
@@ -395,7 +388,7 @@ const Index = () => {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <Users className="h-5 w-5 text-blue-500" />
                     Network Metrics
                   </CardTitle>
@@ -431,7 +424,7 @@ const Index = () => {
             <div className="grid gap-3 md:grid-cols-2">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <DollarSign className="h-5 w-5 text-green-500" />
                     Fee Distribution
                   </CardTitle>
@@ -451,7 +444,7 @@ const Index = () => {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <TrendingUp className="h-5 w-5 text-purple-500" />
                     {workTitle} per {BlockWord}
                   </CardTitle>
@@ -475,7 +468,7 @@ const Index = () => {
             <div className="grid gap-3 md:grid-cols-3">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <Activity className="h-5 w-5 text-blue-500" />
                     Active Addresses Trend
                   </CardTitle>
@@ -495,7 +488,7 @@ const Index = () => {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <Zap className="h-5 w-5 text-yellow-500" />
                     Average Fee Trend
                   </CardTitle>
@@ -515,7 +508,7 @@ const Index = () => {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <BarChart3 className="h-5 w-5 text-pink-500" />
                     Transaction Status
                   </CardTitle>
@@ -546,7 +539,7 @@ const Index = () => {
             <div className="grid gap-3 md:grid-cols-2">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <BarChart3 className="h-5 w-5 text-indigo-500" />
                     {BlockWord} Size Trend
                   </CardTitle>
@@ -567,7 +560,7 @@ const Index = () => {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <Activity className="h-5 w-5 text-violet-500" />
                     Transaction Kinds
                   </CardTitle>
@@ -592,7 +585,7 @@ const Index = () => {
             <div className="grid gap-3 md:grid-cols-3">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <Zap className="h-5 w-5 text-amber-500" />
                     TPS Trend
                   </CardTitle>
@@ -612,7 +605,7 @@ const Index = () => {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <Zap className="h-5 w-5 text-red-500" />
                     {labels.BlockWord} Utilization
                   </CardTitle>
@@ -632,7 +625,7 @@ const Index = () => {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <Activity className="h-5 w-5 text-emerald-500" />
                     Network Health
                   </CardTitle>
@@ -663,7 +656,7 @@ const Index = () => {
             <div className="grid gap-3 md:grid-cols-2">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <BarChart3 className="h-5 w-5 text-fuchsia-500" />
                     Succeeded vs {labels.failed}
                   </CardTitle>
@@ -685,7 +678,7 @@ const Index = () => {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     <AlertCircle className="h-5 w-5 text-red-500" />
                     {labels.failed} Transaction Rate
                   </CardTitle>
@@ -755,12 +748,11 @@ const Index = () => {
             </div>
           </>
         )}
-      </main>
 
       {/* AI Assistant */}
       <AIFloatingButton onClick={() => setChatOpen(true)} />
       <AIChatBox isOpen={chatOpen} onClose={() => setChatOpen(false)} />
-    </div>
+    </Page>
   );
 };
 

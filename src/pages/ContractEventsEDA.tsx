@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Header } from '@/components/layout/Header';
+import { Page, PageTip } from '@/components/layout/Page';
+import { TractionReportService } from '@/services/TractionReportService';
+import type { ReportSubject } from '@/lib/tractionReport';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -9,7 +11,7 @@ import { useStellarWallet } from '@/contexts/StellarWalletContext';
 import { publishReport } from '@/integrations/report-registry';
 import { buildApiUrl, isBackendConfigured } from '@/config/api';
 import { EXPLORER_URL } from '@/integrations/stellar-network';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AIAnalysisService } from '@/services/AIAnalysisService';
 import { DocumentService } from '@/services/DocumentService';
 import { PDFReportService } from '@/services/PDFReportService';
@@ -129,6 +131,44 @@ export default function ContractEventsEDA() {
   const [dependencyGraph, setDependencyGraph] = useState<any>(null);
   const [anomalies, setAnomalies] = useState<EventAnomaly[]>([]);
   const [cancelFetch, setCancelFetch] = useState(false);
+
+  // Most active Stellar contracts (from the backend), offered before the
+  // first analysis; ?contract=C... (search, links) analyzes one straight away.
+  const [suggestions, setSuggestions] = useState<ReportSubject[] | null>(null);
+  const [pendingFetch, setPendingFetch] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (currentChain.type !== 'stellar') return;
+    let cancelled = false;
+    setSuggestions(null);
+    TractionReportService.subjects('contract', { range: '7d' }, 12)
+      .then((s) => { if (!cancelled) setSuggestions(s); })
+      .catch(() => { if (!cancelled) setSuggestions([]); });
+    return () => { cancelled = true; };
+  }, [currentChain.type]);
+
+  const analyzeSuggestion = (id: string) => {
+    setContracts([{ address: id, name: '' }]);
+    setPendingFetch(true);
+  };
+
+  useEffect(() => {
+    const fromLink = searchParams.get('contract');
+    if (!fromLink || currentChain.type !== 'stellar') return;
+    setSearchParams({}, { replace: true });
+    // After the chain-change reset below has run.
+    setTimeout(() => analyzeSuggestion(fromLink), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, currentChain.type]);
+
+  useEffect(() => {
+    if (pendingFetch && contracts[0]?.address) {
+      setPendingFetch(false);
+      handleFetch();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingFetch, contracts]);
 
   // Clear all state when chain changes
   useEffect(() => {
@@ -686,110 +726,175 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Header title={`Contract Events EDA - ${currentChain.name}`} subtitle={`Multi-contract analysis for ${currentChain.name} blockchain`} />
-      <main className="p-6 space-y-6">
-        <Card className="max-w-2xl mx-auto border-border/50 bg-card/50">
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between">
-              <span>Enter Contract Addresses</span>
-              <Button onClick={addContract} variant="outline" size="sm">
-                <Plus className="h-4 w-4 mr-1" />
-                Add Contract
-              </Button>
-            </CardTitle>
-            {contractInfo && (
-              <div className="flex items-center space-x-2 mt-2">
-                <Badge variant="outline" className="px-3 py-1">
-                  {contractInfo.contractType}
-                </Badge>
-                <span className="text-sm text-muted-foreground">{contractInfo.contractName}</span>
-              </div>
-            )}
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
+    <Page title="Contract Analysis" subtitle={`Events, users and activity of ${currentChain.name} contracts`}>
+        <PageTip id="contracts" title="Analyze a contract in seconds">
+          {currentChain.type === 'stellar'
+            ? <>Pick one of the most active contracts below, or paste a Soroban contract id (it starts with C) and press Analyze. Add more contracts to compare them.</>
+            : <>Paste a {currentChain.name} contract address and press Analyze. Switch to Stellar in the sidebar for signed traction reports.</>}
+        </PageTip>
+
+        <Card className="overflow-hidden">
+          <CardContent className="p-4 sm:p-6">
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
               <div className="space-y-3">
                 {contracts.map((contract, index) => (
-                  <div key={index} className="flex space-x-2 items-center">
-                    <div className="flex-1 space-y-2">
+                  <div key={index} className="grid gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] animate-fade-in">
+                    <div className="space-y-1.5">
+                      {index === 0 && <label className="text-xs font-medium text-muted-foreground">Contract address</label>}
                       <Input
                         placeholder={getAddressPlaceholder(currentChain.type)}
                         value={contract.address}
                         onChange={e => updateContract(index, 'address', e.target.value)}
+                        onKeyDown={e => { if (e.key === 'Enter' && !loading) handleFetch(); }}
                         className="w-full font-mono text-sm"
+                        aria-label={`Contract address ${index + 1}`}
                       />
+                    </div>
+                    <div className="space-y-1.5">
+                      {index === 0 && <label className="text-xs font-medium text-muted-foreground">Name (optional)</label>}
                       <Input
-                        placeholder="Contract Name (e.g., MyToken, DEX Contract)"
+                        placeholder="e.g. MyToken, DEX"
                         value={contract.name}
                         onChange={e => updateContract(index, 'name', e.target.value)}
                         className="w-full text-sm"
+                        aria-label={`Contract name ${index + 1}`}
                       />
                     </div>
-                    {contracts.length > 1 && (
-                      <Button
-                        onClick={() => removeContract(index)}
-                        variant="outline"
-                        size="sm"
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    )}
+                    <div className="flex items-end">
+                      {contracts.length > 1 ? (
+                        <Button onClick={() => removeContract(index)} variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" aria-label="Remove this contract">
+                          <X className="h-4 w-4" />
+                        </Button>
+                      ) : <span className="hidden w-10 md:block" />}
+                    </div>
                   </div>
                 ))}
+                <Button onClick={addContract} variant="ghost" size="sm" className="-ml-2 text-muted-foreground">
+                  <Plus className="mr-1 h-4 w-4" /> Compare another contract
+                </Button>
               </div>
-              <div className="flex space-x-2">
-                <Button
-                  onClick={handleFetch}
-                  disabled={loading}
-                  className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90"
-                >
+              <div className="flex flex-wrap gap-2 xl:flex-col xl:items-stretch">
+                <Button onClick={handleFetch} disabled={loading} className="min-w-[10rem] flex-1">
                   {loading ? (
-                    <div className="flex flex-col items-center space-y-1 w-full">
-                      <div className="flex items-center space-x-2">
-                        <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
-                        <span>Fetching...</span>
-                      </div>
-                      {loadingProgress.message && (
-                        <span className="text-xs opacity-80">{loadingProgress.message}</span>
-                      )}
-                    </div>
+                    <span className="flex items-center gap-2">
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" /> Analyzing…
+                    </span>
                   ) : (
-                    'Fetch Contract Data'
+                    <span className="flex items-center gap-2"><Activity className="h-4 w-4" /> Analyze</span>
                   )}
                 </Button>
                 {loading && (
-                  <Button
-                    onClick={handleCancelFetch}
-                    variant="destructive"
-                    className="px-6"
-                  >
-                    Cancel
-                  </Button>
+                  <Button onClick={handleCancelFetch} variant="outline">Cancel</Button>
                 )}
-              </div>
-              <div className="flex space-x-2">
-                <Button onClick={exportToCSV} variant="outline" size="sm" disabled={!events.length} className="flex-1">
-                  <Download className="h-4 w-4 mr-2" />
-                  Export CSV
-                </Button>
-                <Button onClick={exportToJSON} variant="outline" size="sm" disabled={!events.length} className="flex-1">
-                  <Download className="h-4 w-4 mr-2" />
-                  Export JSON
-                </Button>
+                <div className="flex gap-2">
+                  <Button onClick={exportToCSV} variant="outline" size="sm" disabled={!events.length} className="flex-1">
+                    <Download className="mr-1.5 h-4 w-4" /> CSV
+                  </Button>
+                  <Button onClick={exportToJSON} variant="outline" size="sm" disabled={!events.length} className="flex-1">
+                    <Download className="mr-1.5 h-4 w-4" /> JSON
+                  </Button>
+                </div>
               </div>
             </div>
+            {loading && loadingProgress.message && (
+              <p className="mt-3 text-xs text-muted-foreground animate-fade-in">{loadingProgress.message}</p>
+            )}
+            {contractInfo && (
+              <div className="mt-3 flex items-center gap-2">
+                <Badge variant="outline" className="px-3 py-1">{contractInfo.contractType}</Badge>
+                <span className="text-sm text-muted-foreground">{contractInfo.contractName}</span>
+              </div>
+            )}
             {error && (
-              <div className={`mt-3 p-3 rounded-lg text-sm ${error.includes('✓')
-                ? 'bg-green-500/10 text-green-500 border border-green-500/20'
-                : 'bg-red-500/10 text-red-500 border border-red-500/20'
+              <div className={`mt-3 rounded-lg p-3 text-sm animate-fade-in ${error.includes('✓')
+                ? 'border border-green-500/20 bg-green-500/10 text-green-600 dark:text-green-400'
+                : 'border border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400'
                 }`}>
                 {error}
               </div>
             )}
           </CardContent>
         </Card>
+
+        {!stats && !loading && (
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            {currentChain.type === 'stellar' ? (
+              <Card className="animate-fade-up">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <TrendingUp className="h-5 w-5 text-emerald-500" /> Most active contracts this week
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground">Click one to analyze it.</p>
+                </CardHeader>
+                <CardContent>
+                  {suggestions === null ? (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-muted" />)}
+                    </div>
+                  ) : suggestions.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-muted-foreground">No contract activity collected yet. Paste a contract id above.</p>
+                  ) : (
+                    <div className="grid gap-2 sm:grid-cols-2 stagger">
+                      {suggestions.map((s, i) => (
+                        <button
+                          key={s.id}
+                          onClick={() => analyzeSuggestion(s.id)}
+                          className="lift group flex items-center gap-3 rounded-lg border p-3 text-left"
+                          title={s.id}
+                        >
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-semibold">{i + 1}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{s.label}</span>
+                            <span className="block text-xs text-muted-foreground">{s.active_accounts.toLocaleString()} accounts · {s.calls.toLocaleString()} calls</span>
+                          </span>
+                          <Activity className="h-4 w-4 text-muted-foreground transition-transform group-hover:scale-110" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ) : (
+              <Card className="animate-fade-up">
+                <CardHeader>
+                  <CardTitle className="text-base">Analyzing a {currentChain.name} contract</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm text-muted-foreground">
+                  <p>Paste the contract address ({getAddressPlaceholder(currentChain.type)}) and press Analyze. BlocRA reads its recent events from {currentChain.name} RPC endpoints.</p>
+                  <p>Slow or failing? Add your own RPC in <a className="underline" href="/settings?tab=network">Settings → Network & RPC</a>.</p>
+                </CardContent>
+              </Card>
+            )}
+            <Card className="animate-fade-up">
+              <CardHeader>
+                <CardTitle className="text-base">What you'll see</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {[
+                  [BarChart3, 'Event mix', 'Which events the contract emits, and how often.'],
+                  [Users, 'Users', 'Unique accounts, top callers and how activity is spread.'],
+                  [TrendingUp, 'Activity over time', 'Events and volume as a timeline.'],
+                  [Download, 'Exports', 'CSV, JSON, images, and a written summary as PDF or DOCX.'],
+                ].map(([Icon, title, body]) => {
+                  const I = Icon as React.ElementType;
+                  return (
+                    <div key={title as string} className="flex gap-3">
+                      <I className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                      <p><span className="font-medium">{title as string}.</span> <span className="text-muted-foreground">{body as string}</span></p>
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {loading && !stats && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 animate-fade-in">
+            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" style={{ animationDelay: `${i * 100}ms` }} />)}
+            <div className="h-72 animate-pulse rounded-xl bg-muted sm:col-span-2 lg:col-span-4" />
+          </div>
+        )}
 
         {/* 1. BASIC WEB3 CONTRACT EDA - Universal Metrics */}
         {stats && (
@@ -1417,7 +1522,6 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
             )}
           </div>
         )}
-      </main>
-    </div>
+    </Page>
   );
 }

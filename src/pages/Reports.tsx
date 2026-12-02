@@ -8,8 +8,9 @@
 // The PDF is a rendering for people and says so.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, Bot, Download, FileBarChart, Loader2, Printer, ShieldCheck } from "lucide-react";
-import { Header } from "@/components/layout/Header";
+import { AlertTriangle, Bot, Download, FileBarChart, Loader2, Printer, ShieldCheck, Trophy, Users, Activity, Sparkles } from "lucide-react";
+import { Page, PageTip } from "@/components/layout/Page";
+import { usePreferences } from "@/contexts/PreferencesContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -68,7 +69,10 @@ export default function Reports() {
   const [kind, setKind] = useState<Kind>(
     (params.get("kind") as Kind) || (initialSubject ? kindOf(initialSubject) : "contract"),
   );
-  const [period, setPeriod] = useState<ReportPeriod>(() => periodFromSearch(params));
+  const { prefs } = usePreferences();
+  const [period, setPeriod] = useState<ReportPeriod>(() =>
+    params.has("range") || params.has("from") || params.has("days") ? periodFromSearch(params) : { range: prefs.defaultReportRange },
+  );
   const periodKey = JSON.stringify(periodParams(period));
   // Custom dates being edited, applied with the "Apply" button.
   const [customOpen, setCustomOpen] = useState(isCustom(period));
@@ -331,32 +335,39 @@ export default function Reports() {
     );
   }, [last, att, FORMAT_LABEL]);
 
+  const top = subjects[0];
+  const maxAccounts = Math.max(1, ...subjects.map((s) => s.active_accounts));
+
   return (
-    <div className="min-h-screen bg-background text-foreground print:bg-white">
-      <Header title="Reports" subtitle="Verifiable Stellar traction reports" />
-      <main className="p-4 sm:p-6 space-y-6 max-w-5xl mx-auto print:p-0 print:max-w-none">
-        <Card className="print:hidden">
+    <Page title="Reports" subtitle="Verifiable Stellar traction reports">
+      <PageTip id="reports" title="How to get a report">
+        Pick Contract or Asset and a time frame, then click a project in the leaderboard or paste its id. The downloaded .md and .json are
+        signed, so anyone can check them on the Verify page.
+      </PageTip>
+      <div className="grid gap-6 lg:grid-cols-[24rem_minmax(0,1fr)] print:block">
+        <Card className="print:hidden lg:sticky lg:top-20 lg:self-start">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <FileBarChart className="h-5 w-5" /> Stellar traction report
+              <FileBarChart className="h-5 w-5" /> Build a report
             </CardTitle>
             <CardDescription>
-              Independent usage figures for a Soroban contract or a Stellar asset — active and returning accounts, failure rate,
-              concentration and bot share, relayed calls, ecosystem rank — computed and signed by BlocRA from mainnet ledgers. The
-              exported .md / .json are the same files <span className="font-mono">blocra report</span> writes, so reviewers and
-              investors can check them with <span className="font-mono">blocra verify</span>.
+              Usage of a Soroban contract or Stellar asset, computed and signed by BlocRA from mainnet ledgers.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="inline-flex rounded-md border p-0.5" role="group" aria-label="Subject kind">
+          <CardContent className="space-y-5">
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">Subject</p>
+              <div className="grid grid-cols-2 rounded-lg border p-0.5" role="group" aria-label="Subject kind">
                 {(["contract", "asset"] as Kind[]).map((k) => (
                   <Button key={k} size="sm" variant={kind === k ? "default" : "ghost"} onClick={() => setKind(k)}>
                     {k === "contract" ? "Contract" : "Asset"}
                   </Button>
                 ))}
               </div>
-              <div className="inline-flex flex-wrap rounded-md border p-0.5" role="group" aria-label="Period" data-testid="period-picker">
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">Time frame</p>
+              <div className="grid grid-cols-4 gap-0.5 rounded-lg border p-0.5" role="group" aria-label="Period" data-testid="period-picker">
                 {PRESETS.map((p) => (
                   <Button
                     key={p.range}
@@ -376,12 +387,12 @@ export default function Reports() {
               </div>
             </div>
             {customOpen && (
-              <div className="flex flex-wrap items-end gap-2" data-testid="custom-period">
+              <div className="grid grid-cols-2 items-end gap-2 animate-fade-in" data-testid="custom-period">
                 <label className="text-xs text-muted-foreground">
                   From
                   <Input
                     type="date"
-                    className="mt-1 w-40"
+                    className="mt-1 w-full"
                     value={draft.from}
                     max={draft.to || undefined}
                     onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))}
@@ -391,90 +402,137 @@ export default function Reports() {
                   To
                   <Input
                     type="date"
-                    className="mt-1 w-40"
+                    className="mt-1 w-full"
                     value={draft.to}
                     min={draft.from || undefined}
                     onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))}
                   />
                 </label>
-                <Button size="sm" disabled={!!draftError} onClick={() => choosePeriod({ ...draft })}>
-                  Apply
+                <Button size="sm" className="col-span-2" disabled={!!draftError} onClick={() => choosePeriod({ ...draft })}>
+                  Apply dates
                 </Button>
-                {draftError && <span className="text-xs text-destructive">{draftError}</span>}
-                <span className="text-xs text-muted-foreground basis-full">Dates are UTC; both days are included.</span>
+                {draftError && <span className="col-span-2 text-xs text-destructive">{draftError}</span>}
+                <span className="col-span-2 text-xs text-muted-foreground">Dates are UTC; both days are included.</span>
               </div>
             )}
 
-            <div>
-              <p className="text-xs text-muted-foreground mb-2">
-                Most active {kind === "contract" ? "contracts" : "assets"} ({periodLabel(period)})
-              </p>
-              {subjectsState.loading ? (
-                <p className="text-sm text-muted-foreground">Loading…</p>
-              ) : subjectsState.error ? (
-                <p className="text-sm text-destructive">{subjectsState.error}</p>
-              ) : subjects.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No activity recorded yet.</p>
-              ) : (
-                <div className="flex flex-wrap gap-2 max-h-40 overflow-auto" data-testid="subject-list">
-                  {subjects.map((s) => (
-                    <button
-                      key={s.id}
-                      onClick={() => setSubjectId(s.id)}
-                      title={s.id}
-                      className={`text-left rounded-md border px-3 py-1.5 text-xs hover:bg-muted ${subjectId === s.id ? "border-primary bg-primary/10" : ""}`}
-                    >
-                      <span className="font-medium">{s.label}</span>
-                      <span className="text-muted-foreground"> · {fmtInt(s.active_accounts)} accounts</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
             <form
-              className="space-y-2"
+              className="space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 generate(subjectId, period, relayersText);
               }}
             >
-              <div className="flex flex-col sm:flex-row gap-2">
-              <Input
-                value={subjectId}
-                onChange={(e) => setSubjectId(e.target.value)}
-                placeholder={kind === "contract" ? "Contract id (C…)" : "XLM or CODE:ISSUER"}
-                className="font-mono text-xs"
-                data-testid="subject-input"
-              />
-              <Button type="submit" disabled={!subjectId.trim() || loading}>
-                {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileBarChart className="h-4 w-4 mr-2" />}
-                Generate report
-              </Button>
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-muted-foreground">{kind === "contract" ? "Contract id" : "Asset"}</p>
+                <Input
+                  value={subjectId}
+                  onChange={(e) => setSubjectId(e.target.value)}
+                  placeholder={kind === "contract" ? "C… (or pick one from the list)" : "XLM or CODE:ISSUER"}
+                  className="font-mono text-xs"
+                  data-testid="subject-input"
+                />
               </div>
               {kind === "contract" && (
-                <div>
-                  <Input
-                    value={relayersText}
-                    onChange={(e) => setRelayersText(e.target.value)}
-                    placeholder="Declared relayers (optional): G…, G…"
-                    className="font-mono text-xs"
-                    data-testid="relayers-input"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Accounts your project uses to submit transactions for users (like the CLI's <span className="font-mono">--relayer</span>).
-                    Users who sign their own authorization are found automatically; list only relayers that sign everything themselves,
-                    so their calls are reported separately instead of counting as one very active user.
-                  </p>
-                </div>
+                <details className="group rounded-lg border px-3 py-2 text-sm" open={!!relayersText}>
+                  <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">Advanced: declared relayers</summary>
+                  <div className="mt-2 space-y-1.5">
+                    <Input
+                      value={relayersText}
+                      onChange={(e) => setRelayersText(e.target.value)}
+                      placeholder="G…, G…"
+                      className="font-mono text-xs"
+                      data-testid="relayers-input"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Only relayers that sign everything themselves (like the CLI's <span className="font-mono">--relayer</span>); users who sign
+                      their own authorization are found automatically.
+                    </p>
+                  </div>
+                </details>
               )}
+              <Button type="submit" className="w-full" disabled={!subjectId.trim() || loading}>
+                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileBarChart className="mr-2 h-4 w-4" />}
+                Generate report
+              </Button>
             </form>
-            {error && <p className="text-sm text-destructive" data-testid="report-error">{error}</p>}
+            {error && <p className="text-sm text-destructive animate-fade-in" data-testid="report-error">{error}</p>}
           </CardContent>
         </Card>
 
+        <div className="min-w-0 space-y-6">
+          {!report && !loading && (
+            <Card className="print:hidden animate-fade-up">
+              <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
+                <div>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Trophy className="h-5 w-5 text-amber-500" /> Most active {kind === "contract" ? "contracts" : "assets"}
+                  </CardTitle>
+                  <CardDescription>{periodLabel(period)} · by active accounts · click one to build its report</CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {subjectsState.loading ? (
+                  <div className="space-y-2">
+                    {Array.from({ length: 6 }).map((_, i) => (
+                      <div key={i} className="h-11 animate-pulse rounded-lg bg-muted" style={{ animationDelay: `${i * 80}ms` }} />
+                    ))}
+                  </div>
+                ) : subjectsState.error ? (
+                  <p className="text-sm text-destructive">{subjectsState.error}</p>
+                ) : subjects.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">No activity recorded for this time frame yet.</p>
+                ) : (
+                  <>
+                  <div className="mb-1.5 flex items-center gap-3 px-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <span className="w-6 text-center">#</span>
+                    <span className="flex-1">{kind === "contract" ? "Contract" : "Asset"}</span>
+                    <span className="hidden sm:block">{kind === "contract" ? "Calls" : "Payments"}</span>
+                    <span className="w-24 text-right">Accounts</span>
+                  </div>
+                  <ol className="space-y-1.5 stagger" data-testid="subject-list">
+                    {subjects.map((s, i) => (
+                      <li key={s.id}>
+                        <button
+                          onClick={() => {
+                            setSubjectId(s.id);
+                            generate(s.id, period, relayersText);
+                          }}
+                          title={s.id}
+                          className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-lg border px-3 py-2.5 text-left text-sm transition-colors hover:border-primary/40 hover:bg-muted/50 ${
+                            subjectId === s.id ? "border-primary bg-primary/5" : ""
+                          }`}
+                        >
+                          <span
+                            className="absolute inset-y-0 left-0 bg-gradient-to-r from-sky-500/10 to-teal-500/10 transition-all duration-500"
+                            style={{ width: `${(s.active_accounts / maxAccounts) * 100}%` }}
+                            aria-hidden="true"
+                          />
+                          <span className={`relative w-6 text-center font-semibold tabular-nums ${i < 3 ? "text-amber-500" : "text-muted-foreground"}`}>{i + 1}</span>
+                          <span className="relative min-w-0 flex-1 truncate font-medium">{s.label}</span>
+                          <span className="relative hidden items-center gap-1 text-xs text-muted-foreground sm:flex">
+                            <Activity className="h-3.5 w-3.5" /> {fmtInt(s.calls)}
+                          </span>
+                          <span className="relative flex w-24 items-center justify-end gap-1 text-xs tabular-nums">
+                            <Users className="h-3.5 w-3.5 text-muted-foreground" /> {fmtInt(s.active_accounts)}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                  </>
+                )}
+                {top && (
+                  <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
+                    <Sparkles className="h-3.5 w-3.5" /> Accounts: different accounts that used each {kind} in the period. Click a row to build its report.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
         {report && (
-          <Card className="print:hidden">
+          <Card className="print:hidden animate-fade-up">
             <CardContent className="pt-6 space-y-3">
               {!envelope && (
                 <p className="flex items-start gap-2 rounded-md border border-amber-400 bg-amber-50 p-2 text-xs text-amber-900" data-testid="unsigned-notice">
@@ -531,13 +589,24 @@ export default function Reports() {
         )}
 
         {loading && (
-          <p className="text-sm text-muted-foreground flex items-center gap-2 print:hidden">
-            <Loader2 className="h-4 w-4 animate-spin" /> Building report…
-          </p>
+          <Card className="print:hidden animate-fade-in">
+            <CardContent className="space-y-4 pt-6">
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" /> Building and signing the report…
+              </p>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-20 animate-pulse rounded-lg bg-muted" style={{ animationDelay: `${i * 100}ms` }} />
+                ))}
+              </div>
+              <div className="h-48 animate-pulse rounded-lg bg-muted" />
+            </CardContent>
+          </Card>
         )}
 
         {report && <TractionReportDocument report={report} aiSummary={aiSummary} verification={verification} signed={!!envelope} />}
-      </main>
-    </div>
+        </div>
+      </div>
+    </Page>
   );
 }

@@ -56,6 +56,8 @@ export interface BlockchainStatsResponse {
   block_info: { block_number: number; timestamp: number; transaction_count: number };
 }
 
+import { clockTime, compactNumbers } from './displaySettings';
+
 export const DASH = '—';
 
 /** A finite number from a number or numeric string; null for anything else. */
@@ -70,7 +72,8 @@ export function toNumber(value: unknown): number | null {
 
 export function formatCount(value: unknown): string {
   const n = toNumber(value);
-  return n === null ? DASH : Math.round(n).toLocaleString();
+  if (n === null) return DASH;
+  return compactNumbers() && Math.abs(n) >= 10_000 ? formatCompact(n) : Math.round(n).toLocaleString();
 }
 
 /** "0.0109 ETH"; values too small for `digits` show as "<0.0001 ETH". */
@@ -352,7 +355,7 @@ export function historyPoint(
   const total = toNumber(s.total_transactions) ?? 0;
   const bt = blockTime(prev, data);
   return {
-    time: new Date(data.timestamp * 1000).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    time: clockTime(data.timestamp),
     timestamp: data.timestamp,
     block_number: data.block_number,
     transactions: total,
@@ -461,7 +464,7 @@ export function historyPoints(responses: BlockchainStatsResponse[], type: ChainK
 }
 
 function shortTime(unix: number): string {
-  return new Date(unix * 1000).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return clockTime(unix, false);
 }
 
 /**

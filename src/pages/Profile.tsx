@@ -1,395 +1,158 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
-import { AuthenticatedSidebar } from "@/components/layout/AuthenticatedSidebar";
-import { Header } from '@/components/layout/Header';
-import { ProfileService } from '@/services/ProfileService';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { 
-  User, 
-  Wallet, 
-  TrendingUp, 
-  Edit, 
-  Save, 
-  X,
-  Star,
-  DollarSign,
-  Award,
-  History
-} from 'lucide-react';
-import { useToast } from '@/components/ui/use-toast';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-
-interface Transaction {
-  id: string;
-  transaction_type: string;
-  amount: number;
-  token: string;
-  status: string;
-  description: string;
-  created_at: string;
-}
+// Profile: who you are in BlocRA and what you've saved, with shortcuts to
+// the places you use most. Editing lives in Settings.
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Activity, Book, Compass, Database, ExternalLink, FileBarChart, Layout, LogIn, Settings as SettingsIcon, ShieldCheck, Wallet } from "lucide-react";
+import { Page } from "@/components/layout/Page";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { UserAvatar } from "@/components/UserAvatar";
+import { useAuth } from "@/contexts/AuthContext";
+import { useStellarWallet } from "@/contexts/StellarWalletContext";
+import { usePreferences } from "@/contexts/PreferencesContext";
+import { EXPLORER_URL } from "@/integrations/stellar-network";
+import { api } from "@/lib/api";
 
 export default function Profile() {
-  const { user, signOut } = useAuth();
-  const [editing, setEditing] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const { toast } = useToast();
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [profile, setProfile] = useState(() => ProfileService.getProfile());
-
-  // Form state
-  const [formData, setFormData] = useState({
-    firstName: profile?.firstName || '',
-    lastName: profile?.lastName || '',
-    email: profile?.email || '',
-    role: profile?.role || 'analyst',
-  });
-
-  useEffect(() => {
-    if (profile) {
-      setFormData({
-        firstName: profile.firstName || '',
-        lastName: profile.lastName || '',
-        email: profile.email || '',
-        role: profile.role || 'analyst',
-      });
-    }
-  }, [profile]);
-
-  useEffect(() => {
-    fetchTransactions();
-  }, [user]);
-
-  const fetchTransactions = async () => {
-    // TODO: Implement transaction fetching from MongoDB backend
-    // For now, show empty state
-    setTransactions([]);
-  };
-
-    const navigate = useNavigate();
-
-  const handleSubmit = async (e?: React.SyntheticEvent) => {
-    e?.preventDefault();
-    setLoading(true);
-
+  const { user, loading } = useAuth();
+  const wallet = useStellarWallet();
+  const { prefs, startTour } = usePreferences();
+  const [dashboards, setDashboards] = useState<number | null>(null);
+  const signedIn = !!user || wallet.isAuthenticated;
+  const queries = (() => {
     try {
-      const updatedProfile = await ProfileService.updateProfile(formData);
-      setProfile(updatedProfile);
-      
-      toast({
-        title: "Profile updated",
-        description: "Your profile has been successfully updated.",
-      });
-      
-      setEditing(false);
-    } catch (error) {
-      toast({
-        title: "Update failed",
-        description: "Failed to update your profile. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
+      return JSON.parse(localStorage.getItem("saved_queries") || "[]").filter((q: { name?: string }) => q.name && !q.name.startsWith("Query ")).length;
+    } catch {
+      return 0;
     }
-  };
+  })();
 
-  const handleViewAchievements = () => {
-    // This would typically open an achievements section
-    // For now, we'll show it's working with a toast
-    toast({
-      title: "Achievements",
-      description: "Viewing your achievements (feature coming soon)",
-    });
-  };
+  useEffect(() => {
+    if (!signedIn) return;
+    api
+      .get("/dashboard-builder")
+      .then((res: { dashboards?: unknown[] }) => setDashboards(res?.dashboards?.length ?? 0))
+      .catch(() => setDashboards(null));
+  }, [signedIn]);
 
-  const handleWalletSettings = () => {
-    navigate('/settings?tab=wallets');
-  };
-
-  const handleCancel = () => {
-    if (profile) {
-      setFormData({
-        firstName: profile.firstName || '',
-        lastName: profile.lastName || '',
-        email: profile.email || '',
-        role: profile.role || 'analyst',
-      });
-    }
-    setEditing(false);
-  };
-
-  const getRoleColor = (role: string) => {
-    switch (role) {
-      case 'admin':
-        return 'bg-gradient-to-r from-purple-500 to-pink-500';
-      case 'creator':
-        return 'bg-gradient-to-r from-blue-500 to-cyan-500';
-      case 'analyst':
-        return 'bg-gradient-to-r from-green-500 to-emerald-500';
-      default:
-        return 'bg-gradient-to-r from-gray-500 to-gray-600';
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'completed':
-        return 'text-chart-success';
-      case 'pending':
-        return 'text-chart-warning';
-      case 'failed':
-        return 'text-chart-error';
-      default:
-        return 'text-muted-foreground';
-    }
-  };
-
-  if (!user || !profile) {
+  if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p>Loading...</p>
-      </div>
+      <Page title="Profile">
+        <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+      </Page>
     );
   }
 
+  if (!signedIn) {
+    return (
+      <Page title="Profile">
+        <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center animate-fade-up">
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-muted">
+            <LogIn className="h-7 w-7" />
+          </span>
+          <h2 className="text-xl font-semibold">You're not signed in</h2>
+          <p className="text-muted-foreground">Sign in to save queries and dashboards and to set up your profile. Everything else works without an account.</p>
+          <div className="flex gap-2">
+            <Button asChild>
+              <Link to="/auth">Sign in or create an account</Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to="/">Explore first</Link>
+            </Button>
+          </div>
+        </div>
+      </Page>
+    );
+  }
+
+  const name = user?.displayName ?? "Wallet account";
+  const seed = prefs.avatarSeed || user?.avatarSeed || wallet.address || "user";
+  const address = user?.wallet_address || wallet.address;
+
+  const stats = [
+    { label: "Saved queries", value: queries, icon: Database, to: "/library" },
+    { label: "Dashboards", value: dashboards ?? "—", icon: Layout, to: "/library" },
+    { label: "Wallet", value: address ? "Linked" : "Not linked", icon: Wallet, to: "/settings?tab=wallet" },
+  ];
+
+  const shortcuts = [
+    { to: "/contract-events-eda", icon: Activity, title: "Analyze a contract" },
+    { to: "/reports", icon: FileBarChart, title: "Build a traction report" },
+    { to: "/verify-report", icon: ShieldCheck, title: "Verify a report" },
+    { to: "/query", icon: Database, title: "Write a query" },
+    { to: "/library", icon: Book, title: "Open your library" },
+  ];
+
   return (
-    <div className="min-h-screen bg-background">
-      <AuthenticatedSidebar />
-      
-      <div className="lg:ml-64 flex flex-col min-h-screen">
-        <Header 
-          title="Profile" 
-          subtitle="Manage your account settings and view activity"
-        />
-        
-        <main className="flex-1 p-6 space-y-6">
-
-
-          <div className="grid gap-6 lg:grid-cols-3">
-            {/* Profile Information */}
-            <div className="lg:col-span-2 space-y-6">
-              <Card className="glass border-border">
-                <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle className="flex items-center space-x-2">
-                    <User className="w-5 h-5" />
-                    <span>Profile Information</span>
-                  </CardTitle>
-                  {!editing && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setEditing(true)}
-                    >
-                      <Edit className="w-4 h-4 mr-2" />
-                      Edit
-                    </Button>
-                  )}
-                  {editing && (
-                    <div className="flex space-x-2">
-                      <Button
-                        size="sm"
-                        onClick={handleSubmit}
-                        disabled={loading}
-                        className="glow-primary"
-                      >
-                        <Save className="w-4 h-4 mr-2" />
-                        Save
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleCancel}
-                      >
-                        <X className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  )}
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="firstName">First Name</Label>
-                      <Input
-                        id="firstName"
-                        value={formData.firstName}
-                        onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                        disabled={!editing}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="lastName">Last Name</Label>
-                      <Input
-                        id="lastName"
-                        value={formData.lastName}
-                        onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                        disabled={!editing}
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
-                      value={formData.email}
-                      disabled
-                      placeholder="Email cannot be changed"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="role">Role</Label>
-                    {editing ? (
-                      <Select value={formData.role} onValueChange={(value: any) => setFormData({ ...formData, role: value })}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="analyst">Analyst</SelectItem>
-                          <SelectItem value="creator">Creator</SelectItem>
-                          {profile?.role === 'admin' && (
-                            <SelectItem value="admin">Admin</SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <Badge className={`${getRoleColor(formData.role)} text-white border-0`}>
-                        {formData.role.toUpperCase()}
-                      </Badge>
-                    )}
-                  </div>
-
-                </CardContent>
-              </Card>
-
-              {/* Recent Transactions */}
-              <Card className="glass border-border">
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2">
-                    <History className="w-5 h-5" />
-                    <span>Recent Transactions</span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {transactions.length === 0 ? (
-                    <p className="text-muted-foreground text-center py-8">
-                      No transactions yet. Connect a wallet to see your transaction history.
-                    </p>
-                  ) : (
-                    <div className="space-y-4">
-                      {transactions.map((transaction) => (
-                        <div key={transaction.id} className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
-                          <div className="flex items-center space-x-3">
-                            <div className="w-10 h-10 bg-gradient-primary rounded-full flex items-center justify-center">
-                              <DollarSign className="w-5 h-5 text-primary-foreground" />
-                            </div>
-                            <div>
-                              <p className="font-medium capitalize">
-                                {transaction.transaction_type.replace('_', ' ')}
-                              </p>
-                              <p className="text-sm text-muted-foreground">
-                                {transaction.description}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <p className="font-medium">
-                              {transaction.amount} {transaction.token}
-                            </p>
-                            <p className={`text-xs capitalize ${getStatusColor(transaction.status)}`}>
-                              {transaction.status}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Sidebar Stats */}
-            <div className="space-y-6">
-              {/* Profile Stats */}
-              <Card className="glass border-border">
-                <CardHeader className="pb-3">
-                  <CardTitle>Account Overview</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Role</span>
-                    <Badge className={`${getRoleColor(profile.role)} text-white border-0`}>
-                      {profile.role.replace('_', ' ').toUpperCase()}
-                    </Badge>
-                  </div>
-
-                  <Separator />
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Total Earnings</span>
-                    <div className="flex items-center space-x-1">
-                      <TrendingUp className="w-4 h-4 text-chart-success" />
-                      <span className="font-semibold text-chart-success">
-                        0 XLM
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Reputation</span>
-                    <div className="flex items-center space-x-1">
-                      <Star className="w-4 h-4 text-chart-warning" />
-                      <span className="font-semibold">
-                        0
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Account Status</span>
-                    <Badge variant="secondary">
-                      Active
-                    </Badge>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Quick Actions */}
-              <Card className="glass border-border">
-                <CardHeader className="pb-3">
-                  <CardTitle>Quick Actions</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <Button variant="outline" className="w-full justify-start" onClick={handleViewAchievements}>
-                    <Award className="w-4 h-4 mr-2" />
-                    Achievements
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start" onClick={handleWalletSettings}>
-                    <Wallet className="w-4 h-4 mr-2" />
-                    Wallet Settings
-                  </Button>
-                  <Separator />
-                  <Button 
-                    variant="destructive" 
-                    className="w-full justify-start"
-                    onClick={signOut}
-                  >
-                    Sign Out
-                  </Button>
-                </CardContent>
-              </Card>
+    <Page title="Profile" subtitle="Your account at a glance">
+      <Card className="overflow-hidden">
+        <div className="h-24 bg-gradient-to-r from-sky-500/30 via-indigo-500/30 to-teal-500/30 sm:h-32" />
+        <CardContent className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-5">
+            <UserAvatar seed={seed} picture={user?.profile_picture} size="xl" className="ring-4 ring-background shadow-xl animate-pop-in" />
+            <div className="pb-1">
+              <h2 className="text-2xl font-bold tracking-tight">{name}</h2>
+              <p className="text-sm text-muted-foreground">{user?.email ?? "Signed in with a Stellar wallet"}</p>
+              {address && (
+                <a href={`${EXPLORER_URL}/account/${address}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground">
+                  {address.slice(0, 6)}…{address.slice(-6)} <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
             </div>
           </div>
-        </main>
+          <div className="flex gap-2 pb-1">
+            <Button variant="outline" asChild>
+              <Link to="/settings?tab=account">
+                <SettingsIcon className="mr-1.5 h-4 w-4" /> Edit profile
+              </Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4 sm:grid-cols-3 stagger">
+        {stats.map((s) => (
+          <Link key={s.label} to={s.to} className="lift rounded-xl border bg-card p-5">
+            <s.icon className="h-5 w-5 text-muted-foreground" />
+            <p className="mt-3 text-2xl font-bold tabular-nums">{s.value}</p>
+            <p className="text-sm text-muted-foreground">{s.label}</p>
+          </Link>
+        ))}
       </div>
-    </div>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Jump back in</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2 sm:grid-cols-2">
+            {shortcuts.map((s) => (
+              <Link key={s.to} to={s.to} className="group flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/50">
+                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-muted transition-transform group-hover:scale-105">
+                  <s.icon className="h-4 w-4" />
+                </span>
+                <span className="text-sm font-medium">{s.title}</span>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">New to BlocRA?</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm text-muted-foreground">
+            <p>The tour shows where everything is in about a minute.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={startTour}>
+                <Compass className="mr-1.5 h-4 w-4" /> Take the tour
+              </Button>
+              <Button size="sm" variant="outline" asChild>
+                <Link to="/docs">Read the docs</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </Page>
   );
 }

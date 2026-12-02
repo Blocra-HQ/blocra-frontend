@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { usePreferences } from "@/contexts/PreferencesContext";
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiClient } from '@/lib/api';
@@ -29,6 +30,7 @@ const validatePassword = (password: string): { isValid: boolean; message?: strin
 
 export default function Auth() {
   const navigate = useNavigate();
+  const { startTour } = usePreferences();
   const { signIn, signUp, signInWithGoogle } = useAuth();
   const googleButtonRef = useRef<HTMLDivElement>(null);
   const [googleClientId, setGoogleClientId] = useState('');
@@ -165,6 +167,9 @@ export default function Auth() {
       setError(errorText(error));
       return;
     }
+    // A new account: welcome them with the getting-started tour.
+    localStorage.setItem('blocra_has_signed_in', '1');
+    startTour();
     navigate('/');
   };
 

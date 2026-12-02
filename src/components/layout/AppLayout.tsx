@@ -1,6 +1,8 @@
 import { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AuthenticatedSidebar } from './AuthenticatedSidebar';
+import { CommandPalette } from '@/components/CommandPalette';
+import { OnboardingTour } from '@/components/OnboardingTour';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -10,11 +12,16 @@ export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
 
   // Pages that don't need sidebar
-  const noSidebarPages = ['/auth', '/docs', '/admin', '/admin/dashboard'];
+  const noSidebarPages = ['/auth', '/admin', '/admin/dashboard'];
   const shouldShowSidebar = !noSidebarPages.some(page => location.pathname.startsWith(page));
 
   if (!shouldShowSidebar) {
-    return <>{children}</>;
+    return (
+      <>
+        {children}
+        <CommandPalette />
+      </>
+    );
   }
 
   return (
@@ -23,6 +30,8 @@ export function AppLayout({ children }: AppLayoutProps) {
       <main className="ml-0 lg:ml-64 print:ml-0 min-h-screen transition-all duration-300">
         {children}
       </main>
+      <CommandPalette />
+      <OnboardingTour />
     </div>
   );
 }

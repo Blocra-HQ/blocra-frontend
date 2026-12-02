@@ -9,7 +9,9 @@
 //
 // The file never leaves the browser.
 import { useEffect, useState } from "react";
-import { ShieldCheck, ShieldAlert, ShieldX, Upload, ExternalLink, KeyRound } from "lucide-react";
+import { ShieldCheck, ShieldAlert, ShieldX, Upload, ExternalLink, KeyRound, Link2, Loader2, Terminal } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Page, PageTip } from "@/components/layout/Page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { findReport, REGISTRY_EXPLORER_URL, sha256, toHex, type PublishedReport } from "@/integrations/report-registry";
@@ -91,30 +93,38 @@ export default function VerifyReport() {
   const r = sig?.report;
   const att = sig?.envelope?.attestation;
 
-  return (
-    <div className="container mx-auto max-w-3xl px-4 py-8 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Verify a report</h1>
-        <p className="text-muted-foreground mt-1">
-          Check that a BlocRA traction report is authentic and unmodified. A <span className="font-mono">.md</span> or{" "}
-          <span className="font-mono">.json</span> report is checked against BlocRA's signature, the same check as{" "}
-          <span className="font-mono">blocra verify</span>; any file is also looked up in the BlocRA report registry on Stellar{" "}
-          {STELLAR_NETWORK}. The file is read in your browser and never uploaded.
-        </p>
-      </div>
+  const [dragging, setDragging] = useState(false);
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Choose a report file</CardTitle>
-          <CardDescription>
-            The verifiable report (.md) or signed data (.json) from BlocRA or <span className="font-mono">blocra report</span>.
-            PDF and DOCX files are renderings: they can only be matched against the on-chain registry.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl p-8 cursor-pointer hover:bg-muted/50">
-            <Upload className="h-6 w-6 text-muted-foreground" />
-            <span className="text-sm">Click to choose a file</span>
+  return (
+    <Page title="Verify Report" subtitle="Check that a BlocRA report is authentic and unchanged">
+      <PageTip id="verify" title="Got a report from a project?">
+        Drop the <span className="font-mono">.md</span> or <span className="font-mono">.json</span> file below. If even one number was changed, the check fails.
+      </PageTip>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-6">
+          <label
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              check(e.dataTransfer.files?.[0]);
+            }}
+            className={`group flex min-h-[16rem] cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-8 text-center transition-all duration-200 ${
+              dragging ? "scale-[1.01] border-primary bg-primary/5" : "hover:border-primary/50 hover:bg-muted/40"
+            }`}
+          >
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted transition-transform duration-200 group-hover:-translate-y-1">
+              <Upload className="h-6 w-6" />
+            </span>
+            <span className="text-base font-medium">{dragging ? "Drop it here" : "Drop a report file, or click to choose"}</span>
+            <span className="max-w-md text-sm text-muted-foreground">
+              .md and .json reports are checked against BlocRA's signature. Any file, PDF and DOCX included, is looked up in the
+              registry on Stellar {STELLAR_NETWORK}. The file never leaves your browser.
+            </span>
             <input
               type="file"
               accept=".md,.json,.pdf,.docx,text/markdown,application/json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -127,26 +137,14 @@ export default function VerifyReport() {
               }}
             />
           </label>
-          <p className="text-xs text-muted-foreground flex items-start gap-2" data-testid="trusted-key">
-            <KeyRound className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-            {trust.state === "loading" && "Loading BlocRA's signing key…"}
-            {trust.state === "error" && <span className="text-destructive">Could not load BlocRA's signing key: {trust.message}</span>}
-            {trust.state === "ready" && (
-              <span className="break-all">
-                Trusting {trust.keys.length > 1 ? "keys" : "key"} <span className="font-mono">{trust.keys.join(", ")}</span>{" "}
-                {trust.source === "built-in"
-                  ? "(BlocRA's official keys built into this site)"
-                  : `(served by ${new URL(API_CONFIG.apiUrl, window.location.href).host}/api/attestation/key; pin it with blocra verify --key for an independent check)`}
-              </span>
-            )}
-          </p>
-        </CardContent>
-      </Card>
-
-      {checking && <p className="text-muted-foreground">Checking {checking}…</p>}
+          {checking && (
+            <p className="flex items-center gap-2 text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> Checking {checking}…
+            </p>
+          )}
 
       {result && sig && (
-        <Card className={sig.ok ? "border-green-600" : sig.unsupported ? "border-amber-500" : "border-destructive"} data-testid="signature-result">
+        <Card className={"animate-pop-in " + (sig.ok ? "border-green-600" : sig.unsupported ? "border-amber-500" : "border-destructive")} data-testid="signature-result">
           <CardHeader className="flex flex-row items-center gap-3">
             {sig.ok ? (
               <ShieldCheck className="h-6 w-6 text-green-600 shrink-0" />
@@ -248,11 +246,67 @@ export default function VerifyReport() {
         </Card>
       )}
 
-      <Button variant="link" asChild className="px-0">
-        <a href={REGISTRY_EXPLORER_URL} target="_blank" rel="noreferrer">
-          View the registry contract <ExternalLink className="h-3 w-3 ml-1" />
-        </a>
-      </Button>
-    </div>
+        </div>
+
+        <aside className="space-y-4 stagger">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Two checks</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <div className="flex gap-3">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-green-600" />
+                <p>
+                  <span className="font-medium">Signature.</span> <span className="text-muted-foreground">The report was signed by BlocRA and not a character changed since. Same check as <span className="font-mono">blocra verify</span>.</span>
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-sky-600" />
+                <p>
+                  <span className="font-medium">Registry.</span> <span className="text-muted-foreground">Whether this exact file was published on Stellar, by whom and when. Optional: a signed report is valid without it.</span>
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <KeyRound className="h-4 w-4" /> Trusted key
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm" data-testid="trusted-key">
+              {trust.state === "loading" && <p className="text-muted-foreground">Loading BlocRA's signing key…</p>}
+              {trust.state === "error" && <p className="text-destructive">Could not load BlocRA's signing key: {trust.message}</p>}
+              {trust.state === "ready" && (
+                <>
+                  <p className="break-all rounded-md bg-muted px-2 py-1.5 font-mono text-xs">{trust.keys.join(", ")}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {trust.source === "built-in"
+                      ? "BlocRA's official key, built into this site."
+                      : `Served by ${new URL(API_CONFIG.apiUrl, window.location.href).host}. For an independent check, pin it with blocra verify --key.`}
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Terminal className="h-4 w-4" /> From a terminal
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <pre className="overflow-x-auto rounded-md bg-muted px-3 py-2 text-xs">blocra verify report.md</pre>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                <Link to="/docs" className="text-sm underline underline-offset-4">How it works</Link>
+                <a href={REGISTRY_EXPLORER_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm underline underline-offset-4">
+                  Registry contract <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
+    </Page>
   );
 }

@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useMemo } from 'react';
+import { usePreferences } from './PreferencesContext';
 import { ChainConfig, SUPPORTED_CHAINS } from '../config/chains';
 
 interface ChainContextType {
@@ -15,6 +16,13 @@ export const ChainProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return SUPPORTED_CHAINS.find(c => c.id === savedChain) || SUPPORTED_CHAINS[0];
   });
   const [isLoading, setIsLoading] = useState(false);
+  // An RPC the user set in Settings is tried before the built-in list.
+  const { prefs: { customRpcs } } = usePreferences();
+  const custom = customRpcs[currentChain.id]?.trim();
+  const effectiveChain = useMemo<ChainConfig>(
+    () => (custom ? { ...currentChain, rpcs: [custom, ...currentChain.rpcs.filter((r) => r !== custom)] } : currentChain),
+    [currentChain, custom],
+  );
 
   const switchChain = (chainId: string) => {
     const chain = SUPPORTED_CHAINS.find(c => c.id === chainId);
@@ -28,7 +36,7 @@ export const ChainProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   return (
-    <ChainContext.Provider value={{ currentChain, switchChain, isLoading }}>
+    <ChainContext.Provider value={{ currentChain: effectiveChain, switchChain, isLoading }}>
       {children}
     </ChainContext.Provider>
   );

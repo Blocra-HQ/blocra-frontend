@@ -3,179 +3,147 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSidebar } from "@/contexts/SidebarContext";
+import { usePreferences } from "@/contexts/PreferencesContext";
+import { useStellarWallet } from "@/contexts/StellarWalletContext";
 import { ChainSelector } from "@/components/ChainSelector";
-import {
-  Database,
-  Layout,
-  Settings,
-  Search,
-  Home,
-  LogOut,
-  Activity,
-  ShieldCheck,
-  FileBarChart,
-  Book,
-  X
-} from "lucide-react";
+import { UserAvatar } from "@/components/UserAvatar";
+import { Activity, Book, ChevronRight, Database, FileBarChart, Home, Layout, LogIn, Settings, ShieldCheck, X } from "lucide-react";
 
-const navigation = [
-  { name: "Dashboard", href: "/", icon: Home },
-  { name: "Query Editor", href: "/query", icon: Database },
-  { name: "Dashboard Builder", href: "/builder", icon: Layout },
-  { name: "Library", href: "/library", icon: Book },
-  { name: "Contract Analysis", href: "/contract-events-eda", icon: Activity },
-  { name: "Reports", href: "/reports", icon: FileBarChart },
-  { name: "Verify Report", href: "/verify-report", icon: ShieldCheck },
-  { name: "Settings", href: "/settings", icon: Settings },
+const SECTIONS = [
+  {
+    label: "Analyze",
+    items: [
+      { name: "Dashboard", href: "/", icon: Home },
+      { name: "Contract Analysis", href: "/contract-events-eda", icon: Activity },
+      { name: "Reports", href: "/reports", icon: FileBarChart },
+      { name: "Verify Report", href: "/verify-report", icon: ShieldCheck },
+    ],
+  },
+  {
+    label: "Build",
+    items: [
+      { name: "Query Editor", href: "/query", icon: Database },
+      { name: "Dashboard Builder", href: "/builder", icon: Layout },
+      { name: "Library", href: "/library", icon: Book },
+    ],
+  },
+  {
+    label: "You",
+    items: [{ name: "Settings", href: "/settings", icon: Settings }],
+  },
 ];
 
-interface AuthenticatedSidebarProps {
-  className?: string;
-}
-
-export function AuthenticatedSidebar({ className }: AuthenticatedSidebarProps) {
+export function AuthenticatedSidebar({ className }: { className?: string }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, profile, signOut } = useAuth();
+  const { user } = useAuth();
+  const { address, isAuthenticated } = useStellarWallet();
+  const { prefs } = usePreferences();
   const { isOpen, closeSidebar } = useSidebar();
+  const signedIn = !!user || isAuthenticated;
 
-  const handleProfileClick = () => {
-    navigate('/profile');
-    closeSidebar(); // Close sidebar on mobile after navigation
-  };
-
-  const handleLinkClick = () => {
-    closeSidebar(); // Close sidebar on mobile after navigation
-  };
+  const isActive = (href: string) => (href === "/" ? location.pathname === "/" : location.pathname.startsWith(href));
 
   return (
     <>
-      {/* Backdrop overlay for mobile */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-background/80 backdrop-blur-sm z-30 lg:hidden print:hidden"
-          onClick={closeSidebar}
-        />
-      )}
-
-      {/* Sidebar */}
+      {/* Backdrop on small screens */}
       <div
         className={cn(
-          "fixed left-0 top-0 h-screen bg-card border-r border-border text-card-foreground w-64 transition-transform duration-300 ease-in-out z-40 print:hidden",
-          "lg:translate-x-0", // Always visible on desktop
-          isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0", // Toggle on mobile
-          className
+          "fixed inset-0 z-30 bg-background/70 backdrop-blur-sm transition-opacity duration-300 lg:hidden print:hidden",
+          isOpen ? "opacity-100" : "pointer-events-none opacity-0",
         )}
+        onClick={closeSidebar}
+        aria-hidden="true"
+      />
+
+      <aside
+        className={cn(
+          "fixed left-0 top-0 z-40 h-[100dvh] w-64 border-r border-border bg-card text-card-foreground transition-transform duration-300 ease-out print:hidden",
+          isOpen ? "translate-x-0 shadow-2xl lg:shadow-none" : "-translate-x-full lg:translate-x-0",
+          className,
+        )}
+        aria-label="Main navigation"
       >
         <div className="flex h-full flex-col">
-          {/* Header */}
-          <div className="flex h-16 items-center justify-between gap-3 px-4 border-b border-border">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 shrink-0">
-                <img
-                  src="/logo.svg"
-                  alt="BlocRA Logo"
-                  className="w-full h-full"
-                />
-              </div>
-              <span className="text-base sm:text-lg font-bold text-foreground whitespace-nowrap">
-                BlocRA
-              </span>
-            </div>
-            {/* Close button - visible only on mobile */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={closeSidebar}
-              className="lg:hidden"
-            >
-              <X className="w-5 h-5" />
+          <div className="flex h-16 items-center justify-between gap-3 border-b border-border px-4">
+            <Link to="/" onClick={closeSidebar} className="flex items-center gap-3">
+              <img src="/logo.svg" alt="" className="h-9 w-9" />
+              <span className="text-lg font-bold tracking-tight">BlocRA</span>
+            </Link>
+            <Button variant="ghost" size="icon" onClick={closeSidebar} className="lg:hidden" aria-label="Close menu">
+              <X className="h-5 w-5" />
             </Button>
           </div>
 
-          {/* Chain Selector */}
-          <div className="p-4 border-b border-border">
-            <ChainSelector />
-          </div>
-
-          {/* Search */}
-          <div className="p-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Search..."
-                className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-              />
+          <div className="border-b border-border p-4">
+            <div data-tour="chain">
+              <ChainSelector />
             </div>
           </div>
 
-          {/* Navigation */}
-          <nav className="flex-1 px-4 py-2 space-y-1">
-            {navigation.map((item) => {
-              const isActive = location.pathname === item.href;
-              return (
-                <Link
-                  key={item.name}
-                  to={item.href}
-                  onClick={handleLinkClick}
-                  className={cn(
-                    "flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 group relative overflow-hidden",
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}
-                >
-                  <item.icon
-                    className={cn(
-                      "w-5 h-5 transition-colors",
-                      isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"
-                    )}
-                  />
-                  <span>{item.name}</span>
-                </Link>
-              );
-            })}
-
-            {/* Quick Actions */}
+          <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+            {SECTIONS.map((section) => (
+              <div key={section.label}>
+                <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">{section.label}</p>
+                <div className="space-y-0.5">
+                  {section.items.map((item) => {
+                    const active = isActive(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        to={item.href}
+                        onClick={closeSidebar}
+                        data-tour={`nav-${item.href}`}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200",
+                          active ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                        )}
+                      >
+                        <item.icon
+                          className={cn(
+                            "h-[18px] w-[18px] transition-transform duration-200",
+                            active ? "text-primary-foreground" : "group-hover:scale-110",
+                          )}
+                        />
+                        {item.name}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </nav>
 
-          {/* Footer */}
-          <div className="p-4 border-t border-border">
-            <div className="space-y-3">
-              {profile && (
-                <div className="flex items-center space-x-3 px-3 py-3 cursor-pointer hover:bg-muted rounded-xl transition-all duration-200" onClick={handleProfileClick}>
-                  <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center ring-1 ring-border">
-                    <span className="text-sm font-semibold text-primary">
-                      {profile.firstName?.charAt(0) || user?.email?.charAt(0) || 'U'}
-                    </span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs sm:text-sm font-medium text-foreground truncate">
-                      {profile.firstName || 'User'}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {user?.email}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {user && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={signOut}
-                className="w-full justify-center border-border hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-all duration-200"
+          <div className="border-t border-border p-3">
+            {signedIn ? (
+              <button
+                type="button"
+                onClick={() => {
+                  navigate("/profile");
+                  closeSidebar();
+                }}
+                className="group flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-muted"
               >
-                <LogOut className="w-4 h-4 mr-2" />
-                Sign Out
+                <UserAvatar seed={prefs.avatarSeed || user?.avatarSeed || address || "user"} picture={user?.profile_picture} size="md" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{user?.displayName ?? "Wallet account"}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {user?.email ?? (address ? `${address.slice(0, 6)}…${address.slice(-6)}` : "")}
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              </button>
+            ) : (
+              <Button asChild variant="outline" className="w-full">
+                <Link to="/auth" onClick={closeSidebar}>
+                  <LogIn className="mr-2 h-4 w-4" /> Sign in or create an account
+                </Link>
               </Button>
-              )}
-            </div>
+            )}
           </div>
         </div>
-      </div>
+      </aside>
     </>
   );
 }

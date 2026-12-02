@@ -1,15 +1,39 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { apiClient } from '@/lib/api';
 
+/** The signed-in account, as /api/auth/profile returns it. */
 interface User {
-  _id: string;
-  email: string;
+  id: number;
+  email: string | null;
+  username: string | null;
+  role: 'admin' | 'creator' | 'analyst' | string;
+  profile_picture?: string | null;
+  wallet_address?: string | null;
+  /** username, else the email's name, else a short wallet address. */
+  displayName: string;
+  /** Stable seed for the generated avatar. */
+  avatarSeed: string;
+  /** Kept for older components: the display name. */
   firstName?: string;
   lastName?: string;
-  role: 'admin' | 'creator' | 'analyst';
-  isActive: boolean;
-  lastLogin?: Date;
-  profile_picture?: string;
+}
+
+type RawUser = Omit<User, 'displayName' | 'avatarSeed'> & { _id?: string };
+
+function normalize(raw: RawUser): User {
+  const wallet = raw.wallet_address ?? null;
+  const displayName =
+    raw.username?.trim() ||
+    raw.email?.split('@')[0] ||
+    (wallet ? `${wallet.slice(0, 4)}…${wallet.slice(-4)}` : 'BlocRA user');
+  return {
+    ...raw,
+    id: Number(raw.id ?? raw._id),
+    displayName,
+    firstName: displayName,
+    lastName: '',
+    avatarSeed: wallet || raw.email || String(raw.id ?? 'user'),
+  };
 }
 
 /** Shape of /api/auth/register, /login and /google responses. */
@@ -21,6 +45,7 @@ interface AuthResult {
 interface Profile extends User {
   fullName?: string;
 }
+export type { User as AccountUser };
 
 interface AuthContextType {
   user: User | null;
@@ -30,11 +55,13 @@ interface AuthContextType {
     email: string,
     password: string,
     userData?: { firstName?: string; lastName?: string; role?: 'analyst' | 'creator' }
-  ) => Promise<{ error: any }>;
+  ) => Promise<{ error: any; isNew?: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signInWithGoogle: (token: string, role?: 'analyst' | 'creator') => Promise<{ error: any }>;
   signOut: () => Promise<void>;
-  updateProfile: (updates: Partial<Profile>) => Promise<{ error: any }>;
+  updateProfile: (updates: { username?: string; email?: string; profile_picture?: string }) => Promise<{ error: any }>;
+  /** Re-reads the account (after a picture upload, wallet sign-in, ...). */
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -62,14 +89,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       localStorage.removeItem('demo_user');
 
       // GET /api/auth/profile -> { success, data: { user } }
-      const response = await apiClient.request<{ data?: { user?: User } }>('/auth/profile');
+      const response = await apiClient.request<{ data?: { user?: RawUser } }>('/auth/profile');
       if (response?.data?.user) {
-        const userData = response.data.user as User;
+        const userData = normalize(response.data.user);
         setUser(userData);
-        setProfile({
-          ...userData,
-          fullName: `${userData.firstName || ''} ${userData.lastName || ''}`.trim(),
-        });
+        setProfile({ ...userData, fullName: userData.displayName });
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
@@ -113,7 +137,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         apiClient.setToken(response.token);
         await fetchProfile();
       }
-      return { error: null };
+      return { error: null, isNew: true };
     } catch (error: any) {
       return { error };
     }
@@ -171,27 +195,21 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }
   };
 
-  const updateProfile = async (updates: Partial<Profile>) => {
+  const updateProfile = async (updates: { username?: string; email?: string; profile_picture?: string }) => {
     try {
-      setLoading(true);
       // PUT /api/auth/profile -> { success, data: { user } }
-      const response = await apiClient.request<{ data?: { user?: User } }>('/auth/profile', {
+      const response = await apiClient.request<{ data?: { user?: RawUser } }>('/auth/profile', {
         method: 'PUT',
         body: JSON.stringify(updates),
       });
       if (response?.data?.user) {
-        const userData = response.data.user;
+        const userData = normalize(response.data.user);
         setUser(userData);
-        setProfile({
-          ...userData,
-          fullName: `${userData.firstName || ''} ${userData.lastName || ''}`.trim()
-        });
+        setProfile({ ...userData, fullName: userData.displayName });
       }
       return { error: null };
     } catch (error: any) {
       return { error };
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -204,6 +222,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     signInWithGoogle,
     signOut,
     updateProfile,
+    refreshProfile: fetchProfile,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

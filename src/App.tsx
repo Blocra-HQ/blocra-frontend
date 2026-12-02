@@ -8,6 +8,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ThemeController } from "@/components/ThemeController";
 import { ChainProvider } from "@/contexts/ChainContext";
+import { PreferencesProvider } from "@/contexts/PreferencesContext";
 import { StellarWalletProvider } from "@/contexts/StellarWalletContext";
 import { SidebarProvider } from "@/contexts/SidebarContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -41,6 +42,7 @@ const App = () => (
   <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
+        <PreferencesProvider>
         <ChainProvider>
           <ThemeController />
           <AuthProvider>
@@ -116,6 +118,7 @@ const App = () => (
           </StellarWalletProvider>
           </AuthProvider>
         </ChainProvider>
+        </PreferencesProvider>
       </ThemeProvider>
     </QueryClientProvider>
   </ErrorBoundary>

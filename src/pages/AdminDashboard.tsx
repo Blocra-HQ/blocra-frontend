@@ -83,16 +83,23 @@ export default function AdminDashboard() {
     }
   };
 
+  const [feedback, setFeedback] = useState<{ id: number; name: string; email: string | null; message: string; page: string | null; created_at: string }[]>([]);
+
   const fetchDashboardData = async (authToken: string) => {
     try {
-      const [dashboardRes, usersRes] = await Promise.all([
+      const [dashboardRes, usersRes, feedbackRes] = await Promise.all([
         fetch(buildApiUrl('admin/dashboard'), {
           headers: { 'Authorization': `Bearer ${authToken}` },
         }),
         fetch(buildApiUrl('admin/users'), {
           headers: { 'Authorization': `Bearer ${authToken}` },
         }),
+        fetch(buildApiUrl('admin/feedback?limit=50'), {
+          headers: { 'Authorization': `Bearer ${authToken}` },
+        }),
       ]);
+      const feedbackData = await feedbackRes.json().catch(() => null);
+      if (feedbackData?.success) setFeedback(feedbackData.data);
 
       const dashboardData = await dashboardRes.json();
       const usersData = await usersRes.json();
@@ -270,6 +277,26 @@ export default function AdminDashboard() {
       </Card>
 
       {/* User Detail Modal */}
+      {isAuthenticated && (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Feedback ({feedback.length})</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {feedback.length === 0 && <p className="text-sm text-muted-foreground">No feedback yet.</p>}
+            {feedback.map((f) => (
+              <div key={f.id} className="rounded-lg border p-3">
+                <div className="flex flex-wrap justify-between gap-2 text-sm">
+                  <span className="font-medium">{f.name}{f.email ? ` · ${f.email}` : ''}</span>
+                  <span className="text-muted-foreground">{f.created_at}{f.page ? ` · ${f.page}` : ''}</span>
+                </div>
+                <p className="mt-1 whitespace-pre-wrap text-sm">{f.message}</p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
       {selectedUser && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <Card className="w-full max-w-4xl max-h-[80vh] overflow-y-auto">
