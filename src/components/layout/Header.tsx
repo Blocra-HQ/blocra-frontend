@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { BookOpen, Compass, LogOut, Menu, Moon, Search, Settings, Sun, User, Wallet } from "lucide-react";
+import { Compass, LogOut, Menu, Search, Settings, User, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,7 +14,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useAuth } from "@/contexts/AuthContext";
 import { useWallet } from "@/hooks/use-wallet";
 import { useStellarWallet } from "@/contexts/StellarWalletContext";
-import { useTheme } from "@/contexts/ThemeContext";
 import { useSidebar } from "@/contexts/SidebarContext";
 import { useChain } from "@/contexts/ChainContext";
 import { usePreferences } from "@/contexts/PreferencesContext";
@@ -34,7 +33,6 @@ export function Header({ title, subtitle }: HeaderProps) {
   const { user, signOut, refreshProfile } = useAuth();
   const { logout: walletLogout } = useStellarWallet();
   const { isConnected, isAuthenticated, walletAddress, signIn, disconnectWallet } = useWallet();
-  const { theme, setTheme } = useTheme();
   const { toggleSidebar } = useSidebar();
   const { currentChain } = useChain();
   const { prefs, startTour } = usePreferences();
@@ -42,7 +40,6 @@ export function Header({ title, subtitle }: HeaderProps) {
   const navigate = useNavigate();
 
   const signedIn = !!user || isAuthenticated;
-  const dark = theme === "dark" || (theme === "system" && document.documentElement.classList.contains("dark"));
 
   // One click: connect Freighter (if needed) and sign in with it.
   const handleWalletClick = async () => {
@@ -108,26 +105,6 @@ export function Header({ title, subtitle }: HeaderProps) {
           <Button variant="ghost" size="icon" className="md:hidden" onClick={openCommandPalette} aria-label="Search">
             <Search className="h-5 w-5" />
           </Button>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" asChild className="hidden sm:inline-flex">
-                <Link to="/docs" aria-label="Docs">
-                  <BookOpen className="h-5 w-5" />
-                </Link>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Docs</TooltipContent>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" onClick={() => setTheme(dark ? "light" : "dark")} aria-label="Toggle theme">
-                {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{dark ? "Light mode" : "Dark mode"}</TooltipContent>
-          </Tooltip>
 
           <Tooltip>
             <TooltipTrigger asChild>

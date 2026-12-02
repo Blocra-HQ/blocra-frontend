@@ -184,27 +184,19 @@ function CellValue({ column, value }: { column: string; value: QueryRow[string] 
   const key = column.toLowerCase();
   if (typeof value === 'number') {
     if (key === 'timestamp' || key.endsWith('_time')) {
-      return (
-        <span className="bg-green-50 dark:bg-green-950 px-2 py-1 rounded text-green-700 dark:text-green-300 text-xs" title={String(value)}>
-          {new Date(value * 1000).toLocaleString()}
-        </span>
-      );
+      return <span className="whitespace-nowrap text-muted-foreground" title={String(value)}>{new Date(value * 1000).toLocaleString()}</span>;
     }
-    return (
-      <span className="font-mono bg-blue-50 dark:bg-blue-950 px-2 py-1 rounded text-blue-700 dark:text-blue-300">
-        {value.toLocaleString(undefined, { maximumFractionDigits: 7 })}
-      </span>
-    );
+    return <span className="font-mono tabular-nums">{value.toLocaleString(undefined, { maximumFractionDigits: 7 })}</span>;
   }
   const text = String(value);
-  if (text.length > 24 && /(hash|address|sender|source|account)/.test(key)) {
+  if (text.length > 24 && /(hash|address|sender|source|account|contract)/.test(key)) {
     return (
-      <span className="font-mono bg-purple-50 dark:bg-purple-950 px-2 py-1 rounded text-purple-700 dark:text-purple-300 text-xs" title={text}>
-        {text.slice(0, 10)}…{text.slice(-6)}
+      <span className="font-mono text-xs" title={text}>
+        {text.slice(0, 8)}…{text.slice(-6)}
       </span>
     );
   }
-  return <span className="bg-gray-50 dark:bg-gray-900 px-2 py-1 rounded whitespace-pre-wrap">{text}</span>;
+  return <span className="whitespace-pre-wrap">{text}</span>;
 }
 
 export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
@@ -448,7 +440,7 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
   };
 
   const errorBox = error && (
-    <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
+    <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-4 animate-fade-in">
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <h4 className="text-sm font-medium text-destructive mb-1 flex items-center gap-1.5">
@@ -473,300 +465,276 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
     </div>
   );
 
+  const lineCount = Math.max(query.split('\n').length, 12);
+  const savedCount = readSavedQueries().length;
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold mb-2">Analytics Sandbox</h1>
-        <p className="text-muted-foreground">
-          SQL over BlocRA's analytics store: every Stellar ledger with its transactions and operations,
-          and blocks sampled from the other chains on the dashboard.
-        </p>
-      </div>
+    <div className="space-y-4 sm:space-y-6">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-[17rem_minmax(0,1fr)]">
+        {/* Explorer rail: tables, samples, saved */}
+        <Card className="order-2 xl:order-1 xl:sticky xl:top-20 xl:self-start xl:max-h-[calc(100vh-6.5rem)] xl:overflow-hidden flex flex-col">
+          <Tabs defaultValue="tables" className="flex min-h-0 flex-1 flex-col">
+            <div className="border-b p-2">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="tables" className="text-xs">Tables</TabsTrigger>
+                <TabsTrigger value="samples" className="text-xs">Samples</TabsTrigger>
+                <TabsTrigger value="saved" className="text-xs">Saved{savedCount ? ` (${savedCount})` : ''}</TabsTrigger>
+              </TabsList>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-3 max-h-[28rem] xl:max-h-none">
+              <TabsContent value="tables" className="mt-0">
+                <div className="mb-2 flex items-center justify-between">
+                  <p className="text-xs text-muted-foreground">Click a name to insert it.</p>
+                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={loadSchema} title="Refresh schema and coverage">
+                    <RefreshCw className="h-3 w-3" />
+                  </Button>
+                </div>
+                <SchemaPanel schema={schema} error={schemaError} onInsert={insertAtCursor} />
+              </TabsContent>
+              <TabsContent value="samples" className="mt-0 space-y-2">
+                {SAMPLE_QUERIES.map((s) => (
+                  <button
+                    key={s.title}
+                    type="button"
+                    className="w-full rounded-lg border p-2.5 text-left transition-colors hover:bg-muted/50"
+                    onClick={() => {
+                      setQuery(s.sql);
+                      setError(null);
+                      setActiveTab('editor');
+                    }}
+                  >
+                    <span className="block text-sm font-medium">{s.title}</span>
+                    <span className="block text-xs text-muted-foreground">{s.description}</span>
+                  </button>
+                ))}
+              </TabsContent>
+              <TabsContent value="saved" className="mt-0">
+                <SavedQueriesList onLoad={loadSaved} onViewAll={() => navigate('/library')} />
+              </TabsContent>
+            </div>
+          </Tabs>
+        </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        <div className="lg:col-span-3 space-y-4">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="editor">SQL Editor</TabsTrigger>
-              <TabsTrigger value="ai-prompt">AI Assistant</TabsTrigger>
-            </TabsList>
+        {/* Workspace */}
+        <div className="order-1 min-w-0 space-y-4 sm:space-y-6 xl:order-2">
+          <Card className="overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 sm:px-4">
+              <div className="inline-flex rounded-lg border bg-muted/50 p-0.5" role="tablist" aria-label="Editor mode">
+                {[
+                  { id: 'editor', label: 'SQL', icon: Database },
+                  { id: 'ai-prompt', label: 'Ask AI', icon: Wand2 },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    role="tab"
+                    aria-selected={activeTab === m.id}
+                    onClick={() => setActiveTab(m.id)}
+                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-all ${activeTab === m.id ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                  >
+                    <m.icon className="h-4 w-4" /> {m.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button onClick={saveQuery} variant="ghost" size="sm" disabled={!query.trim()}>
+                  <Save className="mr-1.5 h-4 w-4" /> Save
+                </Button>
+                <Button onClick={addToDashboard} variant="ghost" size="sm" disabled={!query.trim()}>
+                  <Plus className="mr-1.5 h-4 w-4" /> <span className="hidden sm:inline">Add to dashboard</span><span className="sm:hidden">Dashboard</span>
+                </Button>
+                {loading ? (
+                  <Button onClick={cancelQuery} variant="destructive" size="sm">
+                    <RefreshCw className="mr-1.5 h-4 w-4 animate-spin" /> Cancel
+                  </Button>
+                ) : (
+                  <Button onClick={executeQuery} size="sm" disabled={!query.trim()} title="Ctrl+Enter">
+                    <Play className="mr-1.5 h-4 w-4" /> Run
+                    <kbd className="ml-2 hidden rounded bg-primary-foreground/15 px-1.5 text-[10px] sm:inline">Ctrl ↵</kbd>
+                  </Button>
+                )}
+              </div>
+            </div>
 
-            <TabsContent value="editor" className="space-y-4">
-              <Card className="glass">
-                <CardHeader>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle>SQL Query Editor</CardTitle>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <span>Tables:</span>
-                      {(schema?.tables.map((t) => t.name) ?? ['blocks', 'transactions', 'operations']).map((t) => (
-                        <Badge key={t} variant="outline" className="font-mono cursor-pointer" onClick={() => insertAtCursor(t)}>{t}</Badge>
-                      ))}
-                    </div>
+            {activeTab === 'editor' ? (
+              <div className="animate-fade-in">
+                {sqlJustGenerated && (
+                  <div className="flex items-center gap-2 border-b bg-primary/5 px-4 py-2 text-sm">
+                    <Sparkles className="h-4 w-4" /> AI-written SQL. Review it, then run it.
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    SQLite, read-only (SELECT or WITH), up to 1000 rows. Timestamps are unix seconds:
-                    use <code className="font-mono">strftime('%H:%M', timestamp, 'unixepoch')</code> to group by time.
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {sqlJustGenerated && (
-                    <div className="flex items-center gap-2 p-2 bg-primary/10 border border-primary/20 rounded-md animate-pulse">
-                      <Sparkles className="w-4 h-4 text-primary" />
-                      <span className="text-sm text-primary font-medium">AI-generated SQL: review it, then run it</span>
-                    </div>
-                  )}
-                  <Textarea
+                )}
+                <div className={`relative flex bg-muted/30 font-mono text-sm leading-6 ${sqlJustGenerated ? 'ring-2 ring-inset ring-primary/40' : ''}`}>
+                  <div
+                    aria-hidden="true"
+                    className="select-none overflow-hidden border-r bg-muted/40 py-3 pl-3 pr-2 text-right text-xs leading-6 text-muted-foreground/70"
+                    id="sql-gutter"
+                  >
+                    {Array.from({ length: lineCount }, (_, i) => (
+                      <div key={i}>{i + 1}</div>
+                    ))}
+                  </div>
+                  <textarea
                     ref={textareaRef}
                     value={query}
                     onChange={(e) => {
                       setQuery(e.target.value);
                       setSqlJustGenerated(false);
                     }}
+                    onScroll={(e) => {
+                      const g = document.getElementById('sql-gutter');
+                      if (g) g.scrollTop = e.currentTarget.scrollTop;
+                    }}
                     onKeyDown={(e) => {
                       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                         e.preventDefault();
                         if (!loading) void executeQuery();
                       }
+                      if (e.key === 'Tab' && !e.shiftKey) {
+                        e.preventDefault();
+                        insertAtCursor('  ');
+                      }
                     }}
                     placeholder="SELECT ... FROM blocks WHERE chain = 'stellar' ..."
                     spellCheck={false}
-                    className={`min-h-[200px] font-mono transition-all ${sqlJustGenerated ? 'ring-2 ring-primary ring-offset-2' : ''}`}
+                    aria-label="SQL query"
+                    className="h-72 w-full resize-y overflow-auto bg-transparent px-3 py-3 leading-6 outline-none sm:h-80"
                   />
-                  <div className="flex gap-2 flex-wrap">
-                    {loading ? (
-                      <Button onClick={cancelQuery} variant="destructive">
-                        <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                        Cancel Query
-                      </Button>
-                    ) : (
-                      <Button onClick={executeQuery} className="glow-primary bg-blue-600 hover:bg-blue-700" title="Ctrl+Enter">
-                        <Play className="w-4 h-4 mr-2" />
-                        Run Query
-                      </Button>
-                    )}
-                    <Button
-                      onClick={saveQuery}
-                      variant="outline"
-                      disabled={!query.trim()}
-                      className="bg-green-50 hover:bg-green-100 dark:bg-green-950 dark:hover:bg-green-900 border-green-200 dark:border-green-800 text-green-700 dark:text-green-300"
-                    >
-                      <Save className="w-4 h-4 mr-2" />
-                      Save Query
-                    </Button>
-                    <Button onClick={() => setResultsTab('chart')} disabled={!results.length} variant="outline">
-                      <BarChart3 className="w-4 h-4 mr-2" />
-                      Visualize
-                    </Button>
-                    <Button onClick={addToDashboard} disabled={!query.trim()} variant="outline">
-                      <Plus className="w-4 h-4 mr-2" />
-                      Add to Dashboard
-                    </Button>
-                    <Button onClick={exportCSV} variant="outline" disabled={!results.length}>
-                      <Download className="w-4 h-4 mr-2" />
-                      Export CSV
-                    </Button>
-                  </div>
-                  {errorBox}
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="ai-prompt" className="space-y-4">
-              <Card className="glass">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Wand2 className="w-5 h-5" />
-                    Ask in plain English
-                  </CardTitle>
-                  <p className="text-xs text-muted-foreground">
-                    The backend AI analyst writes SQL for the analytics tables. The query is placed in the editor for you to review and run.
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <Textarea
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    placeholder="Describe the data you want, e.g. failed Stellar transactions per minute"
-                    className="min-h-[100px]"
-                  />
-                  <Button onClick={generateSQLFromPrompt} disabled={aiLoading || !prompt.trim()}>
-                    <Wand2 className="w-4 h-4 mr-2" />
-                    {aiLoading ? 'Generating...' : 'Generate SQL'}
-                  </Button>
-
-                  <div className="mt-6">
-                    <h4 className="text-sm font-medium mb-3 flex items-center gap-2">
-                      <Lightbulb className="w-4 h-4" />
-                      Example prompts
-                    </h4>
-                    <div className="grid gap-2">
-                      {examplePrompts.map((p) => (
-                        <div
-                          key={p}
-                          className="p-3 border border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors text-sm"
-                          onClick={() => setPrompt(p)}
-                        >
-                          {p}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  {errorBox}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-
-          {results.length > 0 && (
-            <Tabs value={resultsTab} onValueChange={setResultsTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="table">Data Table</TabsTrigger>
-                <TabsTrigger value="chart">Visualization</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="table">
-                <Card className="glass">
-                  <CardHeader className="flex flex-row items-center justify-between">
-                    <div>
-                      <CardTitle className="text-lg font-semibold">Query Results</CardTitle>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {totalResults.toLocaleString()} rows
-                        {runInfo
-                          ? ` • ran at ${runInfo.at.toLocaleTimeString()}${runInfo.elapsedMs !== null ? ` in ${runInfo.elapsedMs} ms` : ''}`
-                          : ' • saved results; run the query for fresh data'}
-                      </p>
-                      {runInfo?.truncated && (
-                        <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                          More rows matched; only the first 1000 are returned. Add a LIMIT or aggregate to narrow it down.
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex space-x-2">
-                      <Button onClick={exportCSV} size="sm" variant="outline">
-                        <Download className="w-4 h-4 mr-2" />
-                        Export CSV
-                      </Button>
-                      <Button onClick={() => setResultsTab('chart')} size="sm" variant="outline">
-                        <BarChart3 className="w-4 h-4 mr-2" />
-                        Charts
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-0">
-                    <div className="border border-border rounded-lg overflow-hidden">
-                      <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
-                        <table className="w-full">
-                          <thead className="bg-muted/50 sticky top-0 z-10">
-                            <tr>
-                              {columns.map((key) => (
-                                <th key={key} className="text-left p-3 font-semibold text-sm border-b border-border whitespace-nowrap font-mono">
-                                  {key}
-                                </th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {pageRows.map((row, i) => (
-                              <tr key={i} className="hover:bg-muted/30 transition-colors border-b border-border/30">
-                                {columns.map((key) => (
-                                  <td key={key} className="p-3 text-sm">
-                                    <CellValue column={key} value={row[key] ?? null} />
-                                  </td>
-                                ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    {totalResults > pageSize && (
-                      <div className="flex items-center justify-between mt-6 px-4 pb-4">
-                        <div className="text-sm text-muted-foreground">
-                          Showing <span className="font-medium">{(currentPage - 1) * pageSize + 1}</span> to{' '}
-                          <span className="font-medium">{Math.min(currentPage * pageSize, totalResults)}</span> of{' '}
-                          <span className="font-medium">{totalResults.toLocaleString()}</span> results
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Button variant="outline" size="sm" onClick={() => setCurrentPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1}>
-                            <ChevronLeft className="w-4 h-4" />
-                            Previous
-                          </Button>
-                          <span className="text-sm px-3 py-1 bg-primary text-primary-foreground rounded">{currentPage}</span>
-                          <span className="text-sm text-muted-foreground">of {pageCount}</span>
-                          <Button variant="outline" size="sm" onClick={() => setCurrentPage(Math.min(pageCount, currentPage + 1))} disabled={currentPage === pageCount}>
-                            Next
-                            <ChevronRight className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              <TabsContent value="chart">
-                <ChartBuilder data={results} />
-              </TabsContent>
-            </Tabs>
-          )}
-        </div>
-
-        {/* Right sidebar */}
-        <div className="space-y-4">
-          <Card className="glass">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Database className="w-4 h-4" />
-                Schema
-              </CardTitle>
-              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={loadSchema} title="Refresh schema and coverage">
-                <RefreshCw className="w-3 h-3" />
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <SchemaPanel schema={schema} error={schemaError} onInsert={insertAtCursor} />
-            </CardContent>
-          </Card>
-
-          <Card className="glass">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Lightbulb className="w-4 h-4" />
-                Sample queries
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {SAMPLE_QUERIES.map((s) => (
-                <div
-                  key={s.title}
-                  className="p-2.5 border border-border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer"
-                  onClick={() => {
-                    setQuery(s.sql);
-                    setError(null);
-                    setActiveTab('editor');
-                  }}
-                >
-                  <h4 className="text-sm font-medium">{s.title}</h4>
-                  <p className="text-xs text-muted-foreground">{s.description}</p>
                 </div>
-              ))}
-            </CardContent>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-2 text-[11px] text-muted-foreground">
+                  <span>SQLite · read-only (SELECT / WITH) · up to 1,000 rows</span>
+                  <span className="hidden sm:inline">Times are unix seconds: <code>strftime('%H:%M', timestamp, 'unixepoch')</code></span>
+                  <span className="hidden md:inline">Ctrl ↑ / ↓: history</span>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4 p-4 animate-fade-in">
+                <p className="text-sm text-muted-foreground">
+                  Describe the data in plain English. The AI analyst writes SQL for the tables on the left and puts it in the editor for you to check and run.
+                </p>
+                <Textarea
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                      e.preventDefault();
+                      void generateSQLFromPrompt();
+                    }
+                  }}
+                  placeholder="e.g. failed Stellar transactions per minute"
+                  className="min-h-[110px]"
+                />
+                <div className="flex flex-wrap gap-2">
+                  {examplePrompts.map((p) => (
+                    <button key={p} type="button" onClick={() => setPrompt(p)} className="rounded-full border px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                      {p}
+                    </button>
+                  ))}
+                </div>
+                <Button onClick={generateSQLFromPrompt} disabled={aiLoading || !prompt.trim()}>
+                  <Wand2 className="mr-2 h-4 w-4" />
+                  {aiLoading ? 'Writing SQL…' : 'Write the SQL'}
+                </Button>
+              </div>
+            )}
+            {error && <div className="border-t p-4">{errorBox}</div>}
           </Card>
 
-          <Card className="glass">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Save className="w-4 h-4" />
-                Saved Queries
-              </CardTitle>
-              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => navigate('/library')} title="View all saved queries">
-                <Search className="w-3 h-3" />
+          {/* Results */}
+          <Card className="overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 sm:px-4">
+              <div className="flex items-center gap-3">
+                <div className="inline-flex rounded-lg border bg-muted/50 p-0.5" role="tablist" aria-label="Results view">
+                  {[
+                    { id: 'table', label: 'Table' },
+                    { id: 'chart', label: 'Chart' },
+                  ].map((m) => (
+                    <button
+                      key={m.id}
+                      role="tab"
+                      aria-selected={resultsTab === m.id}
+                      disabled={!results.length}
+                      onClick={() => setResultsTab(m.id)}
+                      className={`rounded-md px-3 py-1 text-sm transition-all disabled:opacity-50 ${resultsTab === m.id ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {results.length
+                    ? `${totalResults.toLocaleString()} rows${runInfo ? `${runInfo.elapsedMs !== null ? ` · ${runInfo.elapsedMs} ms` : ''} · ${runInfo.at.toLocaleTimeString()}` : ' · saved results'}`
+                    : 'Results'}
+                </span>
+              </div>
+              <Button onClick={exportCSV} size="sm" variant="ghost" disabled={!results.length}>
+                <Download className="mr-1.5 h-4 w-4" /> CSV
               </Button>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <SavedQueriesList onLoad={loadSaved} onViewAll={() => navigate('/library')} />
-            </CardContent>
+            </div>
+            {runInfo?.truncated && (
+              <p className="border-b bg-amber-500/10 px-4 py-2 text-xs text-amber-700 dark:text-amber-400">
+                More rows matched; only the first 1,000 are shown. Add a LIMIT or aggregate to narrow it down.
+              </p>
+            )}
+
+            {loading && !results.length ? (
+              <div className="space-y-2 p-4">
+                {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-8 animate-pulse rounded bg-muted" style={{ animationDelay: `${i * 70}ms` }} />)}
+              </div>
+            ) : !results.length ? (
+              <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted">
+                  <BarChart3 className="h-5 w-5 text-muted-foreground" />
+                </span>
+                <p className="font-medium">Run a query to see results</p>
+                <p className="max-w-md text-sm text-muted-foreground">Press Run (or Ctrl+Enter), pick a sample on the left, or ask the AI in plain English.</p>
+              </div>
+            ) : resultsTab === 'chart' ? (
+              <div className="p-3 sm:p-4 animate-fade-in">
+                <ChartBuilder data={results} />
+              </div>
+            ) : (
+              <div className="animate-fade-in">
+                <div className="max-h-[560px] overflow-auto">
+                  <table className="w-full text-sm">
+                    <thead className="sticky top-0 z-10 bg-muted/80 backdrop-blur">
+                      <tr>
+                        {columns.map((key) => (
+                          <th key={key} className="whitespace-nowrap border-b px-3 py-2 text-left font-mono text-xs font-semibold">
+                            {key}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pageRows.map((row, i) => (
+                        <tr key={i} className="border-b border-border/50 transition-colors hover:bg-muted/40">
+                          {columns.map((key) => (
+                            <td key={key} className="px-3 py-2">
+                              <CellValue column={key} value={row[key] ?? null} />
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {totalResults > pageSize && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-sm">
+                    <span className="text-muted-foreground">
+                      {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalResults)} of {totalResults.toLocaleString()}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => setCurrentPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1} aria-label="Previous page">
+                        <ChevronLeft className="h-4 w-4" />
+                      </Button>
+                      <span className="px-2 tabular-nums">{currentPage} / {pageCount}</span>
+                      <Button variant="ghost" size="sm" onClick={() => setCurrentPage(Math.min(pageCount, currentPage + 1))} disabled={currentPage === pageCount} aria-label="Next page">
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </Card>
         </div>
       </div>

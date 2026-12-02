@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { Header } from '@/components/layout/Header';
+import { Page } from '@/components/layout/Page';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +16,7 @@ import { runQuery, SAMPLE_QUERIES } from '@/lib/queryEngine';
 import { parseDashboardFile, serializeDashboard } from '@/lib/dashboardFile';
 import { downloadText } from '@/lib/csv';
 import { exportElementAsPng, exportFileName } from '@/lib/exportImage';
-import { mapRowsToWidget, humanize, findFreeSpot, type Row, type WidgetType, WIDGET_TYPES } from '@/lib/widgetData';
+import { mapRowsToWidget, humanize, type Row, type WidgetType, WIDGET_TYPES } from '@/lib/widgetData';
 import { HANDOFF_KEY, parseHandoff } from '@/lib/contractDashboard';
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
@@ -42,11 +43,17 @@ import {
   Upload,
   Image as ImageIcon,
   FileJson,
+  RefreshCw,
+  MoreHorizontal,
+  Check,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -121,6 +128,44 @@ const tooltipStyle = {
   borderRadius: '8px',
 };
 
+/** Grid layout: 12 columns; a widget's width in columns comes from its saved
+ * pixel width (100 px per column), snapped to the sizes the menu offers. */
+const SPANS = [3, 4, 6, 8, 12] as const;
+const SPAN_LABEL: Record<number, string> = { 3: 'Small', 4: 'Third', 6: 'Half', 8: 'Two thirds', 12: 'Full width' };
+const HEIGHTS = [{ px: 240, label: 'Short' }, { px: 320, label: 'Medium' }, { px: 440, label: 'Tall' }];
+const COL_PX = 100;
+/** Full class names so Tailwind generates them; one column on phones. */
+const SPAN_CLASS: Record<number, string> = { 3: 'md:col-span-3', 4: 'md:col-span-4', 6: 'md:col-span-6', 8: 'md:col-span-8', 12: 'md:col-span-12' };
+
+function spanOf(w: { size: { width: number } }): number {
+  const cols = Math.round(w.size.width / COL_PX);
+  return SPANS.reduce((best, s) => (Math.abs(s - cols) < Math.abs(best - cols) ? s : best), 6);
+}
+
+/** Widgets in reading order of their saved positions. */
+function byPosition<T extends { position: { x: number; y: number } }>(list: T[]): T[] {
+  return [...list].sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x);
+}
+
+/** Positions for saving that keep the grid's order and sizes. */
+function flowPositions<T extends { size: { width: number; height: number } }>(list: T[]): { x: number; y: number }[] {
+  let col = 0;
+  let top = 0;
+  let rowHeight = 0;
+  return list.map((w) => {
+    const span = spanOf(w);
+    if (col + span > 12) {
+      col = 0;
+      top += rowHeight + 16;
+      rowHeight = 0;
+    }
+    const pos = { x: col * COL_PX, y: top };
+    col += span;
+    rowHeight = Math.max(rowHeight, w.size.height);
+    return pos;
+  });
+}
+
 const newId = () => `widget-${Date.now()}-${Math.floor(performance.now() * 1000) % 100000}`;
 
 function readLocalQueries(): LocalSavedQuery[] {
@@ -172,10 +217,7 @@ const DashboardBuilder = (): JSX.Element => {
 
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
   const [isQueryDialogOpen, setIsQueryDialogOpen] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
   const [draggedWidget, setDraggedWidget] = useState<string | null>(null);
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
-  const [isResizing, setIsResizing] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loadingDashboard, setLoadingDashboard] = useState(false);
@@ -236,7 +278,7 @@ const DashboardBuilder = (): JSX.Element => {
           id: null,
           name: handoff.name,
           description: handoff.description,
-          widgets: handoff.widgets.map((w, i) => ({
+          widgets: byPosition(handoff.widgets).map((w, i) => ({
             id: `snapshot-${i}`,
             type: w.type,
             title: w.title,
@@ -265,7 +307,7 @@ const DashboardBuilder = (): JSX.Element => {
     api.get(`/dashboard-builder/${encodeURIComponent(id)}`)
       .then((res: any) => {
         const d = res?.data?.dashboard;
-        const widgets: BuilderWidget[] = (res?.data?.widgets ?? []).map(fromSaved);
+        const widgets: BuilderWidget[] = byPosition((res?.data?.widgets ?? []).map(fromSaved));
         setDashboard({ id: d.id, name: d.name, description: d.description ?? '', widgets });
         setNotice(null);
         widgets.filter((w) => w.query).forEach((w) => { void runWidget(w); });
@@ -301,9 +343,8 @@ const DashboardBuilder = (): JSX.Element => {
       title: newWidget.title.trim(),
       query: newWidget.query.trim(),
       status: 'idle',
-      // Next free spot on the canvas, so widgets don't stack on each other.
-      position: findFreeSpot(dashboard.widgets, { width: 420, height: 300 }, gridRef.current?.clientWidth ?? 1200),
-      size: { width: 420, height: 300 },
+      position: { x: 0, y: (dashboard.widgets.length + 1) * 1000 },
+      size: { width: 6 * COL_PX, height: 320 },
       expanded: false,
     };
     setDashboard((d) => ({ ...d, widgets: [...d.widgets, widget] }));
@@ -317,45 +358,15 @@ const DashboardBuilder = (): JSX.Element => {
     setSelectedWidget(null);
   };
 
-  const handleWidgetMouseDown = (e: React.MouseEvent, widgetId: string) => {
-    if ((e.target as HTMLElement).closest('button, select, [role="combobox"]')) return;
-    if ((e.target as HTMLElement).classList.contains('resize-handle')) {
-      setIsResizing(true);
-    } else {
-      setIsDragging(true);
-    }
-    setDraggedWidget(widgetId);
-    setSelectedWidget(widgetId);
-
-    const widget = dashboard.widgets.find((w) => w.id === widgetId);
-    if (widget) {
-      setDragOffset({ x: e.clientX - widget.position.x, y: e.clientY - widget.position.y });
-    }
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!draggedWidget) return;
-    const widget = dashboard.widgets.find((w) => w.id === draggedWidget);
-    if (!widget) return;
-
-    if (isDragging) {
-      updateWidget(draggedWidget, {
-        position: { x: Math.max(0, e.clientX - dragOffset.x), y: Math.max(0, e.clientY - dragOffset.y) },
-      });
-    } else if (isResizing) {
-      const rect = gridRef.current?.getBoundingClientRect();
-      const left = (rect?.left ?? 0) + widget.position.x;
-      const top = (rect?.top ?? 0) + widget.position.y;
-      updateWidget(draggedWidget, {
-        size: { width: Math.max(200, e.clientX - left), height: Math.max(150, e.clientY - top) },
-      });
-    }
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-    setIsResizing(false);
-    setDraggedWidget(null);
+  const moveWidget = (id: string, to: number) => {
+    setDashboard((d) => {
+      const from = d.widgets.findIndex((w) => w.id === id);
+      if (from < 0 || to < 0 || to >= d.widgets.length || from === to) return d;
+      const widgets = [...d.widgets];
+      const [w] = widgets.splice(from, 1);
+      widgets.splice(to, 0, w);
+      return { ...d, widgets };
+    });
   };
 
   const handleSaveDashboard = async () => {
@@ -371,14 +382,14 @@ const DashboardBuilder = (): JSX.Element => {
     const body = {
       name: dashboard.name.trim(),
       description: dashboard.description || null,
-      widgets: dashboard.widgets.map((w) => ({
+      widgets: dashboard.widgets.map((w, i, all) => ({
         title: w.title,
         visualization_type: w.type,
         query_sql: w.query ?? null,
         data: w.query ? null : (w.rows ?? []),
-        position_x: Math.round(w.position.x),
-        position_y: Math.round(w.position.y),
-        width: Math.round(w.size.width),
+        position_x: flowPositions(all)[i].x,
+        position_y: flowPositions(all)[i].y,
+        width: spanOf(w) * COL_PX,
         height: Math.round(w.size.height),
       })),
     };
@@ -401,15 +412,6 @@ const DashboardBuilder = (): JSX.Element => {
     }
   };
 
-  /** Height that holds every widget, so the canvas (and its PNG) shows them all. */
-  const canvasHeight = dashboard.widgets.reduce(
-    (h, w) => Math.max(h, w.position.y + w.size.height + 32),
-    0,
-  );
-  const canvasWidth = dashboard.widgets.reduce(
-    (wd, w) => Math.max(wd, w.position.x + w.size.width + 32),
-    0,
-  );
 
   const exportPng = async () => {
     const el = gridRef.current;
@@ -418,8 +420,8 @@ const DashboardBuilder = (): JSX.Element => {
     setSelectedWidget(null);
     try {
       await exportElementAsPng(el, exportFileName(dashboard.name, 'png'), {
-        width: Math.max(el.clientWidth, canvasWidth),
-        height: Math.max(el.clientHeight, canvasHeight),
+        width: el.scrollWidth,
+        height: el.scrollHeight,
       });
     } catch (e: any) {
       toast({ title: 'Image export failed', description: e?.message || 'Could not render the dashboard', variant: 'destructive' });
@@ -429,14 +431,19 @@ const DashboardBuilder = (): JSX.Element => {
   };
 
   const exportJson = () => {
-    const file = serializeDashboard(dashboard);
+    // Positions in the file follow the grid's order and sizes.
+    const flow = flowPositions(dashboard.widgets);
+    const file = serializeDashboard({
+      ...dashboard,
+      widgets: dashboard.widgets.map((w, i) => ({ ...w, position: flow[i], size: { ...w.size, width: spanOf(w) * COL_PX } })),
+    });
     downloadText(JSON.stringify(file, null, 2), exportFileName(dashboard.name, 'json'), 'application/json');
   };
 
   const importJson = async (file: File) => {
     try {
       const parsed = parseDashboardFile(await file.text());
-      const widgets: BuilderWidget[] = parsed.widgets.map((w, i) => ({
+      const widgets: BuilderWidget[] = byPosition(parsed.widgets).map((w, i) => ({
         id: `${newId()}-${i}`,
         type: w.type,
         title: w.title,
@@ -614,46 +621,40 @@ const DashboardBuilder = (): JSX.Element => {
 
   const typeLabels: Record<WidgetType, string> = { bar: 'Bar Chart', line: 'Line Chart', pie: 'Pie Chart', table: 'Table', number: 'Number' };
 
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Header
-        title={previewMode ? dashboard.name : 'Dashboard Builder'}
-        subtitle={previewMode ? dashboard.description : 'Build dashboards from your saved queries'}
-      />
+  const savedQueryCount = readLocalQueries().length;
 
+  return (
+    <Page
+      title={previewMode ? dashboard.name || 'Dashboard' : 'Dashboard Builder'}
+      subtitle={previewMode ? dashboard.description || 'Preview' : 'Turn queries into charts, KPIs and tables'}
+    >
       {/* Toolbar */}
-      <div className="border-b bg-card">
-        <div className="p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
+      <Card className="print:hidden">
+        <div className="flex flex-col gap-3 p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-1 flex-wrap items-center gap-2">
             <Input
               value={dashboard.name}
               onChange={(e) => setDashboard({ ...dashboard, name: e.target.value })}
-              className="w-64"
+              className="h-9 w-full font-medium sm:w-64"
               placeholder="Dashboard name"
               disabled={previewMode}
+              aria-label="Dashboard name"
             />
-            <Button variant="outline" size="sm" onClick={openAddDialog} disabled={previewMode}>
-              <Plus className="w-4 h-4 mr-2" />
-              Add Widget
-            </Button>
-            {dashboard.widgets.some((w) => w.query) && !previewMode && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => dashboard.widgets.filter((w) => w.query).forEach((w) => { void runWidget(w); })}
-              >
-                <Play className="w-4 h-4 mr-2" />
-                Run all
+            {!previewMode && (
+              <Button size="sm" onClick={openAddDialog}>
+                <Plus className="mr-1.5 h-4 w-4" /> Add widget
+              </Button>
+            )}
+            {dashboard.widgets.some((w) => w.query) && (
+              <Button variant="outline" size="sm" onClick={() => dashboard.widgets.filter((w) => w.query).forEach((w) => { void runWidget(w); })}>
+                <RefreshCw className="mr-1.5 h-4 w-4" /> Refresh all
               </Button>
             )}
             {savedDashboards.length > 0 && (
-              <Select
-                value={dashboard.id !== null ? String(dashboard.id) : undefined}
-                onValueChange={(v) => navigate(`/builder?id=${v}`)}
-              >
-                <SelectTrigger className="w-56 h-9">
-                  <FolderOpen className="w-4 h-4 mr-2" />
-                  <SelectValue placeholder="Open saved dashboard" />
+              <Select value={dashboard.id !== null ? String(dashboard.id) : undefined} onValueChange={(v) => navigate(`/builder?id=${v}`)}>
+                <SelectTrigger className="h-9 w-full sm:w-52">
+                  <FolderOpen className="mr-2 h-4 w-4" />
+                  <SelectValue placeholder="Open saved…" />
                 </SelectTrigger>
                 <SelectContent>
                   {savedDashboards.map((d) => (
@@ -663,7 +664,7 @@ const DashboardBuilder = (): JSX.Element => {
               </Select>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               ref={importRef}
               type="file"
@@ -677,253 +678,270 @@ const DashboardBuilder = (): JSX.Element => {
             />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" disabled={exporting}>
-                  {exporting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                <Button variant="ghost" size="sm" disabled={exporting}>
+                  {exporting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Download className="mr-1.5 h-4 w-4" />}
                   Export
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem disabled={dashboard.widgets.length === 0} onSelect={() => { void exportPng(); }}>
-                  <ImageIcon className="w-4 h-4 mr-2" /> PNG image
+                  <ImageIcon className="mr-2 h-4 w-4" /> PNG image
                 </DropdownMenuItem>
                 <DropdownMenuItem disabled={dashboard.widgets.length === 0} onSelect={exportJson}>
-                  <FileJson className="w-4 h-4 mr-2" /> Dashboard JSON
+                  <FileJson className="mr-2 h-4 w-4" /> Dashboard JSON
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => importRef.current?.click()}>
-                  <Upload className="w-4 h-4 mr-2" /> Import JSON…
+                  <Upload className="mr-2 h-4 w-4" /> Import JSON…
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="outline" size="sm" onClick={() => setPreviewMode(!previewMode)}>
-              {previewMode ? <Code className="w-4 h-4 mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
+            <Button variant="ghost" size="sm" onClick={() => setPreviewMode(!previewMode)} disabled={dashboard.widgets.length === 0}>
+              {previewMode ? <Code className="mr-1.5 h-4 w-4" /> : <Eye className="mr-1.5 h-4 w-4" />}
               {previewMode ? 'Edit' : 'Preview'}
             </Button>
-            <Button size="sm" onClick={handleSaveDashboard} disabled={saving} title={signedIn ? undefined : 'Sign in to save'}>
-              {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-              {signedIn ? (dashboard.id === null ? 'Save Dashboard' : 'Save Changes') : 'Sign in to save'}
+            <Button size="sm" variant={signedIn ? 'default' : 'outline'} onClick={handleSaveDashboard} disabled={saving}>
+              {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
+              {signedIn ? (dashboard.id === null ? 'Save' : 'Save changes') : 'Sign in to save'}
             </Button>
           </div>
         </div>
         {notice && (
-          <div className="px-4 pb-3 text-sm text-muted-foreground flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div className="flex items-center gap-2 border-t px-4 py-2.5 text-sm text-muted-foreground animate-fade-in">
+            <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{notice}</span>
             {!signedIn && notice.startsWith('Sign in') && (
-              <a href="/auth" className="text-primary underline">Sign in</a>
+              <a href="/auth" className="font-medium text-foreground underline underline-offset-4">Sign in</a>
             )}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Canvas */}
-      <div
-        ref={gridRef}
-        className="relative min-h-[calc(100vh-200px)] bg-muted/20 p-4"
-        style={{ minHeight: canvasHeight ? `max(calc(100vh - 200px), ${canvasHeight}px)` : undefined }}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
-      >
+      <div ref={gridRef} className="relative rounded-xl bg-muted/20 p-2 sm:p-3">
         {loadingDashboard && (
-          <div className="absolute inset-0 flex items-center justify-center text-muted-foreground gap-2">
-            <Loader2 className="w-5 h-5 animate-spin" /> Loading dashboard…
+          <div className="flex items-center justify-center gap-2 py-24 text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin" /> Loading dashboard…
           </div>
         )}
 
-        {!loadingDashboard && dashboard.widgets.length === 0 && !previewMode && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center text-muted-foreground">
-              <BarChart3 className="w-16 h-16 mx-auto mb-4 opacity-50" />
-              <h3 className="text-lg font-semibold mb-2">No widgets yet</h3>
-              <p className="mb-4">Add a visualization of one of your queries</p>
-              <Button onClick={openAddDialog}>
-                <Plus className="w-4 h-4 mr-2" />
-                Add Widget
-              </Button>
+        {!loadingDashboard && dashboard.widgets.length === 0 && (
+          <div className="mx-auto max-w-3xl py-12 text-center animate-fade-up">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-background shadow-sm ring-1 ring-border">
+              <BarChart3 className="h-6 w-6" />
+            </span>
+            <h3 className="mt-4 text-lg font-semibold">Start your dashboard</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Each widget is a query shown as a chart, a number or a table. It refreshes with new ledgers.</p>
+            <div className="mt-6 grid gap-3 text-left sm:grid-cols-3 stagger">
+              <button onClick={openAddDialog} className="lift rounded-xl border bg-card p-4">
+                <Plus className="h-5 w-5 text-muted-foreground" />
+                <p className="mt-2 font-medium">From a sample</p>
+                <p className="text-xs text-muted-foreground">Ready-made Stellar queries, one click each.</p>
+              </button>
+              <button onClick={openAddDialog} className="lift rounded-xl border bg-card p-4">
+                <Save className="h-5 w-5 text-muted-foreground" />
+                <p className="mt-2 font-medium">From your queries</p>
+                <p className="text-xs text-muted-foreground">{savedQueryCount ? `${savedQueryCount} saved in the Query Editor.` : 'Save one in the Query Editor first.'}</p>
+              </button>
+              <button onClick={() => navigate('/contract-events-eda')} className="lift rounded-xl border bg-card p-4">
+                <BarChart3 className="h-5 w-5 text-muted-foreground" />
+                <p className="mt-2 font-medium">From a contract</p>
+                <p className="text-xs text-muted-foreground">Analyze one, then “Open in Dashboard Builder”.</p>
+              </button>
             </div>
           </div>
         )}
 
-        {dashboard.widgets.map((widget) => (
-          <Card
-            key={widget.id}
-            className={`absolute cursor-move transition-shadow ${
-              selectedWidget === widget.id ? 'ring-2 ring-primary shadow-lg' : ''
-            } ${widget.expanded ? 'z-50' : ''}`}
-            style={{
-              left: widget.expanded ? '5%' : widget.position.x,
-              top: widget.expanded ? '5%' : widget.position.y,
-              width: widget.expanded ? '90%' : widget.size.width,
-              height: widget.expanded ? '90vh' : widget.size.height,
-              transition: widget.expanded ? 'all 0.3s ease' : 'none',
-            }}
-            onMouseDown={(e) => !previewMode && handleWidgetMouseDown(e, widget.id)}
-          >
-            <CardHeader className="p-3 border-b flex flex-row items-center justify-between space-y-0 gap-2">
-              <div className="flex items-center gap-2 flex-1 min-w-0">
-                {!previewMode && <GripVertical data-html2canvas-ignore className="w-4 h-4 text-muted-foreground cursor-grab shrink-0" />}
-                {getVisualizationIcon(widget.type)}
-                <CardTitle className="text-sm font-medium truncate leading-normal py-0.5" title={widget.query}>{widget.title}</CardTitle>
-                {widget.snapshot && (
-                  <Badge variant="secondary" className="text-[10px] shrink-0" title="Fixed figures from Contract Analysis; they do not refresh">
-                    Snapshot
-                  </Badge>
-                )}
-              </div>
-              {!previewMode && (
-                // Editing controls are left out of PNG exports.
-                <div className="flex items-center gap-1" data-html2canvas-ignore>
-                  <Select value={widget.type} onValueChange={(v) => updateWidget(widget.id, { type: v as WidgetType })}>
-                    <SelectTrigger className="h-7 w-[92px] text-xs" onMouseDown={(e) => e.stopPropagation()}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {WIDGET_TYPES.map((t) => <SelectItem key={t} value={t}>{typeLabels[t]}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  {widget.query && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 w-7 p-0"
-                      title="Run query"
-                      disabled={widget.status === 'running'}
-                      onClick={(e) => { e.stopPropagation(); void runWidget(widget); }}
-                    >
-                      <Play className="w-3 h-3" />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-12 sm:gap-4">
+          {dashboard.widgets.map((widget, index) => {
+            const span = spanOf(widget);
+            return (
+              <Card
+                key={widget.id}
+                draggable={!previewMode && !widget.expanded}
+                onDragStart={(e) => {
+                  if (!(e.target as HTMLElement).closest('[data-drag-handle]')) { e.preventDefault(); return; }
+                  setDraggedWidget(widget.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                }}
+                onDragOver={(e) => {
+                  if (!draggedWidget || draggedWidget === widget.id) return;
+                  e.preventDefault();
+                  moveWidget(draggedWidget, index);
+                }}
+                onDragEnd={() => setDraggedWidget(null)}
+                onClick={() => setSelectedWidget(widget.id)}
+                className={`flex flex-col overflow-hidden transition-shadow animate-fade-up ${
+                  widget.expanded ? 'fixed inset-3 z-50 shadow-2xl sm:inset-8' : ''
+                } ${widget.expanded ? '' : SPAN_CLASS[span]} ${draggedWidget === widget.id ? 'opacity-50' : ''} ${selectedWidget === widget.id && !previewMode ? 'ring-2 ring-primary/40' : ''}`}
+                style={widget.expanded ? undefined : { height: widget.size.height }}
+              >
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 border-b px-3 py-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    {!previewMode && (
+                      <span data-drag-handle data-html2canvas-ignore className="cursor-grab touch-none text-muted-foreground active:cursor-grabbing" title="Drag to reorder">
+                        <GripVertical className="h-4 w-4" />
+                      </span>
+                    )}
+                    {getVisualizationIcon(widget.type)}
+                    <CardTitle className="truncate py-0.5 text-sm font-medium leading-normal" title={widget.query}>{widget.title}</CardTitle>
+                    {widget.snapshot && (
+                      <Badge variant="secondary" className={`shrink-0 text-[10px] ${span <= 4 ? 'md:hidden' : ''}`} title="Fixed figures from Contract Analysis; they do not refresh">Snapshot</Badge>
+                    )}
+                    {widget.status === 'running' && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />}
+                  </div>
+                  <div className="flex items-center gap-0.5" data-html2canvas-ignore>
+                    {widget.query && (
+                      <Button variant="ghost" size="icon" className="h-7 w-7" title="Refresh" disabled={widget.status === 'running'} onClick={(e) => { e.stopPropagation(); void runWidget(widget); }}>
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="icon" className="h-7 w-7" title={widget.expanded ? 'Close' : 'Expand'} onClick={(e) => { e.stopPropagation(); updateWidget(widget.id, { expanded: !widget.expanded }); }}>
+                      {widget.expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
                     </Button>
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0"
-                    onClick={(e) => { e.stopPropagation(); updateWidget(widget.id, { expanded: !widget.expanded }); }}
-                  >
-                    {widget.expanded ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0 text-destructive"
-                    onClick={(e) => { e.stopPropagation(); handleDeleteWidget(widget.id); }}
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </Button>
-                </div>
-              )}
-            </CardHeader>
-            <CardContent className="p-0 h-[calc(100%-3.25rem)]">
-              {renderVisualization(widget)}
-            </CardContent>
-            {!previewMode && (
-              <div
-                data-html2canvas-ignore
-                className="resize-handle absolute bottom-0 right-0 w-4 h-4 cursor-se-resize"
-                style={{ background: 'linear-gradient(135deg, transparent 50%, currentColor 50%)' }}
-              />
-            )}
-          </Card>
-        ))}
+                    {!previewMode && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Widget options">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-52">
+                          <DropdownMenuLabel className="text-xs text-muted-foreground">Show as</DropdownMenuLabel>
+                          {WIDGET_TYPES.map((t) => (
+                            <DropdownMenuItem key={t} onSelect={() => updateWidget(widget.id, { type: t })}>
+                              <span className="mr-2">{getVisualizationIcon(t)}</span> {typeLabels[t]}
+                              {widget.type === t && <Check className="ml-auto h-4 w-4" />}
+                            </DropdownMenuItem>
+                          ))}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuLabel className="text-xs text-muted-foreground">Width</DropdownMenuLabel>
+                          {SPANS.map((s) => (
+                            <DropdownMenuItem key={s} onSelect={() => updateWidget(widget.id, { size: { ...widget.size, width: s * COL_PX } })}>
+                              {SPAN_LABEL[s]} {span === s && <Check className="ml-auto h-4 w-4" />}
+                            </DropdownMenuItem>
+                          ))}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuLabel className="text-xs text-muted-foreground">Height</DropdownMenuLabel>
+                          {HEIGHTS.map((h) => (
+                            <DropdownMenuItem key={h.px} onSelect={() => updateWidget(widget.id, { size: { ...widget.size, height: h.px } })}>
+                              {h.label} {Math.abs(widget.size.height - h.px) < 40 && <Check className="ml-auto h-4 w-4" />}
+                            </DropdownMenuItem>
+                          ))}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem disabled={index === 0} onSelect={() => moveWidget(widget.id, index - 1)}>
+                            <ArrowUp className="mr-2 h-4 w-4" /> Move earlier
+                          </DropdownMenuItem>
+                          <DropdownMenuItem disabled={index === dashboard.widgets.length - 1} onSelect={() => moveWidget(widget.id, index + 1)}>
+                            <ArrowDown className="mr-2 h-4 w-4" /> Move later
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => handleDeleteWidget(widget.id)}>
+                            <Trash2 className="mr-2 h-4 w-4" /> Remove widget
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </div>
+                </CardHeader>
+                <CardContent className="min-h-0 flex-1 p-0">{renderVisualization(widget)}</CardContent>
+              </Card>
+            );
+          })}
+        </div>
+        {dashboard.widgets.some((w) => w.expanded) && (
+          <div className="fixed inset-0 z-40 bg-background/70 backdrop-blur-sm animate-fade-in" onClick={() => dashboard.widgets.filter((w) => w.expanded).forEach((w) => updateWidget(w.id, { expanded: false }))} />
+        )}
       </div>
 
       {/* Add Widget Dialog */}
       <Dialog open={isQueryDialogOpen} onOpenChange={setIsQueryDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Add Visualization Widget</DialogTitle>
-            <DialogDescription>
-              Pick a sample or a query saved in the Query Editor (or write one) and choose how to show it.
-              It runs on the backend's analytics store, like the Query Editor: stored Stellar ledgers,
-              transactions and operations, and blocks sampled from other chains.
-            </DialogDescription>
+            <DialogTitle>Add a widget</DialogTitle>
+            <DialogDescription>Pick a query, name the widget and choose how to show it. It runs on BlocRA's collected Stellar data, like the Query Editor.</DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Sample query</Label>
-              <Select
-                onValueChange={(title) => {
-                  const q = SAMPLE_QUERIES.find((s) => s.title === title);
-                  if (q) setNewWidget((w) => ({ ...w, query: q.sql, title: w.title || q.title, type: q.chart }));
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose a sample query…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {SAMPLE_QUERIES.map((q) => (
-                    <SelectItem key={q.title} value={q.title}>{q.title}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Saved query</Label>
+          <Tabs defaultValue={newWidget.query ? 'sql' : 'samples'} className="space-y-3">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="samples">Samples</TabsTrigger>
+              <TabsTrigger value="saved">Saved{savedQueries.length ? ` (${savedQueries.length})` : ''}</TabsTrigger>
+              <TabsTrigger value="sql">Write SQL</TabsTrigger>
+            </TabsList>
+            <TabsContent value="samples" className="mt-0">
+              <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2">
+                {SAMPLE_QUERIES.map((q) => (
+                  <button
+                    key={q.title}
+                    type="button"
+                    onClick={() => setNewWidget((w) => ({ ...w, query: q.sql, title: q.title, type: q.chart }))}
+                    className={`rounded-lg border p-3 text-left text-sm transition-colors hover:bg-muted/50 ${newWidget.query === q.sql ? 'border-primary bg-primary/5' : ''}`}
+                  >
+                    <span className="flex items-center gap-2 font-medium">{getVisualizationIcon(q.chart)} {q.title}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{q.description}</span>
+                  </button>
+                ))}
+              </div>
+            </TabsContent>
+            <TabsContent value="saved" className="mt-0">
               {savedQueries.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No saved queries yet. Save one in the <a href="/query" className="text-primary underline">Query Editor</a>, or write SQL below.
+                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  No saved queries yet. Save one in the <a href="/query" className="underline">Query Editor</a>, or use a sample.
                 </p>
               ) : (
-                <Select
-                  onValueChange={(id) => {
-                    const q = savedQueries.find((s) => s.id === id);
-                    if (q) setNewWidget((w) => ({ ...w, query: q.query, title: w.title || q.name }));
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose a saved query…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {savedQueries.map((q) => (
-                      <SelectItem key={q.id} value={q.id}>{q.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2">
+                  {savedQueries.map((q) => (
+                    <button
+                      key={q.id}
+                      type="button"
+                      onClick={() => setNewWidget((w) => ({ ...w, query: q.query, title: w.title || q.name }))}
+                      className={`rounded-lg border p-3 text-left transition-colors hover:bg-muted/50 ${newWidget.query === q.query ? 'border-primary bg-primary/5' : ''}`}
+                    >
+                      <span className="block truncate text-sm font-medium">{q.name}</span>
+                      <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">{q.query}</span>
+                    </button>
+                  ))}
+                </div>
               )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="widget-sql">SQL</Label>
+            </TabsContent>
+            <TabsContent value="sql" className="mt-0 space-y-1.5">
               <Textarea
                 id="widget-sql"
-                className="font-mono text-xs min-h-[90px]"
+                className="min-h-[120px] font-mono text-xs"
                 placeholder="SELECT block_number, transaction_count FROM blocks WHERE chain = 'stellar' ORDER BY block_number DESC LIMIT 10"
                 value={newWidget.query}
                 onChange={(e) => setNewWidget({ ...newWidget, query: e.target.value })}
               />
-              <p className="text-xs text-muted-foreground">
-                SQLite over the tables blocks, transactions and operations (see the Query Editor for
-                columns); up to 1000 rows. The first text column labels the chart and the first
-                numeric column is plotted, in the order the query returns them.
-              </p>
-            </div>
+              <p className="text-xs text-muted-foreground">The first text column labels the chart; the first numeric column is plotted. Up to 1,000 rows.</p>
+            </TabsContent>
+          </Tabs>
 
-            <div className="space-y-2">
-              <Label htmlFor="widget-title">Widget title</Label>
-              <Input
-                id="widget-title"
-                placeholder="e.g., Transactions per block"
-                value={newWidget.title}
-                onChange={(e) => setNewWidget({ ...newWidget, title: e.target.value })}
-              />
-            </div>
+          {newWidget.query && (
+            <pre className="max-h-24 overflow-auto rounded-md bg-muted/60 p-2.5 font-mono text-xs text-muted-foreground animate-fade-in">{newWidget.query}</pre>
+          )}
 
-            <div className="space-y-2">
-              <Label>Visualization</Label>
-              <Select value={newWidget.type} onValueChange={(v) => setNewWidget({ ...newWidget, type: v as WidgetType })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {WIDGET_TYPES.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      <div className="flex items-center gap-2">{getVisualizationIcon(t)} {typeLabels[t]}</div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div className="space-y-1.5">
+              <Label htmlFor="widget-title">Title</Label>
+              <Input id="widget-title" placeholder="e.g. Transactions per ledger" value={newWidget.title} onChange={(e) => setNewWidget({ ...newWidget, title: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Show as</Label>
+              <div className="flex gap-1 rounded-lg border bg-muted/50 p-0.5" role="radiogroup" aria-label="Visualization">
+                {WIDGET_TYPES.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    role="radio"
+                    aria-checked={newWidget.type === t}
+                    title={typeLabels[t]}
+                    onClick={() => setNewWidget({ ...newWidget, type: t })}
+                    className={`flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs transition-all ${newWidget.type === t ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                  >
+                    {getVisualizationIcon(t)} <span className="hidden sm:inline">{typeLabels[t]}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -936,7 +954,7 @@ const DashboardBuilder = (): JSX.Element => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 };
 

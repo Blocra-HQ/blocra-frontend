@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Header } from '@/components/layout/Header';
+import { Page } from '@/components/layout/Page';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +19,9 @@ import {
   Trash2,
   Plus,
   Calendar,
-  Clock
+  Clock,
+  Play,
+  Save,
 } from 'lucide-react';
 
 export default function LibraryPage() {
@@ -76,210 +79,193 @@ export default function LibraryPage() {
     d.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const [filter, setFilter] = useState<'all' | 'queries' | 'dashboards'>(type === 'dashboards' ? 'dashboards' : type === 'queries' ? 'queries' : 'all');
+  const [pendingDelete, setPendingDelete] = useState<{ kind: 'query' | 'dashboard'; id: string | number; name: string } | null>(null);
+  const showQueries = filter !== 'dashboards';
+  const showDashboards = filter !== 'queries';
+  const nothingSaved = savedQueries.length === 0 && savedDashboards.length === 0;
+  const openQuery = (q: { query: string }) => {
+    localStorage.setItem('loadQuery', q.query);
+    navigate('/query');
+  };
+  const when = (d?: string) => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
   return (
-    <>
-      <Header 
-        title="Library" 
-        subtitle="Manage your saved queries and dashboards"
-      />
-      
-      <main className="p-6">
-        <div className="space-y-6">
-          {/* Search */}
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder="Search library..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
+    <Page title="Library" subtitle="Your saved queries and dashboards">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="inline-flex rounded-lg border bg-muted/50 p-0.5" role="tablist" aria-label="Show">
+            {([
+              ['all', 'All', savedQueries.length + savedDashboards.length],
+              ['queries', 'Queries', savedQueries.length],
+              ['dashboards', 'Dashboards', savedDashboards.length],
+            ] as const).map(([id, label, n]) => (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={filter === id}
+                onClick={() => setFilter(id)}
+                className={`rounded-md px-3 py-1.5 text-sm transition-all ${filter === id ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                {label} <span className="text-xs text-muted-foreground">{n}</span>
+              </button>
+            ))}
           </div>
-
-          <Tabs defaultValue="queries" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="queries" className="flex items-center gap-2">
-                <Database className="w-4 h-4" />
-                Saved Queries ({filteredQueries.length})
-              </TabsTrigger>
-              <TabsTrigger value="dashboards" className="flex items-center gap-2">
-                <Layout className="w-4 h-4" />
-                Saved Dashboards ({filteredDashboards.length})
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="queries" className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-semibold">Saved Queries</h2>
-                <Button onClick={() => navigate('/query')}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  New Query
-                </Button>
-              </div>
-
-              {filteredQueries.length === 0 ? (
-                <Card className="p-12 text-center">
-                  <div className="space-y-4">
-                    <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto">
-                      <Database className="w-8 h-8 text-muted-foreground" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-semibold mb-2">No saved queries yet</h3>
-                      <p className="text-muted-foreground mb-4">
-                        Create and save your first query to see it here
-                      </p>
-                      <Button onClick={() => navigate('/query')}>
-                        <Plus className="w-4 h-4 mr-2" />
-                        Create Query
-                      </Button>
-                    </div>
-                  </div>
-                </Card>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filteredQueries.map((query) => (
-                    <Card key={query.id} className="hover:shadow-lg transition-shadow cursor-pointer">
-                      <CardHeader className="pb-3">
-                        <div className="flex items-start justify-between">
-                          <div className="flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-primary" />
-                            <CardTitle className="text-base truncate">{query.name}</CardTitle>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              deleteQuery(query.id);
-                            }}
-                            className="text-muted-foreground hover:text-destructive"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="pt-0">
-                        <div className="space-y-3">
-                          <div className="bg-muted p-2 rounded text-xs font-mono truncate">
-                            {query.query}
-                          </div>
-                          <div className="flex items-center justify-between text-xs text-muted-foreground">
-                            <div className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3" />
-                              {new Date(query.createdAt).toLocaleDateString()}
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              {query.results?.length || 0} rows
-                            </div>
-                          </div>
-                          <Button 
-                            size="sm" 
-                            className="w-full"
-                            onClick={() => {
-                              localStorage.setItem('loadQuery', query.query);
-                              navigate('/query');
-                            }}
-                          >
-                            Open Query
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </TabsContent>
-
-            <TabsContent value="dashboards" className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-semibold">Saved Dashboards</h2>
-                <Button onClick={() => navigate('/builder')}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  New Dashboard
-                </Button>
-              </div>
-
-              {filteredDashboards.length === 0 ? (
-                <Card className="p-12 text-center">
-                  <div className="space-y-4">
-                    <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto">
-                      <Layout className="w-8 h-8 text-muted-foreground" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-semibold mb-2">
-                        {signedIn ? 'No saved dashboards yet' : 'Sign in to see your dashboards'}
-                      </h3>
-                      <p className="text-muted-foreground mb-4">
-                        {dashboardsError
-                          ? `Could not load dashboards: ${dashboardsError}`
-                          : signedIn
-                            ? 'Build a dashboard and save it to see it here'
-                            : 'Dashboards are saved with your account.'}
-                      </p>
-                      <Button onClick={() => navigate('/builder')}>
-                        <Plus className="w-4 h-4 mr-2" />
-                        Create Dashboard
-                      </Button>
-                    </div>
-                  </div>
-                </Card>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filteredDashboards.map((dashboard) => (
-                    <Card key={dashboard.id} className="hover:shadow-lg transition-shadow cursor-pointer">
-                      <CardHeader className="pb-3">
-                        <div className="flex items-start justify-between">
-                          <div className="flex items-center gap-2">
-                            <Folder className="w-4 h-4 text-primary" />
-                            <CardTitle className="text-base truncate">{dashboard.name}</CardTitle>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              deleteDashboard(dashboard.id);
-                            }}
-                            className="text-muted-foreground hover:text-destructive"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="pt-0">
-                        <div className="space-y-3">
-                          <p className="text-sm text-muted-foreground">
-                            {dashboard.description || 'No description'}
-                          </p>
-                          <div className="flex items-center justify-between text-xs text-muted-foreground">
-                            <div className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3" />
-                              Created {new Date(dashboard.created_at).toLocaleDateString()}
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              Updated {new Date(dashboard.updated_at).toLocaleDateString()}
-                            </div>
-                          </div>
-                          <Button 
-                            size="sm" 
-                            className="w-full"
-                            onClick={() => navigate(`/builder?id=${dashboard.id}`)}
-                          >
-                            Open Dashboard
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </TabsContent>
-          </Tabs>
+          <div className="relative sm:w-64">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input placeholder="Filter by name" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9" aria-label="Filter by name" />
+          </div>
         </div>
-      </main>
-    </>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => navigate('/query')}>
+            <Plus className="mr-1.5 h-4 w-4" /> Query
+          </Button>
+          <Button onClick={() => navigate('/builder')}>
+            <Plus className="mr-1.5 h-4 w-4" /> Dashboard
+          </Button>
+        </div>
+      </div>
+
+      {nothingSaved ? (
+        <Card className="animate-fade-up">
+          <CardContent className="py-12">
+            <div className="mx-auto max-w-2xl text-center">
+              <h2 className="text-xl font-semibold">Your library is empty</h2>
+              <p className="mt-1 text-muted-foreground">Saved queries and dashboards appear here. This is how they come together:</p>
+            </div>
+            <div className="mx-auto mt-8 grid max-w-3xl gap-4 sm:grid-cols-3 stagger">
+              {[
+                { icon: Database, title: '1. Write a query', body: 'Start from a sample in the Query Editor and run it.', to: '/query' },
+                { icon: Save, title: '2. Save it', body: 'Saved queries live in this browser and show up here.', to: '/query' },
+                { icon: Layout, title: '3. Build a dashboard', body: 'Turn queries into charts and KPIs, saved to your account.', to: '/builder' },
+              ].map((s) => (
+                <button key={s.title} onClick={() => navigate(s.to)} className="lift rounded-xl border p-4 text-left">
+                  <s.icon className="h-5 w-5 text-muted-foreground" />
+                  <p className="mt-3 font-medium">{s.title}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{s.body}</p>
+                </button>
+              ))}
+            </div>
+            {!signedIn && (
+              <p className="mt-6 text-center text-sm text-muted-foreground">
+                Dashboards are saved with your account: <button className="underline underline-offset-4" onClick={() => navigate('/auth')}>sign in</button> to keep them.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-8">
+          {showQueries && (
+            <section className="space-y-3">
+              <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                <Database className="h-4 w-4" /> Queries <span className="font-normal">{filteredQueries.length}</span>
+              </h2>
+              {filteredQueries.length === 0 ? (
+                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  {searchQuery ? 'No query matches that name.' : <>No saved queries. <button className="underline" onClick={() => navigate('/query')}>Write one</button>.</>}
+                </p>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 stagger">
+                  {filteredQueries.map((query) => (
+                    <Card key={query.id} className="lift group flex flex-col">
+                      <CardContent className="flex flex-1 flex-col gap-3 p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <button className="min-w-0 text-left" onClick={() => openQuery(query)}>
+                            <p className="truncate font-medium">{query.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              Saved {when(query.createdAt)}{query.results?.length ? ` · ${query.results.length} ${query.results.length === 1 ? "row" : "rows"} kept` : ''}
+                            </p>
+                          </button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground opacity-60 hover:text-destructive group-hover:opacity-100" onClick={() => setPendingDelete({ kind: 'query', id: query.id, name: query.name })} aria-label={`Delete ${query.name}`}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <pre className="line-clamp-3 flex-1 whitespace-pre-wrap rounded-md bg-muted/60 p-2.5 font-mono text-xs text-muted-foreground">{query.query}</pre>
+                        <div className="flex gap-2">
+                          <Button size="sm" className="flex-1" onClick={() => openQuery(query)}>
+                            <Play className="mr-1.5 h-3.5 w-3.5" /> Open
+                          </Button>
+                          <Button size="sm" variant="outline" className="flex-1" onClick={() => navigate(`/builder?sql=${encodeURIComponent(query.query)}`)}>
+                            <Layout className="mr-1.5 h-3.5 w-3.5" /> To dashboard
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {showDashboards && (
+            <section className="space-y-3">
+              <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                <Layout className="h-4 w-4" /> Dashboards <span className="font-normal">{filteredDashboards.length}</span>
+              </h2>
+              {dashboardsError && <p className="text-sm text-destructive">Could not load dashboards: {dashboardsError}</p>}
+              {!signedIn ? (
+                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  Dashboards are saved with your account. <button className="underline" onClick={() => navigate('/auth')}>Sign in</button> to see them.
+                </p>
+              ) : filteredDashboards.length === 0 ? (
+                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  {searchQuery ? 'No dashboard matches that name.' : <>No saved dashboards. <button className="underline" onClick={() => navigate('/builder')}>Build one</button>.</>}
+                </p>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 stagger">
+                  {filteredDashboards.map((d) => (
+                    <Card key={d.id} className="lift group overflow-hidden">
+                      <button className="block w-full text-left" onClick={() => navigate(`/builder?id=${d.id}`)}>
+                        <div className="grid h-20 grid-cols-4 gap-1.5 bg-gradient-to-br from-sky-500/10 via-indigo-500/10 to-teal-500/10 p-3" aria-hidden="true">
+                          <span className="col-span-2 rounded bg-background/70" />
+                          <span className="rounded bg-background/70" />
+                          <span className="rounded bg-background/70" />
+                          <span className="col-span-3 rounded bg-background/70" />
+                          <span className="rounded bg-background/70" />
+                        </div>
+                      </button>
+                      <CardContent className="flex items-start justify-between gap-2 p-4">
+                        <button className="min-w-0 text-left" onClick={() => navigate(`/builder?id=${d.id}`)}>
+                          <p className="truncate font-medium">{d.name}</p>
+                          <p className="line-clamp-1 text-xs text-muted-foreground">{d.description || `Updated ${when(d.updated_at)}`}</p>
+                        </button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground opacity-60 hover:text-destructive group-hover:opacity-100" onClick={() => setPendingDelete({ kind: 'dashboard', id: d.id, name: d.name })} aria-label={`Delete ${d.name}`}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+      )}
+
+      <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete “{pendingDelete?.name}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete?.kind === 'dashboard' ? 'The dashboard and its widgets are removed from your account.' : 'The query is removed from this browser.'} This can't be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (!pendingDelete) return;
+                if (pendingDelete.kind === 'query') deleteQuery(String(pendingDelete.id));
+                else deleteDashboard(Number(pendingDelete.id));
+                setPendingDelete(null);
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Page>
   );
 }
