@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,21 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
 
   const isActive = (href: string) => (href === "/" ? location.pathname === "/" : location.pathname.startsWith(href));
 
+  // A highlight that slides to the active page.
+  const navRef = useRef<HTMLElement>(null);
+  const [pill, setPill] = useState<{ top: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    // offsetTop is layout-based, so transforms and scrolling don't skew it.
+    const place = () => {
+      const el = navRef.current?.querySelector<HTMLElement>('a[aria-current="page"]');
+      setPill(el ? { top: el.offsetTop, height: el.offsetHeight } : null);
+    };
+    place();
+    document.fonts?.ready.then(place);
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [location.pathname]);
+
   return (
     <>
       {/* Backdrop on small screens */}
@@ -89,7 +105,14 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
             </div>
           </div>
 
-          <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+          <nav ref={navRef} className="relative flex-1 space-y-5 overflow-y-auto px-3 py-4">
+            {pill && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 right-3 rounded-lg bg-primary shadow-sm transition-all duration-300 ease-out"
+                style={{ top: pill.top, height: pill.height }}
+              />
+            )}
             {SECTIONS.map((section) => (
               <div key={section.label}>
                 <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">{section.label}</p>
@@ -104,8 +127,8 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
                         data-tour={`nav-${item.href}`}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200",
-                          active ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                          "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-200",
+                          active ? "text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                         )}
                       >
                         <item.icon

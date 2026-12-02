@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, type ReactNode } from "react";
 import { Page, PageTip } from "@/components/layout/Page";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AIChatBox } from "@/components/ai/AIChatBox";
 import { AIFloatingButton } from "@/components/ai/AIFloatingButton";
@@ -234,44 +235,44 @@ const Index = () => {
           <>
             {/* Key Metrics */}
             <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1 stagger">
-              <Card className="border-l-4 border-l-blue-500">
+              <Card className="lift border-l-4 border-l-blue-500">
                 <CardContent className="p-3 sm:p-4">
                   <p className="text-xs font-medium text-muted-foreground mb-1">Total Transactions</p>
-                  <p className="text-xl sm:text-2xl font-bold mb-1">{summary.transactions}</p>
+                  <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.transactions} /></p>
                   <p className="text-xs text-muted-foreground">In latest {blockWord}</p>
                 </CardContent>
               </Card>
 
-              <Card className="border-l-4 border-l-green-500">
+              <Card className="lift border-l-4 border-l-green-500">
                 <CardContent className="p-3 sm:p-4">
                   <p className="text-xs font-medium text-muted-foreground mb-1">Active Users</p>
-                  <p className="text-xl sm:text-2xl font-bold mb-1">{summary.activeUsers}</p>
+                  <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.activeUsers} /></p>
                   <p className="text-xs text-muted-foreground">{type === 'solana' ? 'Unique fee payers' : 'Unique senders'}</p>
                 </CardContent>
               </Card>
 
-              <Card className="border-l-4 border-l-purple-500">
+              <Card className="lift border-l-4 border-l-purple-500">
                 <CardContent className="p-3 sm:p-4">
                   <p className="text-xs font-medium text-muted-foreground mb-1">{summary.workTitle}</p>
-                  <p className="text-xl sm:text-2xl font-bold mb-1">{summary.work}</p>
+                  <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.work} /></p>
                   <p className="text-xs text-muted-foreground">
                     {isStellar ? 'In the latest ledger' : type === 'starknet' ? 'L1 + L2 gas in the latest block' : `In the latest ${blockWord}`}
                   </p>
                 </CardContent>
               </Card>
 
-              <Card className="border-l-4 border-l-orange-500">
+              <Card className="lift border-l-4 border-l-orange-500">
                 <CardContent className="p-3 sm:p-4">
                   <p className="text-xs font-medium text-muted-foreground mb-1">Fees</p>
-                  <p className="text-xl sm:text-2xl font-bold mb-1">{summary.totalFees}</p>
+                  <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.totalFees} /></p>
                   <p className="text-xs text-muted-foreground">Paid in the latest {blockWord}</p>
                 </CardContent>
               </Card>
 
-              <Card className="border-l-4 border-l-pink-500">
+              <Card className="lift border-l-4 border-l-pink-500">
                 <CardContent className="p-3 sm:p-4">
                   <p className="text-xs font-medium text-muted-foreground mb-1">Success rate</p>
-                  <p className="text-xl sm:text-2xl font-bold mb-1">{summary.successRate}</p>
+                  <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.successRate} /></p>
                   <p className="text-xs text-muted-foreground">{summary.failedLine}</p>
                 </CardContent>
               </Card>
@@ -700,7 +701,7 @@ const Index = () => {
 
             {/* Insights */}
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-              <Card className="border-l-4 border-l-blue-500">
+              <Card className="lift border-l-4 border-l-blue-500">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-medium text-muted-foreground">Network Status</p>
@@ -711,7 +712,7 @@ const Index = () => {
                 </CardContent>
               </Card>
 
-              <Card className="border-l-4 border-l-purple-500">
+              <Card className="lift border-l-4 border-l-purple-500">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-medium text-muted-foreground">TPS</p>
@@ -722,20 +723,20 @@ const Index = () => {
                 </CardContent>
               </Card>
 
-              <Card className="border-l-4 border-l-orange-500">
+              <Card className="lift border-l-4 border-l-orange-500">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-medium text-muted-foreground">{labels.BlockWord} Utilization</p>
                     <BarChart3 className="h-4 w-4 text-orange-500" />
                   </div>
-                  <div className="text-xl font-bold">{summary.utilization}</div>
+                  <div className="text-xl font-bold"><AnimatedNumber value={summary.utilization} /></div>
                   <p className="text-xs text-muted-foreground mt-1">
                     {summary.utilization === DASH ? `Not reported for ${currentChain.name}` : labels.utilization}
                   </p>
                 </CardContent>
               </Card>
 
-              <Card className="border-l-4 border-l-green-500">
+              <Card className="lift border-l-4 border-l-green-500">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-medium text-muted-foreground">{BlockWord} Time</p>

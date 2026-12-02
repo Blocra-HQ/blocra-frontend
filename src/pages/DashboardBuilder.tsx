@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Page } from '@/components/layout/Page';
+import { AnimatedNumber } from '@/components/AnimatedNumber';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,7 @@ import {
   Check,
   ArrowUp,
   ArrowDown,
+  Hash,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -216,7 +218,7 @@ const DashboardBuilder = (): JSX.Element => {
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [dashboard, setDashboard] = useState<BuilderDashboard>(EMPTY_DASHBOARD);
 
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
@@ -234,6 +236,7 @@ const DashboardBuilder = (): JSX.Element => {
 
   const [savedQueries, setSavedQueries] = useState<LocalSavedQuery[]>([]);
   const [newWidget, setNewWidget] = useState({ type: 'bar' as WidgetType, title: '', query: '' });
+  const [sourceTab, setSourceTab] = useState('samples');
 
   const gridRef = useRef<HTMLDivElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
@@ -299,7 +302,11 @@ const DashboardBuilder = (): JSX.Element => {
 
     if (sql) {
       // From the Query Editor's "Add to Dashboard".
-      setNewWidget({ type: 'bar', title: '', query: sql });
+      setNewWidget({ type: 'bar', title: searchParams.get('title') ?? '', query: sql });
+      setSourceTab('sql');
+      // Handled: a refresh shouldn't reopen the dialog.
+      handledSearch.current = '';
+      setSearchParams({}, { replace: true });
       setSavedQueries(readLocalQueries());
       setIsQueryDialogOpen(true);
       return;
@@ -365,6 +372,7 @@ const DashboardBuilder = (): JSX.Element => {
 
   const openAddDialog = () => {
     setSavedQueries(readLocalQueries());
+    setSourceTab('samples');
     setIsQueryDialogOpen(true);
   };
 
@@ -672,7 +680,7 @@ const DashboardBuilder = (): JSX.Element => {
         return (
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
-              <div className="text-4xl font-bold text-primary">{view.points[0].value.toLocaleString()}</div>
+              <div className="text-4xl font-bold text-primary"><AnimatedNumber value={view.points[0].value.toLocaleString()} /></div>
               <div className="text-sm text-muted-foreground mt-2">{view.points[0].label}</div>
             </div>
           </div>
@@ -688,7 +696,7 @@ const DashboardBuilder = (): JSX.Element => {
       case 'line': return <LineIcon className="w-4 h-4" />;
       case 'pie': return <PieIcon className="w-4 h-4" />;
       case 'table': return <TableIcon className="w-4 h-4" />;
-      case 'number': return <span className="text-xs font-bold">123</span>;
+      case 'number': return <Hash className="w-4 h-4" />;
     }
   };
 
@@ -946,7 +954,7 @@ const DashboardBuilder = (): JSX.Element => {
             <DialogDescription>Pick a query, name the widget and choose how to show it. It runs on BlocRA's collected Stellar data, like the Query Editor.</DialogDescription>
           </DialogHeader>
 
-          <Tabs defaultValue={newWidget.query ? 'sql' : 'samples'} className="space-y-3">
+          <Tabs value={sourceTab} onValueChange={setSourceTab} className="space-y-3">
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="samples">Samples</TabsTrigger>
               <TabsTrigger value="saved">Saved{savedQueries.length ? ` (${savedQueries.length})` : ''}</TabsTrigger>
@@ -1000,7 +1008,7 @@ const DashboardBuilder = (): JSX.Element => {
             </TabsContent>
           </Tabs>
 
-          {newWidget.query && (
+          {newWidget.query && sourceTab !== 'sql' && (
             <pre className="max-h-24 overflow-auto rounded-md bg-muted/60 p-2.5 font-mono text-xs text-muted-foreground animate-fade-in">{newWidget.query}</pre>
           )}
 

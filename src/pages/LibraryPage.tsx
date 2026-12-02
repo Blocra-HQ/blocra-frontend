@@ -188,7 +188,7 @@ export default function LibraryPage() {
                           <Button size="sm" className="flex-1" onClick={() => openQuery(query)}>
                             <Play className="mr-1.5 h-3.5 w-3.5" /> Open
                           </Button>
-                          <Button size="sm" variant="outline" className="flex-1" onClick={() => navigate(`/builder?sql=${encodeURIComponent(query.query)}`)}>
+                          <Button size="sm" variant="outline" className="flex-1" onClick={() => navigate(`/builder?sql=${encodeURIComponent(query.query)}&title=${encodeURIComponent(query.name)}`)}>
                             <Layout className="mr-1.5 h-3.5 w-3.5" /> To dashboard
                           </Button>
                         </div>

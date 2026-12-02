@@ -27,6 +27,8 @@ export interface HandoffDashboard {
 export interface ContractStats {
   totalEvents?: unknown;
   totalTransactions?: unknown;
+  /** Rows loaded when totals come from elsewhere (Stellar: BlocRA's 24 h records). */
+  sampleSize?: unknown;
   uniqueUsers?: unknown;
   transferCount?: unknown;
   eventTypes?: Record<string, unknown>;
@@ -48,9 +50,14 @@ export function contractStatsToWidgets(stats: ContractStats | null | undefined):
   const numbers: Omit<SnapshotWidget, 'position' | 'size'>[] = [];
   const charts: Omit<SnapshotWidget, 'position' | 'size'>[] = [];
 
+  // When the totals are BlocRA's 24 h records and only a sample was loaded,
+  // say so rather than presenting the sample as the total.
+  const sample = finite(stats.sampleSize);
+  const total = finite(stats.totalTransactions);
+  const sampled = sample !== null && total !== null && total > sample;
   const kpis: [string, string, unknown][] = [
-    ['Total events', 'events', stats.totalEvents],
-    ['Transactions', 'transactions', stats.totalTransactions],
+    sampled ? ['Latest calls loaded', 'calls_loaded', stats.totalEvents] : ['Total events', 'events', stats.totalEvents],
+    sampled ? ['Calls (24 h)', 'calls', stats.totalTransactions] : ['Transactions', 'transactions', stats.totalTransactions],
     ['Unique addresses', 'addresses', stats.uniqueUsers],
   ];
   const transfers = finite(stats.transferCount);

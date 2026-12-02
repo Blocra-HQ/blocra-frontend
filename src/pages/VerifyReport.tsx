@@ -224,7 +224,13 @@ export default function VerifyReport() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             {result.registry.state === "checking" && <p className="text-muted-foreground">Looking up…</p>}
-            {result.registry.state === "error" && <p className="text-destructive">Lookup failed: {result.registry.message}</p>}
+            {result.registry.state === "error" && (
+              <p className="text-destructive">
+                {/MissingValue|non-existent contract|contract not found/i.test(result.registry.message)
+                  ? `No report registry was found at this site's registry address on Stellar ${STELLAR_NETWORK}. The site's network and registry settings (VITE_STELLAR_NETWORK, VITE_REPORT_REGISTRY_CONTRACT_ID) need to match where the registry is deployed. The signature check above does not depend on it.`
+                  : `Lookup failed: ${result.registry.message}`}
+              </p>
+            )}
             {result.registry.state === "missing" && <p>Not published (or this copy differs from the published file).</p>}
             {result.registry.state === "found" && (
               <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2">

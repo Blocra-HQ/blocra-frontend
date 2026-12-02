@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Page, PageTip } from '@/components/layout/Page';
+import { UserAvatar } from '@/components/UserAvatar';
+import { ArrowLeftRight, Layers, Boxes, Gauge, Ruler, Coins, Trophy, CalendarDays, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { TractionReportService } from '@/services/TractionReportService';
 import type { ReportSubject } from '@/lib/tractionReport';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -28,6 +30,40 @@ import { validateAddress, getAddressPlaceholder } from '@/services/AddressValida
 import { universalEventFetcher } from '@/services/UniversalEventFetcher';
 import { contractStatsToWidgets, HANDOFF_KEY, type HandoffDashboard } from '@/lib/contractDashboard';
 
+/** Calls BlocRA recorded for a Stellar contract in the last 24 hours (the
+ * latest 500 in detail, plus the total), shaped like fetched transactions. */
+async function fetchRecordedCalls(contract: string, onProgress?: (message: string) => void) {
+  try {
+    onProgress?.('Reading the calls BlocRA recorded…');
+    const [callsRes, activityRes] = await Promise.all([
+      fetch(buildApiUrl(`contracts/${contract}/calls?range=24h&limit=500`)),
+      fetch(buildApiUrl(`contracts/${contract}/activity?range=24h`)),
+    ]);
+    if (!callsRes.ok) return null;
+    const { calls = [] } = await callsRes.json();
+    const activity = activityRes.ok ? await activityRes.json() : null;
+    const totalCalls = (activity?.direct_calls ?? []).reduce((n: number, h: { calls: number }) => n + (h.calls || 0), 0);
+    const failed = (activity?.direct_calls ?? []).reduce((n: number, h: { failed?: number }) => n + (h.failed || 0), 0);
+    return {
+      totalCalls,
+      failed,
+      users: activity?.users_reached as number | undefined,
+      calls: calls.map((c: any) => ({
+        blockNumber: c.ledger,
+        hash: c.tx_hash,
+        methodName: c.function || 'call',
+        from: c.user_account,
+        to: contract,
+        value: '0',
+        timestamp: c.timestamp,
+        successful: c.successful,
+      })),
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function fetchEvents(contractAddress: string, chain: any, onProgress?: (message: string) => void) {
   try {
     console.log(`[fetchEvents] Starting fetch for ${chain.name} (${chain.type})`);
@@ -45,13 +81,26 @@ async function fetchEvents(contractAddress: string, chain: any, onProgress?: (me
 
     console.log(`⚡ QUICK SCAN (${chain.name}): Fetching last 100,000 blocks (${fromBlock.toLocaleString()} to ${toBlock.toLocaleString()}) for comprehensive recent data`);
 
-    const result = await universalEventFetcher.fetchEvents(
-      chain,
-      contractAddress,
-      fromBlock,
-      toBlock,
-      onProgress
-    );
+    // Stellar: BlocRA's backend records every call to the contract (with the
+    // function, caller and outcome), which matters for contracts that act
+    // through calls and emit few events of their own. RPC events still come
+    // from the chain; a failing RPC no longer hides the recorded calls.
+    const recorded = chain.type === 'stellar' ? await fetchRecordedCalls(contractAddress, onProgress) : null;
+    let result: Awaited<ReturnType<typeof universalEventFetcher.fetchEvents>>;
+    try {
+      result = await universalEventFetcher.fetchEvents(chain, contractAddress, fromBlock, toBlock, onProgress);
+    } catch (e) {
+      if (!recorded?.calls.length) throw e;
+      console.warn('[fetchEvents] RPC events unavailable; using recorded calls only', e);
+      result = { events: [], transactions: [], totalFetched: 0, totalTransactions: 0, blockRange: { from: fromBlock, to: toBlock }, chainType: 'stellar' } as any;
+    }
+    if (recorded?.calls.length) {
+      result = {
+        ...result,
+        transactions: [...(result.transactions ?? []), ...recorded.calls],
+        totalTransactions: Math.max(result.totalTransactions ?? 0, recorded.totalCalls),
+      };
+    }
 
     console.log(`[fetchEvents] Fetch complete. Total events: ${result.totalFetched}, Total transactions: ${result.totalTransactions}`);
     console.log(`[fetchEvents] Chain type: ${result.chainType}`);
@@ -95,6 +144,7 @@ async function fetchEvents(contractAddress: string, chain: any, onProgress?: (me
 
     return {
       events: decodedEvents,
+      recorded: recorded && recorded.calls.length ? { totalCalls: recorded.totalCalls, failed: recorded.failed, users: recorded.users, sample: recorded.calls.length } : null,
       totalTransactions: result.totalTransactions,
       contractInfo: {
         contractType: 'Smart Contract',
@@ -188,7 +238,7 @@ export default function ContractEventsEDA() {
   const handleCancelFetch = () => {
     setCancelFetch(true);
     setLoading(false);
-    setError('❌ Fetch cancelled by user');
+    setError('Fetch cancelled.');
   };
 
   const validateContractAddress = (addr: string) => {
@@ -241,6 +291,7 @@ export default function ContractEventsEDA() {
 
       // REAL DATA FETCHING via backend
       let allEvents: any[] = [];
+      let recordedTotals: { totalCalls: number; failed: number; users?: number; sample: number } | null = null;
       let fetchedContractInfo: any = null;
 
       const primaryContract = validContracts[0];
@@ -251,6 +302,7 @@ export default function ContractEventsEDA() {
         setLoadingProgress({ current: 0, total: 0, message });
       });
       allEvents = result.events;
+      recordedTotals = (result as any).recorded ?? null;
       fetchedContractInfo = result.contractInfo;
       const totalTransactions = result.totalTransactions || 0;
 
@@ -401,10 +453,13 @@ export default function ContractEventsEDA() {
         setStats({
           // Basic metrics
           totalEvents: evs.length,
-          totalTransactions: transactions.length,
+          // Stellar: totals for the last 24 h from BlocRA's records; the
+          // breakdowns below use the loaded sample (sampleSize).
+          totalTransactions: recordedTotals?.totalCalls || transactions.length,
           totalCalls: evs.length, // events loaded (shown as "Events"; internal calls are not distinguished)
           uniqueBlocks: blocks.length,
-          uniqueUsers: users.length,
+          uniqueUsers: recordedTotals?.users || users.length,
+          sampleSize: transactions.length,
 
           // Activity patterns
           avgEventsPerBlock: avgEventsPerBlock.toFixed(2),
@@ -437,11 +492,15 @@ export default function ContractEventsEDA() {
 
           // Events only come from successful transactions, so a failure rate
           // can't be measured here; the UI shows it as not measured.
-          errorRate: undefined,
+          errorRate: recordedTotals && recordedTotals.totalCalls
+            ? { rate: (recordedTotals.failed / recordedTotals.totalCalls) * 100 }
+            : undefined,
           repeatUsers
         });
 
-        setError(`✓ Successfully fetched ${evs.length} ${totalTransactions > 0 ? 'transactions' : 'events'} from ${validContracts.length} ${currentChain.name} contract(s)${totalTransactions > 0 ? ' (showing transaction activity)' : ''}`);
+        setError(recordedTotals
+          ? `✓ ${recordedTotals.totalCalls.toLocaleString()} calls by ${(recordedTotals.users ?? users.length).toLocaleString()} accounts in the last 24 hours (BlocRA's records). Function mix, callers and timeline below use the latest ${recordedTotals.sample.toLocaleString()} calls${allEvents.length > recordedTotals.sample ? ' and the contract\'s own events' : ''}.`
+          : `✓ Loaded ${evs.length.toLocaleString()} ${totalTransactions > 0 ? 'transactions' : 'events'} from ${validContracts.length} ${currentChain.name} contract(s).`);
 
         // Generate advanced analytics
         await generateAdvancedAnalytics(allEvents, stats, validContracts);
@@ -518,17 +577,9 @@ export default function ContractEventsEDA() {
 
         setStats(zeroStats);
         setContractInfo(fetchedContractInfo);
-        setError(`✓ Contract address is valid for ${currentChain.name}, but no events found across entire blockchain history (block 0 to latest). 
-
-This means the contract has NO ACTIVITY. All metrics below show zero values.
-
-Possible reasons:
-• The contract has never emitted any events
-• The contract was deployed but never used
-• The contract might be a pure logic contract without events
-• The contract might be inactive
-
-Tip: Verify the contract address on ${currentChain.explorer.replace('https://', '')} to confirm it exists and check its transaction history.`);
+        setError(currentChain.type === 'stellar'
+          ? `No recent activity found for this contract: no events in the RPC's window (about the last 7 days) and no calls recorded by BlocRA in the last 24 hours. It may be idle, or used only through other contracts. Check it on ${currentChain.explorer.replace('https://', '')}.`
+          : `No events found for this contract in the recent blocks scanned (about the last 100,000). It may be idle or emit no events. Check it on ${currentChain.explorer.replace('https://', '')}.`);
       }
     } catch (e: any) {
       console.error('Fetch error:', e);
@@ -597,7 +648,7 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
     if (!aiReport) return;
 
     try {
-      setError(`🔄 Generating ${format} intelligence report...`);
+      setError(`… Generating the ${format} report…`);
 
       const contractAddress = contracts.map(c => c.address).join(', ');
       const contractName = contracts.map(c => c.name || 'Contract').join(', ') || 'Multi-Contract Analysis';
@@ -619,10 +670,10 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-      setError(`✅ ${format} report downloaded successfully!`);
+      setError(`✓ ${format} report downloaded.`);
     } catch (error) {
       console.error('Failed to generate report:', error);
-      setError('❌ Failed to generate report: ' + (error instanceof Error ? error.message : String(error)));
+      setError('Could not generate the report: ' + (error instanceof Error ? error.message : String(error)));
     }
   };
 
@@ -641,9 +692,9 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
         subject: contracts.map(c => c.address).join(','),
       });
       setPublished(result);
-      setError(`✅ ${reportFile.format} report published on Stellar.`);
+      setError(`✓ ${reportFile.format} report published on Stellar.`);
     } catch (err) {
-      setError('❌ Could not publish the report: ' + (err instanceof Error ? err.message : String(err)));
+      setError('Could not publish the report: ' + (err instanceof Error ? err.message : String(err)));
     } finally {
       setPublishing(false);
     }
@@ -656,7 +707,7 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
     }
 
     setGeneratingReport(true);
-    setError('🤖 BlocRA AI analyst is writing the report...');
+    setError('… The BlocRA AI analyst is writing the summary…');
 
     const contractAddress = contracts.map(c => c.address).join(', ');
     const contractName = contracts.map(c => c.name || 'Contract').join(', ') || 'Multi-Contract Analysis';
@@ -689,7 +740,7 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
       setError('');
     } catch (error) {
       console.error('Failed to generate report:', error);
-      setError('❌ Failed to generate report: ' + error.message);
+      setError('Could not generate the report: ' + error.message);
     }
     setGeneratingReport(false);
   };
@@ -805,14 +856,24 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
                 <span className="text-sm text-muted-foreground">{contractInfo.contractName}</span>
               </div>
             )}
-            {error && (
-              <div className={`mt-3 rounded-lg p-3 text-sm animate-fade-in ${error.includes('✓')
-                ? 'border border-green-500/20 bg-green-500/10 text-green-600 dark:text-green-400'
-                : 'border border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400'
-                }`}>
-                {error}
-              </div>
-            )}
+            {error && (() => {
+              // Messages start with "✓ " (done) or "… " (working); others are problems.
+              const kind = error.startsWith('✓') ? 'ok' : error.startsWith('…') ? 'busy' : 'error';
+              const text = kind === 'error' ? error : error.slice(1).trim();
+              return (
+                <div
+                  role={kind === 'error' ? 'alert' : 'status'}
+                  className={`mt-3 flex items-start gap-2 rounded-lg border p-3 text-sm animate-fade-in ${
+                    kind === 'ok' ? 'border-green-500/20 bg-green-500/10 text-green-700 dark:text-green-400'
+                      : kind === 'busy' ? 'border-sky-500/20 bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                      : 'border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-400'
+                  }`}
+                >
+                  {kind === 'ok' ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : kind === 'busy' ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" /> : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />}
+                  <span className="whitespace-pre-line">{text}</span>
+                </div>
+              );
+            })()}
           </CardContent>
         </Card>
 
@@ -916,49 +977,33 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
               </div>
             </CardHeader>
             <CardContent>
-              {/* Key Metrics KPI Cards */}
-              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 mb-6">
-                <div className="text-center p-3 bg-blue-500/10 rounded-lg border border-blue-500/20">
-                  <Activity className="h-5 w-5 mx-auto mb-1 text-blue-600" />
-                  <p className="text-xl font-bold text-blue-600">{stats.totalEvents.toLocaleString()}</p>
-                  <p className="text-xs text-muted-foreground">Events</p>
-                </div>
-                <div className="text-center p-3 bg-green-500/10 rounded-lg border border-green-500/20">
-                  <Zap className="h-5 w-5 mx-auto mb-1 text-green-600" />
-                  <p className="text-xl font-bold text-green-600">{stats.totalTransactions.toLocaleString()}</p>
-                  <p className="text-xs text-muted-foreground">Transactions</p>
-                </div>
-                <div className="text-center p-3 bg-purple-500/10 rounded-lg border border-purple-500/20">
-                  <BarChart3 className="h-5 w-5 mx-auto mb-1 text-purple-600" />
-                  <p className="text-xl font-bold text-purple-600">{stats.avgEventsPerTx}</p>
-                  <p className="text-xs text-muted-foreground">Events / Tx</p>
-                </div>
-                <div className="text-center p-3 bg-orange-500/10 rounded-lg border border-orange-500/20">
-                  <Users className="h-5 w-5 mx-auto mb-1 text-orange-600" />
-                  <p className="text-xl font-bold text-orange-600">{stats.uniqueUsers.toLocaleString()}</p>
-                  <p className="text-xs text-muted-foreground">Unique Users</p>
-                </div>
-                <div className="text-center p-3 bg-cyan-500/10 rounded-lg border border-cyan-500/20">
-                  <div className="text-2xl mb-1">📊</div>
-                  <p className="text-xl font-bold text-cyan-600">{stats.avgEventsPerBlock}</p>
-                  <p className="text-xs text-muted-foreground">Events/Block</p>
-                </div>
-                <div className="text-center p-3 bg-pink-500/10 rounded-lg border border-pink-500/20">
-                  <div className="text-2xl mb-1">⚡</div>
-                  <p className="text-xl font-bold text-pink-600">{stats.avgTxPerBlock}</p>
-                  <p className="text-xs text-muted-foreground">TX/Block</p>
-                </div>
-                <div className="text-center p-3 bg-yellow-500/10 rounded-lg border border-yellow-500/20">
-                  <div className="text-2xl mb-1">🔢</div>
-                  <p className="text-xl font-bold text-yellow-600">{stats.dateRange.span.toLocaleString()}</p>
-                  <p className="text-xs text-muted-foreground">Block Span</p>
-                </div>
-                <div className="text-center p-3 bg-red-500/10 rounded-lg border border-red-500/20">
-                  <div className="text-2xl mb-1">💰</div>
-                  <p className="text-xl font-bold text-red-600">{stats.totalVolume}</p>
-                  <p className="text-xs text-muted-foreground">Volume</p>
-                </div>
-              </div>
+              {/* Key metrics */}
+              {(() => {
+                const unitWord = currentChain.type === 'stellar' ? 'Ledger' : 'Block';
+                const tiles: { label: string; value: string; icon: React.ElementType; tint: string; hint?: string }[] = [
+                  { label: stats.sampleSize && currentChain.type === 'stellar' && stats.totalTransactions > stats.sampleSize ? 'Latest calls loaded' : 'Events', value: stats.totalEvents.toLocaleString(), icon: Activity, tint: 'text-sky-500 bg-sky-500/10' },
+                  { label: currentChain.type === 'stellar' ? 'Calls (24 h)' : 'Transactions', value: stats.totalTransactions.toLocaleString(), icon: ArrowLeftRight, tint: 'text-emerald-500 bg-emerald-500/10' },
+                  { label: 'Users', value: stats.uniqueUsers.toLocaleString(), icon: Users, tint: 'text-amber-500 bg-amber-500/10' },
+                  { label: 'Events per tx', value: String(stats.avgEventsPerTx), icon: Layers, tint: 'text-violet-500 bg-violet-500/10' },
+                  { label: `Events per ${unitWord.toLowerCase()}`, value: String(stats.avgEventsPerBlock), icon: Boxes, tint: 'text-cyan-500 bg-cyan-500/10' },
+                  { label: `Tx per ${unitWord.toLowerCase()}`, value: String(stats.avgTxPerBlock), icon: Gauge, tint: 'text-pink-500 bg-pink-500/10' },
+                  { label: `${unitWord} span`, value: stats.dateRange.span.toLocaleString(), icon: Ruler, tint: 'text-yellow-500 bg-yellow-500/10', hint: `${unitWord}s between the first and last loaded activity` },
+                  { label: 'Volume', value: String(stats.totalVolume), icon: Coins, tint: 'text-rose-500 bg-rose-500/10', hint: 'Token amount moved in loaded transfer events' },
+                ];
+                return (
+                  <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8 stagger">
+                    {tiles.map((s) => (
+                      <div key={s.label} className="lift rounded-xl border bg-card p-3" title={s.hint}>
+                        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${s.tint}`}>
+                          <s.icon className="h-4 w-4" />
+                        </span>
+                        <p className="mt-2 text-xl font-bold tabular-nums">{s.value}</p>
+                        <p className="text-xs text-muted-foreground">{s.label}</p>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
 
               {/* Visual Charts Dashboard */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -1123,28 +1168,25 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
 
                 {/* Top Callers Chart */}
                 <Card className="p-4 h-full">
-                  <h4 className="font-semibold mb-4 text-orange-800 dark:text-orange-300">👥 Top Callers</h4>
+                  <h4 className="mb-4 flex items-center gap-2 font-semibold"><Users className="h-4 w-4 text-muted-foreground" /> Top callers</h4>
                   <div className="flex flex-col h-full">
                     {stats.topCallers && stats.topCallers.length > 0 ? (
                       <div className="space-y-3">
                         {stats.topCallers.map((caller: any, index: number) => {
-                          const colors = ['bg-orange-500', 'bg-blue-500', 'bg-green-500', 'bg-purple-500', 'bg-pink-500'];
-                          const emojis = ['🥇', '🥈', '🥉', '🏅', '⭐'];
-                          const percentage = ((caller.calls / stats.totalTransactions) * 100).toFixed(1);
+                          const percentage = ((caller.calls / (stats.sampleSize || stats.totalTransactions)) * 100).toFixed(1);
                           
                           return (
-                            <div key={index} className="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                              <div className="flex items-center space-x-2 flex-1">
-                                <div className={`w-10 h-10 ${colors[index % 5]} rounded-full flex items-center justify-center text-white font-bold text-lg`}>
-                                  {emojis[index]}
-                                </div>
+                            <div key={index} className="flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/50">
+                              <div className="flex flex-1 items-center gap-3">
+                                <span className={`w-5 text-center text-sm font-semibold tabular-nums ${index < 3 ? 'text-amber-500' : 'text-muted-foreground'}`}>{index + 1}</span>
+                                <UserAvatar seed={caller.address} size="sm" />
                                 <div className="flex-1 min-w-0">
                                   <p className="text-sm font-mono font-semibold truncate">{caller.address.substring(0, 10)}...{caller.address.substring(caller.address.length - 8)}</p>
                                   <p className="text-xs text-muted-foreground">{percentage}% of total calls</p>
                                 </div>
                               </div>
                               <div className="text-right">
-                                <p className="text-lg font-bold text-orange-600">{caller.calls}</p>
+                                <p className="text-lg font-bold tabular-nums">{caller.calls.toLocaleString()}</p>
                                 <p className="text-xs text-muted-foreground">calls</p>
                               </div>
                             </div>
@@ -1162,7 +1204,7 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
                       </ResponsiveContainer>
                     )}
                     <div className="mt-4 text-sm text-center text-muted-foreground">
-                      <p>Distribution based on {stats.totalTransactions} total transactions</p>
+                      <p>Based on {(stats.sampleSize || stats.totalTransactions).toLocaleString()} loaded transactions</p>
                     </div>
                   </div>
                 </Card>
@@ -1173,7 +1215,7 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
               <div className="grid grid-cols-1 gap-4 mb-6">
                 {/* Value Flow Over Time */}
                 <Card className="p-6">
-                  <h4 className="font-semibold mb-4 text-indigo-800 dark:text-indigo-300">💸 Value Flow Over Time</h4>
+                  <h4 className="mb-4 flex items-center gap-2 font-semibold"><TrendingUp className="h-4 w-4 text-muted-foreground" /> Value flow over time</h4>
                   {stats.volumeOverTime && stats.volumeOverTime.length > 0 ? (
                     <>
                       <ResponsiveContainer width="100%" height={220}>
@@ -1216,7 +1258,7 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
               {/* Most Active Wallets - Full Width */}
               <div className="grid grid-cols-1 gap-4 mb-6">
                 <Card className="p-6">
-                  <h4 className="font-semibold mb-4 text-rose-800 dark:text-rose-300">🏆 Most Active Wallets</h4>
+                  <h4 className="mb-4 flex items-center gap-2 font-semibold"><Trophy className="h-4 w-4 text-muted-foreground" /> Most active wallets</h4>
                   {stats.topCallers && stats.topCallers.length > 0 ? (
                     <ResponsiveContainer width="100%" height={220}>
                       <BarChart data={stats.topCallers.slice(0, 5)}>
@@ -1238,7 +1280,7 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
                     </div>
                   )}
                   <div className="mt-3 text-center text-sm text-muted-foreground">
-                    <p>Distribution based on {stats.totalTransactions} total transactions</p>
+                    <p>Based on {(stats.sampleSize || stats.totalTransactions).toLocaleString()} loaded transactions</p>
                   </div>
                 </Card>
               </div>
@@ -1248,7 +1290,7 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
                 <Card className="p-6">
                   <h4 className="font-semibold mb-4 text-indigo-800 dark:text-indigo-300 flex items-center">
                     <Activity className="h-5 w-5 mr-2" />
-                    📊 Transaction Analytics by Day
+                    <CalendarDays className="h-4 w-4 text-muted-foreground" /> Transaction analytics by day
                   </h4>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
@@ -1479,7 +1521,7 @@ Tip: Verify the contract address on ${currentChain.explorer.replace('https://', 
 
                 {aiReport && (
                   <div className="border-t pt-4">
-                    <p className="text-sm text-green-600 mb-4">✅ Summary ready.</p>
+                    <p className="mb-4 flex items-center gap-1.5 text-sm text-green-600"><CheckCircle2 className="h-4 w-4" /> Summary ready.</p>
                     <div className="flex justify-center space-x-4">
                       <Button onClick={() => downloadReport('PDF')} className="bg-gradient-to-r from-red-600 to-pink-600">
                         <Download className="h-4 w-4 mr-2" />

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -19,6 +19,18 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
   const [title, setTitle] = useState('');
   const [color, setColor] = useState('#3b82f6');
   const [showAllData, setShowAllData] = useState(false);
+
+  // Pick sensible axes for new results: the first text column as X and the
+  // first numeric column as Y, so a chart shows straight away.
+  useEffect(() => {
+    if (!data.length) return;
+    const cols = Object.keys(data[0]);
+    const numeric = cols.filter((c) => data.every((r) => r[c] !== null && r[c] !== '' && !isNaN(Number(r[c]))));
+    const x = cols.find((c) => !numeric.includes(c)) ?? cols[0];
+    const y = numeric.find((c) => c !== x) ?? '';
+    setXAxis((cur) => (cur && cols.includes(cur) ? cur : x));
+    setYAxis((cur) => (cur && cols.includes(cur) ? cur : y));
+  }, [data]);
 
   if (!data.length) {
     return (
@@ -451,7 +463,7 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
 
       <Card className="lg:col-span-2 glass border-border">
         <CardHeader className="bg-gradient-to-r from-primary/5 to-accent/5">
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="text-lg flex items-center gap-2">
             <BarChart3 className="w-5 h-5" />
             {title || 'Chart Preview'}
           </CardTitle>

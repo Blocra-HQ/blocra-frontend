@@ -7,6 +7,7 @@ import { Page } from "@/components/layout/Page";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { UserAvatar } from "@/components/UserAvatar";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStellarWallet } from "@/contexts/StellarWalletContext";
 import { usePreferences } from "@/contexts/PreferencesContext";
@@ -114,7 +115,7 @@ export default function Profile() {
         {stats.map((s) => (
           <Link key={s.label} to={s.to} className="lift rounded-xl border bg-card p-5">
             <s.icon className="h-5 w-5 text-muted-foreground" />
-            <p className="mt-3 text-2xl font-bold tabular-nums">{s.value}</p>
+            <p className="mt-3 text-2xl font-bold tabular-nums"><AnimatedNumber value={s.value} /></p>
             <p className="text-sm text-muted-foreground">{s.label}</p>
           </Link>
         ))}
