@@ -654,7 +654,7 @@ const DashboardBuilder = (): JSX.Element => {
         return (
           <div className="overflow-auto h-full p-2">
             <table className="w-full text-sm">
-              <thead>
+              <thead className="sticky top-0 z-10 bg-card">
                 <tr className="border-b">
                   {view.columns.map((c) => <th key={c} className="text-left p-2 whitespace-nowrap">{c}</th>)}
                 </tr>

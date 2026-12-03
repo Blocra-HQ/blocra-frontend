@@ -167,7 +167,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
               </button>
             ) : (
               <Button asChild variant="outline" className="w-full">
-                <Link to="/auth" onClick={closeSidebar}>
+                <Link to={`/auth?next=${encodeURIComponent(location.pathname)}`} onClick={closeSidebar}>
                   <LogIn className="mr-2 h-4 w-4" /> Sign in or create an account
                 </Link>
               </Button>

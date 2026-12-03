@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Compass, LogOut, Menu, Search, Settings, User, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ export function Header({ title, subtitle }: HeaderProps) {
   const { prefs, startTour } = usePreferences();
   const { status: rpcStatus, activeEndpoint } = useRpcEndpoint();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const signedIn = !!user || isAuthenticated;
 
@@ -147,7 +148,7 @@ export function Header({ title, subtitle }: HeaderProps) {
 
           {!signedIn ? (
             <Button variant="default" size="sm" asChild className="ml-1">
-              <Link to="/auth">Sign in</Link>
+              <Link to={`/auth?next=${encodeURIComponent(pathname)}`}>Sign in</Link>
             </Button>
           ) : (
             <DropdownMenu>

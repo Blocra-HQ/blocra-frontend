@@ -107,6 +107,10 @@ export interface ReportSubject {
   active_accounts: number;
   calls: number;
   volume: number | null;
+  /** Asset code of a Stellar Asset Contract. */
+  asset?: string | null;
+  /** Most called functions (contracts). */
+  functions?: string[];
 }
 
 /** Optional AI-written text; only exported when the user added it. */

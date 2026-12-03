@@ -4,6 +4,7 @@ import { UserAvatar } from '@/components/UserAvatar';
 import { ArrowLeftRight, Layers, Boxes, Gauge, Ruler, Coins, Trophy, CalendarDays, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { TractionReportService } from '@/services/TractionReportService';
 import type { ReportSubject } from '@/lib/tractionReport';
+import { contractUse } from '@/lib/contractKind';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -905,7 +906,11 @@ export default function ContractEventsEDA() {
                         >
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-semibold">{i + 1}</span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-medium">{s.label}</span>
+                            <span className="flex items-center gap-2">
+                              <span className="truncate text-sm font-medium">{s.label}</span>
+                              {contractUse(s.functions) && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{contractUse(s.functions)}</span>}
+                            </span>
+                            {!!s.functions?.length && <span className="block truncate font-mono text-[11px] text-muted-foreground">{s.functions.join(' · ')}</span>}
                             <span className="block text-xs text-muted-foreground">{s.active_accounts.toLocaleString()} accounts · {s.calls.toLocaleString()} calls</span>
                           </span>
                           <Activity className="h-4 w-4 text-muted-foreground transition-transform group-hover:scale-110" />

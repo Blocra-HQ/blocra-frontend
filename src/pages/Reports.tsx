@@ -32,6 +32,7 @@ import { useStellarWallet } from "@/contexts/StellarWalletContext";
 import { findReport, publishReport, sha256, toHex, type PublishedReport } from "@/integrations/report-registry";
 import { EXPLORER_URL, STELLAR_NETWORK } from "@/integrations/stellar-network";
 import { type ReportSubject, fmtInt, reportTitle } from "@/lib/tractionReport";
+import { contractUse } from "@/lib/contractKind";
 import { loadLogo, reportToPdf } from "@/lib/tractionReportPdf";
 import { cliFileBase, envelopeJson, unsignedMarkdown, verifiableMarkdown } from "@/lib/blocra/files";
 
@@ -513,7 +514,17 @@ export default function Reports() {
                             aria-hidden="true"
                           />
                           <span className={`relative w-5 text-center font-semibold tabular-nums sm:w-6 ${i < 3 ? "text-amber-500" : "text-muted-foreground"}`}>{i + 1}</span>
-                          <span className="relative min-w-0 flex-1 truncate font-medium">{s.label}</span>
+                          <span className="relative min-w-0 flex-1">
+                            <span className="flex items-center gap-2">
+                              <span className="truncate font-medium">{s.label}</span>
+                              {contractUse(s.functions) && (
+                                <span className="shrink-0 rounded-full bg-background/80 px-2 py-0.5 text-[10px] font-medium text-muted-foreground ring-1 ring-border">{contractUse(s.functions)}</span>
+                              )}
+                            </span>
+                            {!!s.functions?.length && (
+                              <span className="block truncate font-mono text-[11px] text-muted-foreground">{s.functions.join(' · ')}</span>
+                            )}
+                          </span>
                           <span className="relative hidden items-center gap-1 text-xs text-muted-foreground sm:flex">
                             <Activity className="h-3.5 w-3.5" /> {fmtInt(s.calls)}
                           </span>
