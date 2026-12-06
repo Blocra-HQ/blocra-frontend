@@ -170,7 +170,7 @@ export default function LibraryPage() {
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 stagger">
                   {filteredQueries.map((query) => (
-                    <Card key={query.id} className="lift group flex flex-col">
+                    <Card key={query.id} className="group flex flex-col transition-colors hover:border-foreground/20">
                       <CardContent className="flex flex-1 flex-col gap-3 p-4">
                         <div className="flex items-start justify-between gap-2">
                           <button className="min-w-0 text-left" onClick={() => openQuery(query)}>
@@ -217,7 +217,7 @@ export default function LibraryPage() {
                     ...filteredDashboards.map((d) => ({ key: `a${d.id}`, to: `/builder?id=${d.id}`, name: d.name as string, sub: d.description || `Updated ${when(d.updated_at)}`, where: 'Account', del: { kind: 'dashboard' as const, id: d.id, name: d.name } })),
                     ...filteredLocal.map((d) => ({ key: d.id, to: `/builder?local=${d.id}`, name: d.file.name, sub: `${d.file.widgets.length} widgets · updated ${when(d.updated_at)}`, where: 'This browser', del: { kind: 'local' as const, id: d.id, name: d.file.name } })),
                   ].map((d) => (
-                    <Card key={d.key} className="lift group overflow-hidden">
+                    <Card key={d.key} className="group overflow-hidden transition-colors hover:border-foreground/20">
                       <button className="block w-full text-left" onClick={() => navigate(d.to)}>
                         <div className="grid h-20 grid-cols-4 gap-1.5 bg-gradient-to-br from-sky-500/10 via-indigo-500/10 to-teal-500/10 p-3" aria-hidden="true">
                           <span className="col-span-2 rounded bg-background/70" />

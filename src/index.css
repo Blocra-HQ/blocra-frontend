@@ -146,16 +146,68 @@
   .stagger > *:nth-child(6) { animation-delay: 300ms; }
   .stagger > *:nth-child(n + 7) { animation-delay: 340ms; }
 
-  /* Cards that respond to the pointer. */
+  /* Clickable cards: a calm highlight on hover, no movement. */
   .lift {
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
   }
   @media (hover: hover) {
     .lift:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px -12px hsl(var(--foreground) / 0.25);
+      border-color: hsl(var(--foreground) / 0.25);
+      box-shadow: 0 6px 20px -14px hsl(var(--foreground) / 0.45);
     }
   }
+  .lift:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+/* Chart hover: one tooltip style for every chart in the app, matching the
+   theme (the library's default is a plain white box), a faint bar highlight
+   instead of a solid grey block, and a thin guide line on line charts. */
+.recharts-tooltip-wrapper {
+  outline: none;
+  pointer-events: none;
+  transition: transform 140ms ease-out !important;
+  z-index: 20;
+}
+.recharts-default-tooltip {
+  background: hsl(var(--popover)) !important;
+  color: hsl(var(--popover-foreground)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 10px !important;
+  padding: 8px 12px !important;
+  box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.45);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.recharts-default-tooltip .recharts-tooltip-label {
+  color: hsl(var(--muted-foreground)) !important;
+  margin-bottom: 4px !important;
+  font-size: 11px;
+}
+.recharts-default-tooltip .recharts-tooltip-item {
+  padding: 1px 0 !important;
+  color: hsl(var(--popover-foreground)) !important;
+  font-weight: 500;
+}
+.recharts-default-tooltip .recharts-tooltip-item-separator { color: hsl(var(--muted-foreground)); }
+.recharts-rectangle.recharts-tooltip-cursor {
+  fill: hsl(var(--foreground)) !important;
+  fill-opacity: 0.06 !important;
+}
+.recharts-curve.recharts-tooltip-cursor {
+  stroke: hsl(var(--muted-foreground)) !important;
+  stroke-opacity: 0.5;
+  stroke-dasharray: 4 4;
+}
+.recharts-active-dot circle {
+  stroke: hsl(var(--background)) !important;
+  stroke-width: 2px !important;
+}
+.recharts-sector:hover,
+.recharts-bar-rectangle:hover {
+  filter: brightness(1.08);
 }
 
 @keyframes fade-up {

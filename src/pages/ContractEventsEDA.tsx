@@ -998,7 +998,7 @@ export default function ContractEventsEDA() {
                 return (
                   <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8 stagger">
                     {tiles.map((s) => (
-                      <div key={s.label} className="lift rounded-xl border bg-card p-3" title={s.hint}>
+                      <div key={s.label} className="rounded-xl border bg-card p-3" title={s.hint}>
                         <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${s.tint}`}>
                           <s.icon className="h-4 w-4" />
                         </span>

@@ -101,6 +101,10 @@ const Index = () => {
         if (cancelled) return;
         setHistoryStored(true);
         setHistory(prev => mergeHistory(prev, points));
+        // Show the newest stored ledger at once; the live request refreshes
+        // it, and if the live source is slow or down the page still has data.
+        const latest = points[points.length - 1];
+        if (latest) setResponse(prev => prev ?? latest);
       } catch (err) {
         if (!cancelled) logger.warn(`No stored history for ${chain.id}; charts start from live blocks`, err);
       } finally {
@@ -235,7 +239,7 @@ const Index = () => {
           <>
             {/* Key Metrics */}
             <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1 stagger">
-              <Card className="lift border-l-4 border-l-blue-500">
+              <Card className="border-l-4 border-l-blue-500">
                 <CardContent className="p-3 sm:p-4">
                   <p className="text-xs font-medium text-muted-foreground mb-1">Total Transactions</p>
                   <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.transactions} /></p>
@@ -243,7 +247,7 @@ const Index = () => {
                 </CardContent>
               </Card>
 
-              <Card className="lift border-l-4 border-l-green-500">
+              <Card className="border-l-4 border-l-green-500">
                 <CardContent className="p-3 sm:p-4">
                   <p className="text-xs font-medium text-muted-foreground mb-1">Active Users</p>
                   <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.activeUsers} /></p>
@@ -251,7 +255,7 @@ const Index = () => {
                 </CardContent>
               </Card>
 
-              <Card className="lift border-l-4 border-l-purple-500">
+              <Card className="border-l-4 border-l-purple-500">
                 <CardContent className="p-3 sm:p-4">
                   <p className="text-xs font-medium text-muted-foreground mb-1">{summary.workTitle}</p>
                   <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.work} /></p>
@@ -261,7 +265,7 @@ const Index = () => {
                 </CardContent>
               </Card>
 
-              <Card className="lift border-l-4 border-l-orange-500">
+              <Card className="border-l-4 border-l-orange-500">
                 <CardContent className="p-3 sm:p-4">
                   <p className="text-xs font-medium text-muted-foreground mb-1">Fees</p>
                   <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.totalFees} /></p>
@@ -269,7 +273,7 @@ const Index = () => {
                 </CardContent>
               </Card>
 
-              <Card className="lift border-l-4 border-l-pink-500">
+              <Card className="border-l-4 border-l-pink-500">
                 <CardContent className="p-3 sm:p-4">
                   <p className="text-xs font-medium text-muted-foreground mb-1">Success rate</p>
                   <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.successRate} /></p>
@@ -375,7 +379,7 @@ const Index = () => {
                   </p>
                 </CardHeader>
                 <CardContent className="flex items-center justify-center">
-                  <ChartBox height={140 + 22 * pieData.length} ready={pieData.length > 0} empty={`No transactions in the latest ${blockWord}`}>
+                  <ChartBox height={170 + 26 * pieData.length} ready={pieData.length > 0} empty={`No transactions in the latest ${blockWord}`}>
                     <PieChart>
                       <Pie data={pieData} cx="50%" cy={70} labelLine={false} label={false} outerRadius={62} dataKey="value">
                         {pieData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
@@ -701,7 +705,7 @@ const Index = () => {
 
             {/* Insights */}
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-              <Card className="lift border-l-4 border-l-blue-500">
+              <Card className="border-l-4 border-l-blue-500">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-medium text-muted-foreground">Network Status</p>
@@ -712,7 +716,7 @@ const Index = () => {
                 </CardContent>
               </Card>
 
-              <Card className="lift border-l-4 border-l-purple-500">
+              <Card className="border-l-4 border-l-purple-500">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-medium text-muted-foreground">TPS</p>
@@ -723,7 +727,7 @@ const Index = () => {
                 </CardContent>
               </Card>
 
-              <Card className="lift border-l-4 border-l-orange-500">
+              <Card className="border-l-4 border-l-orange-500">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-medium text-muted-foreground">{labels.BlockWord} Utilization</p>
@@ -736,7 +740,7 @@ const Index = () => {
                 </CardContent>
               </Card>
 
-              <Card className="lift border-l-4 border-l-green-500">
+              <Card className="border-l-4 border-l-green-500">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-medium text-muted-foreground">{BlockWord} Time</p>
