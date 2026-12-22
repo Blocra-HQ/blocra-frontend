@@ -61,7 +61,7 @@ export function StatTile({
   return (
     <div className={cn("flex flex-col justify-between gap-3 rounded-[var(--radius)] border bg-card p-4", className)}>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-small text-muted-foreground">{label}</p>
+        <p className="min-w-0 text-small text-muted-foreground">{label}</p>
         {source && <ProofChip source={source} href={sourceHref} />}
       </div>
       <div className="flex items-end justify-between gap-3">

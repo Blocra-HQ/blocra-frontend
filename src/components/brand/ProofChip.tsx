@@ -17,7 +17,7 @@ export function ProofChip({ source, href, title, className }: { source: ProofSou
     </>
   );
   const cls = cn(
-    "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none",
+    "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none",
     source === "onchain" ? "border-verified/40 text-verified" : "border-border text-muted-foreground",
     href && "transition-colors hover:border-foreground/30 hover:text-foreground",
     className,
