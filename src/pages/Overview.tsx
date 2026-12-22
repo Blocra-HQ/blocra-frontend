@@ -2,7 +2,7 @@
 // stored ledgers), their projects, and the next useful actions.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Database, FileBarChart, FolderKanban, ShieldCheck } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Box, CheckCircle2, Coins, Database, FileBarChart, FolderKanban, ShieldCheck } from "lucide-react";
 import { Page } from "@/components/layout/Page";
 import { Button } from "@/components/ui/button";
 import { EmptyState, StatTile } from "@/components/brand";
@@ -33,8 +33,8 @@ function useNetwork() {
 
 const ACTIONS = [
   { to: "/app/reports", icon: FileBarChart, title: "Make a Proof Report", body: "A contract or asset, for a quarter or any period, signed by BlocRA." },
-  { to: "/app/query", icon: Database, title: "Query Stellar in SQL", body: "Stored ledgers, transactions, operations and contract events." },
-  { to: "/verify", icon: ShieldCheck, title: "Verify a report", body: "Check a file's signature and its fingerprint on Stellar." },
+  { to: "/app/query", icon: Database, title: "Query in SQL", body: "Stored ledgers, transactions, operations and contract events." },
+  { to: "/verify", icon: ShieldCheck, title: "Verify a report", body: "Check a file's signature and its on-chain fingerprint." },
 ];
 
 export default function Overview() {
@@ -49,11 +49,11 @@ export default function Overview() {
   const fee = last?.stats?.avg_fee ? Number(last.stats.avg_fee) : null;
 
   return (
-    <Page title={user?.displayName ? `Welcome back, ${user.displayName.split(" ")[0]}` : "Overview"} subtitle="Your projects and the Stellar network right now">
+    <Page title={user?.displayName ? `Welcome back, ${user.displayName.split(" ")[0]}` : "Overview"} subtitle="Your projects and the network right now">
       <section aria-labelledby="net" className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="net" className="text-h2">
-            Stellar mainnet
+            Network
           </h2>
           <Link to="/app/network" className="text-small text-link hover:underline">
             Network dashboard →
@@ -63,10 +63,10 @@ export default function Overview() {
           <EmptyState title="Network data isn't available" body="BlocRA's backend couldn't be reached. Stored ledgers appear here when it is back." />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <StatTile label="Latest stored ledger" value={last ? last.block_number.toLocaleString() : null} source="onchain" />
-            <StatTile label={`Transactions · last ${n || "—"} ledgers`} value={points ? total.toLocaleString() : null} spark={txs} source="onchain" />
-            <StatTile label="Succeeded" value={points && total ? ((ok / total) * 100).toFixed(1) : null} unit="%" hint={`of ${total.toLocaleString()} transactions`} source="computed" />
-            <StatTile label="Average fee · latest ledger" value={fee !== null && Number.isFinite(fee) ? fee.toFixed(5) : null} unit="XLM" source="onchain" />
+            <StatTile color="blue" icon={Box} label="Latest ledger" value={last ? last.block_number.toLocaleString() : null} source="onchain" />
+            <StatTile color="purple" icon={ArrowLeftRight} label={`Transactions · last ${n || "—"} ledgers`} value={points ? total.toLocaleString() : null} spark={txs} source="onchain" />
+            <StatTile color="green" icon={CheckCircle2} label="Succeeded" value={points && total ? ((ok / total) * 100).toFixed(1) : null} unit="%" hint={`of ${total.toLocaleString()} transactions`} source="computed" />
+            <StatTile color="orange" icon={Coins} label="Average fee" value={fee !== null && Number.isFinite(fee) ? fee.toFixed(5) : null} unit="XLM" source="onchain" />
           </div>
         )}
       </section>

@@ -44,10 +44,10 @@ function useRecentLedgers() {
 }
 
 const CHAPTERS = [
-  { title: "Every Stellar ledger, as it closes.", body: "BlocRA reads each ledger from Stellar mainnet: transactions, operations, fees and Soroban contract calls, credited to the account that authorised them." },
-  { title: "Turned into charts you can read.", body: "Ask in SQL, pick a template, or open a contract. Figures carry their unit, their source and how much of the period BlocRA actually holds." },
-  { title: "Laid beside what your backend says.", body: "Connect your own API or database. BlocRA lines the two up day by day and shows every mismatch, so nobody has to take a number on trust." },
-  { title: "Sealed with a fingerprint on Stellar.", body: "Export a Proof Report. BlocRA signs it, and you can record its fingerprint in the report registry on Stellar, where anyone can verify it." },
+  { title: "Every ledger, as it closes.", lead: "Every ledger,", accent: "as it closes.", grad: "from-sys-blue to-sys-cyan", body: "BlocRA reads each ledger as the network closes it: transactions, operations, fees and smart contract calls, credited to the account that authorised them." },
+  { title: "Turned into charts you can read.", lead: "Turned into", accent: "charts you can read.", grad: "from-sys-purple to-sys-pink", body: "Ask in SQL, pick a template, or open a contract. Figures carry their unit, their source and how much of the period BlocRA actually holds." },
+  { title: "Laid beside what your backend says.", lead: "Laid beside", accent: "what your backend says.", grad: "from-sys-orange to-sys-red", body: "Connect your own API or database. BlocRA lines the two up day by day and shows every mismatch, so nobody has to take a number on trust." },
+  { title: "Sealed with an on-chain fingerprint.", lead: "Sealed with an", accent: "on-chain fingerprint.", grad: "from-sys-green to-sys-mint", body: "Export a Proof Report. BlocRA signs it, and you can record its fingerprint in an on-chain registry, where anyone can verify it." },
 ];
 
 /* ---------- The visual: one SVG, four states ---------- */
@@ -74,7 +74,7 @@ function StoryVisual({ stage, ledgers }: { stage: number; ledgers: Ledger[] | nu
   const caption =
     stage <= 1
       ? live
-        ? "Live · the last ledgers BlocRA stored from Stellar mainnet"
+        ? "Live · the last ledgers BlocRA stored"
         : "Illustration · connect a backend to see live ledgers"
       : "Illustration · how a reconciliation and seal look";
 
@@ -90,7 +90,7 @@ function StoryVisual({ stage, ledgers }: { stage: number; ledgers: Ledger[] | nu
           {/* Chapter 1: ledger rows */}
           <g className="story-layer" style={{ opacity: stage === 0 ? 1 : 0, transform: stage === 0 ? "none" : "translateY(-12px)" }}>
             <rect x="0" y="0" width={W} height={H} fill="hsl(var(--card))" />
-            <g className="fill-muted-foreground" fontSize="11" fontFamily="JetBrains Mono, monospace">
+            <g className="fill-muted-foreground" fontSize="11" fontFamily="SF Mono, ui-monospace, JetBrains Mono, monospace">
               <text x="28" y="40">LEDGER</text>
               <text x="220" y="40">TXS</text>
               <text x="300" y="40">OPS</text>
@@ -99,7 +99,7 @@ function StoryVisual({ stage, ledgers }: { stage: number; ledgers: Ledger[] | nu
               <g key={i} style={{ transitionDelay: `${i * 60}ms` }} className="story-layer">
                 <rect x="16" y={56 + i * 44} width={W - 32} height="36" rx="6" fill="hsl(var(--muted))" fillOpacity={i === 0 ? 0.9 : 0.45} />
                 {r ? (
-                  <text x="28" y={79 + i * 44} fontSize="14" fontFamily="JetBrains Mono, monospace" className="fill-foreground">
+                  <text x="28" y={79 + i * 44} fontSize="14" fontFamily="SF Mono, ui-monospace, JetBrains Mono, monospace" className="fill-foreground">
                     {r.n.toLocaleString().padEnd(16, " ")}
                     <tspan x="220">{String(r.txs).padStart(5, " ")}</tspan>
                     <tspan x="300">{Number.isFinite(r.ops) ? String(r.ops).padStart(5, " ") : "    —"}</tspan>
@@ -147,7 +147,7 @@ function StoryVisual({ stage, ledgers }: { stage: number; ledgers: Ledger[] | nu
           ))}
           <g className="story-layer" style={{ opacity: stage === 2 ? 1 : 0 }}>
             <rect x={W - 172} y="24" width="148" height="30" rx="6" fill="hsl(var(--danger) / 0.12)" stroke="hsl(var(--danger) / 0.5)" />
-            <text x={W - 160} y="44" fontSize="12" className="fill-danger" fontFamily="Outfit, sans-serif">
+            <text x={W - 160} y="44" fontSize="12" className="fill-danger" fontFamily="-apple-system, Inter, sans-serif">
               2 days don't match
             </text>
           </g>
@@ -157,8 +157,8 @@ function StoryVisual({ stage, ledgers }: { stage: number; ledgers: Ledger[] | nu
             <circle cx={W - 92} cy="92" r="56" fill="hsl(var(--card))" stroke="hsl(var(--verified))" strokeWidth="2" />
             <circle cx={W - 92} cy="92" r="46" fill="none" stroke="hsl(var(--verified) / 0.4)" strokeDasharray="3 4" />
             <path d={`M${W - 112},92 l13,13 l27,-28`} fill="none" stroke="hsl(var(--verified))" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-            <text x={W - 92} y="168" textAnchor="middle" fontSize="12" className="fill-verified" fontFamily="Outfit, sans-serif" fontWeight="600">
-              Verified on Stellar
+            <text x={W - 92} y="168" textAnchor="middle" fontSize="12" className="fill-verified" fontFamily="-apple-system, Inter, sans-serif" fontWeight="600">
+              Verified on-chain
             </text>
           </g>
         </svg>
@@ -174,18 +174,18 @@ function StoryVisual({ stage, ledgers }: { stage: number; ledgers: Ledger[] | nu
 /* ---------- Page ---------- */
 
 const FOR = [
-  { title: "Stellar projects", body: "Show grant reviewers and investors what your contract actually did this quarter, beside what your backend reports." },
-  { title: "Reviewers and investors", body: "Open a shared report, check its signature and its fingerprint on Stellar, and see exactly how much of the period it covers." },
-  { title: "Developers", body: "Query Stellar data in SQL, build dashboards, and pull the same figures into your app with the SDK and REST API." },
+  { color: "blue", title: "Projects and teams", body: "Show grant reviewers and investors what your contract actually did this quarter, beside what your backend reports." },
+  { color: "green", title: "Reviewers and investors", body: "Open a shared report, check its signature and its on-chain fingerprint, and see exactly how much of the period it covers." },
+  { color: "purple", title: "Developers", body: "Query on-chain data in SQL, build dashboards, and pull the same figures into your app with the SDK and REST API." },
 ];
 
 const INCLUDED = [
-  { icon: FileBarChart, title: "Proof Reports", body: "Quarterly or custom periods, reconciled with your own data, signed, exportable as PDF." },
-  { icon: BadgeCheck, title: "Verified Reports", body: "A public list of reports whose fingerprints are recorded on Stellar." },
-  { icon: Bot, title: "Agent Payments", body: "x402 and MPP payments on Stellar, from signed daily snapshots." },
-  { icon: Database, title: "Query and build", body: "SQL over stored ledgers, a dashboard builder and a shared library." },
-  { icon: Code2, title: "SDK and API", body: "Typed TypeScript client, scoped API keys and an OpenAPI description." },
-  { icon: BookOpen, title: "The Book", body: "Twenty short chapters, from the first query to publishing a report." },
+  { icon: FileBarChart, title: "Proof Reports", body: "Quarterly or custom periods, reconciled with your own data, signed, exportable as PDF." , color: "indigo" },
+  { icon: BadgeCheck, title: "Verified Reports", body: "A public list of reports whose fingerprints are recorded on-chain." , color: "green" },
+  { icon: Bot, title: "Agent Payments", body: "Payments made by AI agents, from signed daily snapshots." , color: "purple" },
+  { icon: Database, title: "Query and build", body: "SQL over stored ledgers, a dashboard builder and a shared library." , color: "pink" },
+  { icon: Code2, title: "SDK and API", body: "Typed TypeScript client, scoped API keys and an OpenAPI description." , color: "orange" },
+  { icon: BookOpen, title: "The Book", body: "Twenty short chapters, from the first query to publishing a report." , color: "blue" },
 ];
 
 export default function Landing() {
@@ -205,7 +205,7 @@ export default function Landing() {
   }, []);
 
   useEffect(() => {
-    document.title = "BlocRA · Stellar data you can verify";
+    document.title = "BlocRA · Data you can verify";
   }, []);
 
   return (
@@ -247,9 +247,13 @@ export default function Landing() {
               >
                 <p className="num mb-4 text-small text-muted-foreground">0{i + 1} / 04</p>
                 {i === 0 ? (
-                  <h1 className="text-balance text-[2.5rem] font-semibold leading-[1.05] tracking-tight sm:text-display">{c.title}</h1>
+                  <h1 className="font-display text-balance text-[2.75rem] font-bold leading-[1.04] tracking-[-0.035em] sm:text-display">
+                    {c.lead} <span className={cn("bg-gradient-to-r bg-clip-text text-transparent", c.grad)}>{c.accent}</span>
+                  </h1>
                 ) : (
-                  <h2 className="text-balance text-[2.25rem] font-semibold leading-[1.08] tracking-tight sm:text-[3rem]">{c.title}</h2>
+                  <h2 className="font-display text-balance text-[2.25rem] font-bold leading-[1.06] tracking-[-0.03em] sm:text-[3.25rem]">
+                    {c.lead} <span className={cn("bg-gradient-to-r bg-clip-text text-transparent", c.grad)}>{c.accent}</span>
+                  </h2>
                 )}
                 <p className="mt-5 max-w-md text-[1.0625rem] leading-relaxed text-muted-foreground">{c.body}</p>
                 {i === 0 && (
@@ -284,10 +288,10 @@ export default function Landing() {
       <section className="border-t" aria-labelledby="for">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
           <h2 id="for" className="text-h1">Who it's for</h2>
-          <div className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border sm:grid-cols-3">
+          <div className="mt-8 grid gap-3 sm:grid-cols-3">
             {FOR.map((f) => (
-              <div key={f.title} className="bg-card p-6">
-                <h3 className="text-h3">{f.title}</h3>
+              <div key={f.title} className="rounded-[var(--radius)] border border-border/60 bg-card p-6 transition-transform duration-300 hover:-translate-y-1">
+                <h3 className="text-h3" style={{ color: `hsl(var(--${f.color}))` }}>{f.title}</h3>
                 <p className="mt-2 text-body text-muted-foreground">{f.body}</p>
               </div>
             ))}
@@ -302,8 +306,8 @@ export default function Landing() {
           <ul className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {INCLUDED.map((f) => (
               <li key={f.title} className="flex gap-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground">
-                  <f.icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] shadow-sm" style={{ background: `hsl(var(--${f.color}))` }}>
+                  <f.icon className="h-5 w-5 text-white" strokeWidth={2.25} aria-hidden="true" />
                 </span>
                 <div>
                   <h3 className="text-h3">{f.title}</h3>
@@ -332,7 +336,7 @@ export default function Landing() {
 
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-small text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>BlocRA · Stellar data you can verify</p>
+          <p>BlocRA · Data you can verify</p>
           <div className="flex flex-wrap items-center gap-4">
             <a href={REGISTRY_EXPLORER_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-foreground">
               <ShieldCheck className="h-3.5 w-3.5" /> Report registry

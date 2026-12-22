@@ -45,7 +45,7 @@ export function Header({ title, subtitle }: HeaderProps) {
     try {
       await signIn();
       await refreshProfile();
-      toast.success("Signed in with your Stellar wallet");
+      toast.success("Signed in with your wallet");
       // First sign-in from this browser: show the getting-started tour.
       if (!localStorage.getItem("blocra_has_signed_in")) {
         localStorage.setItem("blocra_has_signed_in", "1");
@@ -108,7 +108,7 @@ export function Header({ title, subtitle }: HeaderProps) {
                 onClick={handleWalletClick}
                 className={cn("gap-2 px-2", !isConnected && "text-muted-foreground hover:text-foreground")}
                 data-tour="wallet"
-                aria-label="Stellar wallet"
+                aria-label="Wallet"
               >
                 <Wallet className={cn("h-5 w-5", isConnected && "text-primary")} />
                 {isConnected && walletAddress && (
@@ -119,7 +119,7 @@ export function Header({ title, subtitle }: HeaderProps) {
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              {isAuthenticated ? "Signed in with your Stellar wallet" : isConnected ? "Sign in with Varial" : "Connect your Varial wallet"}
+              {isAuthenticated ? "Signed in with your wallet" : isConnected ? "Sign in with Varial" : "Connect your Varial wallet"}
             </TooltipContent>
           </Tooltip>
 

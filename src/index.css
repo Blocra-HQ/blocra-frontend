@@ -1,129 +1,128 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens: see DESIGN.md (blocra-full-orbit). Dark is the default
-   (:root); .light overrides. HSL triples for shadcn's hsl(var(--x)). */
+/* Design tokens: see DESIGN.md. Apple system colours; dark is the default
+   (:root) and .light overrides. HSL triples for shadcn's hsl(var(--x)). */
 @layer base {
   :root {
-    /* Brand, from the logo */
-    --ink: 222 49% 8%;            /* #0B1220 */
-    --paper: 210 40% 98%;         /* #F8FAFC */
-    --indigo-300: 233 77% 74%;
-    --indigo-500: 233 77% 64%;    /* #5C6DEA, logo indigo */
-    --indigo-600: 233 77% 56%;    /* white text on it ~6:1 */
-    --indigo-700: 233 77% 46%;
-    --blue-500: 205 59% 52%;      /* #3C8FCC */
-    --teal-500: 178 73% 40%;      /* #1BB0AC, verified only */
-    --teal-700: 178 74% 26%;
+    /* System colours (dark variants) */
+    --red: 3 100% 61%;        /* #FF453A */
+    --orange: 36 100% 52%;    /* #FF9F0A */
+    --yellow: 50 100% 52%;    /* #FFD60A */
+    --green: 135 64% 50%;     /* #30D158 */
+    --mint: 178 72% 65%;      /* #63E6E2 */
+    --teal: 188 72% 56%;      /* #40CBE0 */
+    --cyan: 197 100% 70%;     /* #64D2FF */
+    --blue: 210 100% 52%;     /* #0A84FF */
+    --indigo: 241 73% 63%;    /* #5E5CE6 */
+    --purple: 280 85% 65%;    /* #BF5AF2 */
+    --pink: 348 100% 61%;     /* #FF375F */
 
-    /* Surfaces */
-    --background: var(--ink);
-    --foreground: var(--paper);
-    --card: 222 40% 11%;
-    --card-foreground: var(--paper);
-    --popover: 222 40% 12%;
-    --popover-foreground: var(--paper);
-    --muted: 222 30% 16%;
-    --muted-foreground: 215 20% 68%;
-    --border: 222 25% 20%;
-    --input: 222 25% 22%;
+    /* Surfaces: true black, grouped cards */
+    --background: 0 0% 0%;
+    --foreground: 0 0% 100%;
+    --card: 240 3% 11%;       /* #1C1C1E */
+    --card-foreground: 0 0% 100%;
+    --popover: 240 2% 15%;
+    --popover-foreground: 0 0% 100%;
+    --muted: 240 2% 18%;      /* #2C2C2E */
+    --muted-foreground: 240 4% 61%; /* #98989F, 5.9:1 on cards */
+    --border: 240 2% 22%;     /* #38383A */
+    --input: 240 2% 23%;
 
-    /* Action: one accent */
-    --primary: var(--indigo-600);
+    /* Action: Apple blue (button shade keeps white text at 4.7:1) */
+    --primary: 210 100% 45%;  /* #0071E3 */
     --primary-foreground: 0 0% 100%;
-    --secondary: 222 30% 16%;
-    --secondary-foreground: var(--paper);
-    --accent: 222 30% 18%;
-    --accent-foreground: var(--paper);
-    --ring: var(--indigo-500);
-    --link: var(--indigo-300);
+    --secondary: 240 2% 18%;
+    --secondary-foreground: 0 0% 100%;
+    --accent: 240 2% 20%;
+    --accent-foreground: 0 0% 100%;
+    --ring: var(--blue);
+    --link: 209 100% 58%;     /* #2997FF */
 
     /* Meaning */
-    --verified: var(--teal-500);
-    --verified-foreground: 0 0% 100%;
-    --danger: 0 84% 66%;
-    --warning: 38 92% 60%;
-    --info: var(--indigo-300);
-    --destructive: 0 72% 51%;
+    --verified: var(--green);
+    --verified-foreground: 0 0% 0%;
+    --danger: var(--red);
+    --warning: var(--orange);
+    --info: var(--blue);
+    --destructive: var(--red);
     --destructive-foreground: 0 0% 100%;
 
-    /* Charts: colour-blind safe, differ in lightness too */
-    --chart-1: var(--indigo-500);
-    --chart-2: var(--blue-500);
-    --chart-3: 215 20% 72%;
-    --chart-4: 233 60% 82%;
-    --chart-5: 205 50% 78%;
-    --chart-grid: 222 25% 20%;
-    /* Old names, kept as aliases while code migrates */
+    /* Charts */
+    --chart-1: var(--blue);
+    --chart-2: var(--purple);
+    --chart-3: var(--green);
+    --chart-4: var(--orange);
+    --chart-5: var(--pink);
+    --chart-grid: 240 2% 22%;
     --chart-primary: var(--chart-1);
     --chart-secondary: var(--chart-2);
     --chart-tertiary: var(--chart-3);
     --chart-quaternary: var(--chart-4);
-    --chart-success: var(--verified);
-    --chart-warning: var(--warning);
-    --chart-error: var(--danger);
+    --chart-success: var(--green);
+    --chart-warning: var(--orange);
+    --chart-error: var(--red);
 
-    --radius: 0.625rem;
-    --shadow-pop: 0 12px 32px -12px rgb(0 0 0 / 0.55);
+    --radius: 1rem;
+    --shadow-pop: 0 24px 48px -16px rgb(0 0 0 / 0.7);
 
-    /* Sidebar */
-    --sidebar-background: 222 45% 9%;
-    --sidebar-foreground: 215 20% 68%;
-    --sidebar-primary: var(--indigo-600);
+    /* Sidebar: a translucent material */
+    --sidebar-background: 240 3% 7%;
+    --sidebar-foreground: 240 4% 61%;
+    --sidebar-primary: var(--primary);
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 222 30% 16%;
-    --sidebar-accent-foreground: var(--paper);
-    --sidebar-border: 222 25% 18%;
-    --sidebar-ring: var(--indigo-500);
+    --sidebar-accent: 240 2% 18%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 240 2% 16%;
+    --sidebar-ring: var(--blue);
   }
 
   .light {
-    --background: var(--paper);
-    --foreground: 222 47% 11%;
+    /* System colours (light, accessible text variants) */
+    --red: 355 100% 42%;      /* #D70015 */
+    --orange: 16 100% 39%;
+    --yellow: 27 100% 35%;
+    --green: 135 59% 34%;
+    --mint: 177 83% 28%;
+    --teal: 189 100% 30%;
+    --cyan: 199 100% 32%;
+    --blue: 210 100% 45%;     /* #0071E3 */
+    --indigo: 241 52% 42%;
+    --purple: 280 43% 47%;
+    --pink: 343 87% 44%;
+
+    --background: 240 24% 96%; /* #F2F2F7 */
+    --foreground: 240 3% 12%;  /* #1D1D1F */
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 240 3% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --muted: 214 32% 94%;
-    --muted-foreground: 215 19% 38%;
-    --border: 214 25% 87%;
-    --input: 214 25% 84%;
+    --popover-foreground: 240 3% 12%;
+    --muted: 240 11% 91%;      /* #E5E5EA */
+    --muted-foreground: 240 2% 44%; /* #6E6E73 */
+    --border: 240 6% 87%;
+    --input: 240 6% 83%;
 
-    --primary: var(--indigo-600);
+    --primary: 210 100% 45%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 214 32% 94%;
-    --secondary-foreground: 222 47% 11%;
-    --accent: 214 32% 92%;
-    --accent-foreground: 222 47% 11%;
-    --ring: var(--indigo-500);
-    --link: var(--indigo-700);
+    --secondary: 240 11% 93%;
+    --secondary-foreground: 240 3% 12%;
+    --accent: 240 11% 91%;
+    --accent-foreground: 240 3% 12%;
+    --link: 210 100% 40%;      /* #0066CC */
+    --verified-foreground: 0 0% 100%;
 
-    --verified: var(--teal-700);
-    --danger: 0 72% 45%;
-    --warning: 32 95% 36%;
-    --info: var(--indigo-700);
-    --destructive: 0 72% 45%;
+    --chart-grid: 240 6% 87%;
+    --shadow-pop: 0 24px 48px -16px rgb(0 0 0 / 0.18);
 
-    --chart-1: var(--indigo-600);
-    --chart-2: 205 59% 40%;
-    --chart-3: 215 16% 47%;
-    --chart-4: 233 60% 30%;
-    --chart-5: 205 55% 25%;
-    --chart-grid: 214 25% 87%;
-
-    --shadow-pop: 0 12px 32px -12px rgb(15 23 42 / 0.25);
-
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 215 19% 38%;
-    --sidebar-primary: var(--indigo-600);
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 214 32% 94%;
-    --sidebar-accent-foreground: 222 47% 11%;
-    --sidebar-border: 214 25% 87%;
-    --sidebar-ring: var(--indigo-500);
+    --sidebar-background: 240 24% 98%;
+    --sidebar-foreground: 240 2% 44%;
+    --sidebar-accent: 240 11% 91%;
+    --sidebar-accent-foreground: 240 3% 12%;
+    --sidebar-border: 240 6% 87%;
   }
 }
 
@@ -134,7 +133,9 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Outfit', sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.006em;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
@@ -165,9 +166,9 @@
 
   /* Every figure, hash, address and ledger: mono with tabular digits. */
   .num {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: "SF Mono", ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace;
     font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum" 1, "zero" 1;
+    font-feature-settings: "tnum" 1;
   }
 
   /* Children fade up one after another (cards on a page). Only transform

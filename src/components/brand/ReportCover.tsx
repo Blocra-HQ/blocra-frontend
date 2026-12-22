@@ -57,7 +57,7 @@ export function ReportCover({
       <div className="flex flex-wrap gap-2">
         {published ? (
           <a href={published.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md border border-verified/40 px-2 py-1 text-small text-verified hover:border-verified">
-            <ShieldCheck className="h-3.5 w-3.5" /> Verified on Stellar · <span className="num">{published.txHash.slice(0, 8)}…</span>
+            <ShieldCheck className="h-3.5 w-3.5" /> Verified on-chain · <span className="num">{published.txHash.slice(0, 8)}…</span>
           </a>
         ) : (
           <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-small text-muted-foreground">

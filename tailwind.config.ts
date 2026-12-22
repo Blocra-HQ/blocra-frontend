@@ -19,14 +19,15 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ["Outfit", "ui-sans-serif", "system-ui", "sans-serif"],
-				mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+				sans: ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+				display: ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+				mono: ["SF Mono", "ui-monospace", "JetBrains Mono", "SFMono-Regular", "Menlo", "monospace"],
 			},
 			fontSize: {
 				// The type scale in DESIGN.md §3; nothing outside it in new code.
-				display: ["3.5rem", { lineHeight: "1.05", fontWeight: "600", letterSpacing: "-0.02em" }],
-				h1: ["1.75rem", { lineHeight: "1.2", fontWeight: "600", letterSpacing: "-0.01em" }],
-				h2: ["1.25rem", { lineHeight: "1.3", fontWeight: "600" }],
+				display: ["4rem", { lineHeight: "1.04", fontWeight: "700", letterSpacing: "-0.035em" }],
+				h1: ["1.75rem", { lineHeight: "1.15", fontWeight: "700", letterSpacing: "-0.022em" }],
+				h2: ["1.25rem", { lineHeight: "1.3", fontWeight: "600", letterSpacing: "-0.017em" }],
 				h3: ["1rem", { lineHeight: "1.4", fontWeight: "600" }],
 				body: ["0.875rem", { lineHeight: "1.55" }],
 				small: ["0.75rem", { lineHeight: "1.45", fontWeight: "500" }],
@@ -87,12 +88,18 @@ export default {
 				warning: 'hsl(var(--warning))',
 				info: 'hsl(var(--info))',
 				link: 'hsl(var(--link))',
-				brand: {
-					ink: 'hsl(var(--ink))',
-					paper: 'hsl(var(--paper))',
-					indigo: 'hsl(var(--indigo-500))',
-					blue: 'hsl(var(--blue-500))',
-					teal: 'hsl(var(--teal-500))'
+				sys: {
+					red: 'hsl(var(--red))',
+					orange: 'hsl(var(--orange))',
+					yellow: 'hsl(var(--yellow))',
+					green: 'hsl(var(--green))',
+					mint: 'hsl(var(--mint))',
+					teal: 'hsl(var(--teal))',
+					cyan: 'hsl(var(--cyan))',
+					blue: 'hsl(var(--blue))',
+					indigo: 'hsl(var(--indigo))',
+					purple: 'hsl(var(--purple))',
+					pink: 'hsl(var(--pink))'
 				},
 				chart: {
 					1: 'hsl(var(--chart-1))',

@@ -8,17 +8,18 @@ export type ProofSource = "onchain" | "backend" | "computed";
 const LABEL: Record<ProofSource, string> = { onchain: "On-chain", backend: "Your backend", computed: "Computed" };
 const ICON = { onchain: Link2, backend: Server, computed: Sigma };
 
-export function ProofChip({ source, href, title, className }: { source: ProofSource; href?: string; title?: string; className?: string }) {
+export function ProofChip({ source, href, title, className, compact }: { source: ProofSource; href?: string; title?: string; className?: string; /** Icon only; the label is in the tooltip. */ compact?: boolean }) {
   const Icon = ICON[source];
   const body = (
     <>
       <Icon className="h-3 w-3" aria-hidden="true" />
-      {LABEL[source]}
+      {compact ? <span className="sr-only">{LABEL[source]}</span> : LABEL[source]}
     </>
   );
   const cls = cn(
     "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none",
     source === "onchain" ? "border-verified/40 text-verified" : "border-border text-muted-foreground",
+    compact && "h-5 w-5 justify-center px-0",
     href && "transition-colors hover:border-foreground/30 hover:text-foreground",
     className,
   );

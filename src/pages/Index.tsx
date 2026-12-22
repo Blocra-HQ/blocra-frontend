@@ -1,13 +1,13 @@
 import { useState, useEffect, useMemo, type ReactNode } from "react";
 import { StatTile } from "@/components/brand";
 import { Page, PageTip } from "@/components/layout/Page";
-import { AREA, BAR, C, GRID, LINE, X_CAT, X_TIME, Y_AXIS } from "@/lib/chartTheme";
+import { AREA, BAR, C, GRID, LINE, X_CAT, X_TIME, Y_AXIS, fadeId } from "@/lib/chartTheme";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AIChatBox } from "@/components/ai/AIChatBox";
 import { AIFloatingButton } from "@/components/ai/AIFloatingButton";
 import { useChain } from "@/contexts/ChainContext";
-import { Activity, TrendingUp, Users, Zap, DollarSign, BarChart3, AlertCircle, Info } from "lucide-react";
+import { Activity, AlertCircle, ArrowLeftRight, BarChart3, CheckCircle2, Coins, DollarSign, Gauge, Info, Layers, Radio, Timer, TrendingUp, Users, Zap } from "lucide-react";
 import { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { buildApiUrl } from '@/config/api';
 import { usePreferences } from '@/contexts/PreferencesContext';
@@ -188,7 +188,7 @@ const Index = () => {
   };
 
   return (
-    <Page title="Network" subtitle={`Live ${currentChain.name} activity, from ledgers BlocRA stores`}>
+    <Page title="Network" subtitle="Live activity, from ledgers BlocRA stores">
         <PageTip id="dashboard" title="This is the live network">
           Figures are for the latest {currentChain.type === 'stellar' ? 'ledger' : 'block'} and refresh on their own. Press Ctrl K to search.
           Hover a chart to see exact values.
@@ -198,7 +198,7 @@ const Index = () => {
           <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
             <div className="flex items-center gap-2">
               <div className={`w-2 h-2 rounded-full flex-shrink-0 ${error ? 'bg-danger' : 'bg-chart-1'}`}></div>
-              <span className="font-semibold text-sm sm:text-base">{currentChain.name}</span>
+              <span className="font-semibold text-sm sm:text-base">Mainnet</span>
             </div>
             <div className="text-xs sm:text-sm text-muted-foreground">
               {currentChain.nativeCurrency}
@@ -248,20 +248,24 @@ const Index = () => {
             <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1 stagger">
               <StatTile
                 label="Transactions"
+                color="blue"
+                icon={ArrowLeftRight}
                 value={summary.transactions}
                 hint={`In the latest ${blockWord}`}
                 spark={history.slice(-40).map((h) => (typeof h.stats?.total_transactions === 'number' ? h.stats.total_transactions : null))}
                 source="onchain"
               />
-              <StatTile label="Active accounts" value={summary.activeUsers} hint={type === 'solana' ? 'Unique fee payers' : 'Unique senders'} source="onchain" />
+              <StatTile color="green" icon={Users} label="Active accounts" value={summary.activeUsers} hint={type === 'solana' ? 'Unique fee payers' : 'Unique senders'} source="onchain" />
               <StatTile
                 label={summary.workTitle}
+                color="purple"
+                icon={Layers}
                 value={summary.work}
                 hint={isStellar ? 'In the latest ledger' : type === 'starknet' ? 'L1 + L2 gas in the latest block' : `In the latest ${blockWord}`}
                 source="onchain"
               />
-              <StatTile label="Fees" value={summary.totalFees} hint={`Paid in the latest ${blockWord}`} source="onchain" />
-              <StatTile label="Success rate" value={summary.successRate} hint={summary.failedLine} source="computed" />
+              <StatTile color="orange" icon={Coins} label="Fees" value={summary.totalFees} hint={`Paid in the latest ${blockWord}`} source="onchain" />
+              <StatTile color="mint" icon={CheckCircle2} label="Success rate" value={summary.successRate} hint={summary.failedLine} source="computed" />
             </div>
 
             {summary.notes.length > 0 && (
@@ -297,7 +301,7 @@ const Index = () => {
                       <XAxis dataKey="time" {...X_TIME} />
                       <YAxis {...Y_AXIS} />
                       <Tooltip formatter={(value: any) => [`${value} txs`, 'Transactions']} labelFormatter={timeTooltip} />
-                      <Line {...LINE} dataKey="transactions" stroke={C[1]} name="Transactions" />
+                      <Line {...LINE} dataKey="transactions" stroke={C.blue} name="Transactions" />
                     </LineChart>
                   </ChartBox>
                 </CardContent>
@@ -314,11 +318,12 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={250} ready={hasHistory}>
                     <AreaChart data={historicalData}>
+                      <defs><linearGradient id={fadeId("purple")} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={C.purple} stopOpacity={0.45} /><stop offset="100%" stopColor={C.purple} stopOpacity={0} /></linearGradient></defs>
                       <CartesianGrid {...GRID} />
                       <XAxis dataKey="time" {...X_TIME} />
                       <YAxis {...Y_AXIS} />
                       <Tooltip formatter={(value: any) => [formatWorkChartValue(value, type), labels.workChart]} labelFormatter={timeTooltip} />
-                      <Area {...AREA} dataKey="work" stroke={C[1]} fill={C[1]} name={labels.workChart} />
+                      <Area {...AREA} dataKey="work" stroke={C.purple} fill={`url(#${fadeId("purple")})`} name={labels.workChart} />
                     </AreaChart>
                   </ChartBox>
                 </CardContent>
@@ -342,7 +347,7 @@ const Index = () => {
                       <XAxis dataKey="time" {...X_TIME} />
                       <YAxis {...Y_AXIS} />
                       <Tooltip formatter={(value: any) => [formatAmount(value, unit, 4), 'Fees']} labelFormatter={timeTooltip} />
-                      <Bar {...BAR} dataKey="fees" fill={C[1]} name={`Fees (${unit})`} />
+                      <Bar {...BAR} dataKey="fees" fill={C.orange} name={`Fees (${unit})`} />
                     </BarChart>
                   </ChartBox>
                 </CardContent>
@@ -425,7 +430,7 @@ const Index = () => {
                       <XAxis dataKey="range" {...X_CAT} />
                       <YAxis {...Y_AXIS} allowDecimals={false} label={{ value: `${BlockWord}s`, angle: -90, position: 'insideLeft' }} />
                       <Tooltip formatter={(value: any) => [`${value} ${blockWord}s`, 'Count']} />
-                      <Bar {...BAR} dataKey="count" fill={C[1]} name={`${BlockWord}s`} />
+                      <Bar {...BAR} dataKey="count" fill={C.yellow} name={`${BlockWord}s`} />
                     </BarChart>
                   </ChartBox>
                 </CardContent>
@@ -442,11 +447,12 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={300} ready={hasHistory}>
                     <AreaChart data={historicalData}>
+                      <defs><linearGradient id={fadeId("purple")} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={C.purple} stopOpacity={0.45} /><stop offset="100%" stopColor={C.purple} stopOpacity={0} /></linearGradient></defs>
                       <CartesianGrid {...GRID} />
                       <XAxis dataKey="time" {...X_TIME} />
                       <YAxis {...Y_AXIS} label={{ value: labels.workChart, angle: -90, position: 'insideLeft' }} />
                       <Tooltip formatter={(value: any) => [formatWorkChartValue(value, type), labels.workChart]} labelFormatter={timeTooltip} />
-                      <Area {...AREA} dataKey="work" stroke={C[1]} fill={C[1]} name={labels.workChart} />
+                      <Area {...AREA} dataKey="work" stroke={C.purple} fill={`url(#${fadeId("purple")})`} name={labels.workChart} />
                     </AreaChart>
                   </ChartBox>
                 </CardContent>
@@ -470,7 +476,7 @@ const Index = () => {
                       <XAxis dataKey="time" {...X_TIME} />
                       <YAxis {...Y_AXIS} />
                       <Tooltip formatter={(value: any) => [`${value} addresses`, 'Unique Senders']} labelFormatter={timeTooltip} />
-                      <Line {...LINE} dataKey="addresses" stroke={C[1]} name="Addresses" />
+                      <Line {...LINE} dataKey="addresses" stroke={C.green} name="Addresses" />
                     </LineChart>
                   </ChartBox>
                 </CardContent>
@@ -491,7 +497,7 @@ const Index = () => {
                       <XAxis dataKey="time" {...X_TIME} />
                       <YAxis {...Y_AXIS} width={80} tickFormatter={(v: number) => Number(v.toPrecision(2)).toString()} />
                       <Tooltip formatter={(value: any) => [formatAmount(value, unit, 6), 'Avg fee']} labelFormatter={timeTooltip} />
-                      <Line {...LINE} dataKey="avgFee" stroke={C[1]} name={`Avg fee (${unit})`} />
+                      <Line {...LINE} dataKey="avgFee" stroke={C.yellow} name={`Avg fee (${unit})`} />
                     </LineChart>
                   </ChartBox>
                 </CardContent>
@@ -539,11 +545,12 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={300} ready={hasHistory}>
                     <AreaChart data={historicalData}>
+                      <defs><linearGradient id={fadeId("teal")} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={C.teal} stopOpacity={0.45} /><stop offset="100%" stopColor={C.teal} stopOpacity={0} /></linearGradient></defs>
                       <CartesianGrid {...GRID} />
                       <XAxis dataKey="time" {...X_TIME} />
                       <YAxis {...Y_AXIS} />
                       <Tooltip formatter={(value: any) => [`${value} txs`, `${BlockWord} size`]} labelFormatter={timeTooltip} />
-                      <Area {...AREA} dataKey="transactions" stroke={C[1]} fill={C[1]} name={`${BlockWord} size`} />
+                      <Area {...AREA} dataKey="transactions" stroke={C.teal} fill={`url(#${fadeId("teal")})`} name={`${BlockWord} size`} />
                     </AreaChart>
                   </ChartBox>
                 </CardContent>
@@ -560,13 +567,13 @@ const Index = () => {
                   </p>
                 </CardHeader>
                 <CardContent>
-                  <ChartBox height={300} ready={kindRows.length > 0} empty={`Not reported for ${currentChain.name}`}>
+                  <ChartBox height={300} ready={kindRows.length > 0} empty={"Not reported by this network"}>
                     <BarChart data={kindRows}>
                       <CartesianGrid {...GRID} />
                       <XAxis dataKey="name" {...X_CAT} />
                       <YAxis {...Y_AXIS} allowDecimals={false} />
                       <Tooltip formatter={(value: any) => [`${value} txs`, 'Transactions']} />
-                      <Bar {...BAR} dataKey="value" fill={C[1]} name="Transactions" />
+                      <Bar {...BAR} dataKey="value" fill={C.indigo} name="Transactions" />
                     </BarChart>
                   </ChartBox>
                 </CardContent>
@@ -590,7 +597,7 @@ const Index = () => {
                       <XAxis dataKey="time" {...X_TIME} />
                       <YAxis {...Y_AXIS} />
                       <Tooltip formatter={(value: any) => [value == null ? DASH : `${Number(value).toFixed(2)} TPS`, 'TPS']} labelFormatter={timeTooltip} />
-                      <Line {...LINE} dataKey="tps" stroke={C[1]} name="TPS" />
+                      <Line {...LINE} dataKey="tps" stroke={C.pink} name="TPS" />
                     </LineChart>
                   </ChartBox>
                 </CardContent>
@@ -605,13 +612,13 @@ const Index = () => {
                   <p className="text-xs text-muted-foreground">{labels.utilization}</p>
                 </CardHeader>
                 <CardContent>
-                  <ChartBox height={300} ready={hasUtilization} empty={`Not reported for ${currentChain.name}`}>
+                  <ChartBox height={300} ready={hasUtilization} empty={"Not reported by this network"}>
                     <BarChart data={historicalData}>
                       <CartesianGrid {...GRID} />
                       <XAxis dataKey="time" {...X_TIME} />
                       <YAxis {...Y_AXIS} unit="%" />
                       <Tooltip formatter={(value: any) => [value == null ? DASH : `${Number(value).toFixed(1)}%`, 'Utilization']} labelFormatter={timeTooltip} />
-                      <Bar {...BAR} dataKey="utilization" fill={C[1]} name="Utilization" />
+                      <Bar {...BAR} dataKey="utilization" fill={C.cyan} name="Utilization" />
                     </BarChart>
                   </ChartBox>
                 </CardContent>
@@ -664,8 +671,8 @@ const Index = () => {
                       <YAxis {...Y_AXIS} />
                       <Tooltip labelFormatter={timeTooltip} />
                       <Legend verticalAlign="top" align="left" iconType="plainline" height={28} />
-                      <Line {...LINE} dataKey="succeeded" stroke={C[1]} name="Succeeded" />
-                      <Line {...LINE} dataKey="failed" stroke={C.danger} name={labels.failed} />
+                      <Line {...LINE} dataKey="succeeded" stroke={C.green} name="Succeeded" />
+                      <Line {...LINE} dataKey="failed" stroke={C.red} name={labels.failed} />
                     </LineChart>
                   </ChartBox>
                 </CardContent>
@@ -686,7 +693,7 @@ const Index = () => {
                       <XAxis dataKey="time" {...X_TIME} />
                       <YAxis {...Y_AXIS} unit="%" />
                       <Tooltip formatter={(value: any) => [value == null ? DASH : `${Number(value).toFixed(2)}%`, labels.failed]} labelFormatter={timeTooltip} />
-                      <Line {...LINE} dataKey="failRate" stroke={C.danger} name={`${labels.failed} rate`} />
+                      <Line {...LINE} dataKey="failRate" stroke={C.red} name={`${labels.failed} rate`} />
                     </LineChart>
                   </ChartBox>
                 </CardContent>
@@ -697,19 +704,25 @@ const Index = () => {
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
               <StatTile
                 label="Data freshness"
+                color={live ? "pink" : "orange"}
+                icon={Radio}
                 value={live ? 'Live' : 'Behind'}
                 hint={`Latest ${blockWord} ${formatAge(response?.timestamp, Date.now() / 1000)}`}
-                className={live ? undefined : 'border-warning/50'}
+                
               />
-              <StatTile label="Throughput" value={latestTps === null ? null : latestTps.toFixed(1)} unit="tx/s" hint="Transactions per second" source="computed" />
+              <StatTile color="cyan" icon={Gauge} label="Throughput" value={latestTps === null ? null : latestTps.toFixed(1)} unit="tx/s" hint="Transactions per second" source="computed" />
               <StatTile
                 label={`${labels.BlockWord} utilization`}
+                color="indigo"
+                icon={BarChart3}
                 value={summary.utilization}
-                hint={summary.utilization === DASH ? `Not reported for ${currentChain.name}` : labels.utilization}
+                hint={summary.utilization === DASH ? "Not reported by this network" : labels.utilization}
                 source="onchain"
               />
               <StatTile
                 label={`${BlockWord} time`}
+                color="yellow"
+                icon={Timer}
                 value={latestBlockTime === null ? null : formatSeconds(latestBlockTime)}
                 hint={latestBlockTime === null ? 'Measuring…' : `Between observed ${blockWord}s`}
                 source="computed"

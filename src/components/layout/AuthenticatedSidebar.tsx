@@ -13,51 +13,51 @@ import { Activity, BadgeCheck, Book, BookOpen, Bot, ChevronRight, Code2, Databas
 const SECTIONS = [
   {
     label: "Overview",
-    items: [{ name: "Overview", href: "/app", icon: Home, exact: true }],
+    items: [{ name: "Overview", href: "/app", icon: Home, color: "blue", exact: true }],
   },
   {
     label: "Projects",
     items: [
-      { name: "Projects", href: "/app/projects", icon: FolderKanban },
-      { name: "Reports", href: "/app/reports", icon: FileBarChart },
+      { name: "Projects", href: "/app/projects", icon: FolderKanban, color: "orange" },
+      { name: "Reports", href: "/app/reports", icon: FileBarChart, color: "indigo" },
     ],
   },
   {
     label: "Network",
     items: [
-      { name: "Dashboard", href: "/app/network", icon: Gauge },
-      { name: "Agent Payments", href: "/app/agent-payments", icon: Bot },
+      { name: "Dashboard", href: "/app/network", icon: Gauge, color: "green" },
+      { name: "Agent Payments", href: "/app/agent-payments", icon: Bot, color: "purple" },
     ],
   },
   {
     label: "Contracts",
-    items: [{ name: "Contract Analysis", href: "/app/contracts", icon: Activity }],
+    items: [{ name: "Contract Analysis", href: "/app/contracts", icon: Activity, color: "teal" }],
   },
   {
     label: "Verify",
     items: [
-      { name: "Verified Reports", href: "/verified", icon: BadgeCheck },
-      { name: "Verify a file", href: "/verify", icon: ShieldCheck },
+      { name: "Verified Reports", href: "/verified", icon: BadgeCheck, color: "mint" },
+      { name: "Verify a file", href: "/verify", icon: ShieldCheck, color: "cyan" },
     ],
   },
   {
     label: "Build",
     items: [
-      { name: "Query Editor", href: "/app/query", icon: Database },
-      { name: "Dashboard Builder", href: "/app/builder", icon: Layout },
-      { name: "Library", href: "/app/library", icon: Book },
+      { name: "Query Editor", href: "/app/query", icon: Database, color: "pink" },
+      { name: "Dashboard Builder", href: "/app/builder", icon: Layout, color: "yellow" },
+      { name: "Library", href: "/app/library", icon: Book, color: "red" },
     ],
   },
   {
     label: "Learn",
     items: [
-      { name: "The Book", href: "/book", icon: BookOpen },
-      { name: "API", href: "/book/api", icon: Code2 },
+      { name: "The Book", href: "/book", icon: BookOpen, color: "orange" },
+      { name: "API", href: "/book/api", icon: Code2, color: "indigo" },
     ],
   },
   {
     label: "Settings",
-    items: [{ name: "Settings", href: "/app/settings", icon: Settings }],
+    items: [{ name: "Settings", href: "/app/settings", icon: Settings, color: "gray" }],
   },
 ] as const;
 
@@ -107,7 +107,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
 
       <aside
         className={cn(
-          "fixed left-0 top-0 z-40 h-[100dvh] w-64 border-r border-border bg-card text-card-foreground transition-transform duration-300 ease-out print:hidden",
+          "fixed left-0 top-0 z-40 h-[100dvh] w-64 border-r border-sidebar-border bg-sidebar/80 text-sidebar-foreground backdrop-blur-2xl backdrop-saturate-150 transition-transform duration-300 ease-out print:hidden",
           isOpen ? "translate-x-0 shadow-2xl lg:shadow-none" : "-translate-x-full lg:translate-x-0",
           className,
         )}
@@ -128,7 +128,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
             {pill && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 right-3 rounded-lg bg-primary transition-all duration-300 ease-out"
+                className="pointer-events-none absolute left-3 right-3 rounded-lg bg-muted transition-all duration-300 ease-out"
                 style={{ top: pill.top, height: pill.height }}
               />
             )}
@@ -148,16 +148,16 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
                         data-tour={`nav-${item.href}`}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "group relative flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-200",
-                          active ? "text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                          "group relative flex items-center gap-2.5 rounded-lg px-2 py-1 text-[13.5px] font-medium transition-colors duration-200",
+                          active ? "text-foreground" : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
                         )}
                       >
-                        <item.icon
-                          className={cn(
-                            "h-[18px] w-[18px] transition-transform duration-200",
-                            active ? "text-primary-foreground" : "group-hover:scale-110",
-                          )}
-                        />
+                        <span
+                          className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[7px] shadow-sm transition-transform duration-200 group-hover:scale-105 group-active:scale-95"
+                          style={{ background: item.color === "gray" ? "hsl(240 2% 50%)" : `hsl(var(--${item.color}))` }}
+                        >
+                          <item.icon className="h-[15px] w-[15px] text-white" strokeWidth={2.25} />
+                        </span>
                         {item.name}
                       </Link>
                     );

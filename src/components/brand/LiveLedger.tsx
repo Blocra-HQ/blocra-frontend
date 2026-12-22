@@ -69,7 +69,7 @@ export function LiveLedger({ className }: { className?: string }) {
           <span className="num text-small text-foreground">{latest ? latest.ledger.toLocaleString() : "—"}</span>
         </span>
       </TooltipTrigger>
-      <TooltipContent>{label}. Stellar mainnet, from BlocRA's collector.</TooltipContent>
+      <TooltipContent>{label}. From BlocRA's collector.</TooltipContent>
     </Tooltip>
   );
 }
