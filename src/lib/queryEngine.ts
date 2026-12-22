@@ -1,3 +1,4 @@
+import { MULTICHAIN } from '@/config/chains';
 // The SQL engine behind the Query Editor and the Dashboard Builder.
 //
 // Queries run on the backend (POST /api/query/run) against BlocRA's analytics
@@ -285,5 +286,7 @@ export function formatCoverage(c: ChainCoverage): string {
       ? `, ${clock(c.first_time)}–${clock(c.last_time)}`
       : `, ${a.toLocaleDateString()} ${clock(c.first_time)} – ${b.toLocaleDateString()} ${clock(c.last_time)}`;
   }
-  return `${c.chain}: ${c.blocks.toLocaleString()} ${unit}${range}`;
+  // Chain names only appear when more than one chain is enabled.
+  const text = `${c.blocks.toLocaleString()} ${unit}${range}`;
+  return MULTICHAIN ? `${c.chain}: ${text}` : text.charAt(0).toUpperCase() + text.slice(1);
 }

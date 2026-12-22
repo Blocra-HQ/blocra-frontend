@@ -168,7 +168,7 @@ LIMIT ${PAGE_SIZE} OFFSET ${page * PAGE_SIZE};`;
         </Button>
       </div>
 
-      {coverage.length > 0 && (
+      {coverage.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {coverage.map((c) => (
             <Badge key={c.chain} variant={c.chain === chain ? "default" : "secondary"}>
@@ -188,7 +188,7 @@ LIMIT ${PAGE_SIZE} OFFSET ${page * PAGE_SIZE};`;
                 setPage(0);
               }}
             >
-              <TabsList>
+              <TabsList className="max-w-full overflow-x-auto">
                 {(Object.keys(VIEWS) as View[]).map((v) => (
                   <TabsTrigger key={v} value={v}>
                     {VIEWS[v].label}
@@ -196,7 +196,8 @@ LIMIT ${PAGE_SIZE} OFFSET ${page * PAGE_SIZE};`;
                 ))}
               </TabsList>
             </Tabs>
-            <div className="flex gap-2">
+            <div className="flex min-w-0 gap-2">
+              {chains.length > 1 && (
               <Select
                 value={chain}
                 onValueChange={(c) => {
@@ -215,8 +216,9 @@ LIMIT ${PAGE_SIZE} OFFSET ${page * PAGE_SIZE};`;
                   ))}
                 </SelectContent>
               </Select>
+              )}
               <form
-                className="flex gap-2"
+                className="flex min-w-0 flex-1 gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   setAppliedSearch(cleanSearch(search));
@@ -227,7 +229,7 @@ LIMIT ${PAGE_SIZE} OFFSET ${page * PAGE_SIZE};`;
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={VIEWS[view].filterHint}
-                  className="w-64"
+                  className="min-w-0 flex-1 lg:w-64"
                 />
                 <Button type="submit" variant="secondary" size="icon" aria-label="Search">
                   <Search className="h-4 w-4" />

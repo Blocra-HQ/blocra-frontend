@@ -883,7 +883,7 @@ export default function ContractEventsEDA() {
         </Card>
 
         {!stats && !loading && (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
             {currentChain.type === 'stellar' ? (
               <Card className="animate-fade-up">
                 <CardHeader>
@@ -900,12 +900,12 @@ export default function ContractEventsEDA() {
                   ) : suggestions.length === 0 ? (
                     <p className="py-6 text-center text-sm text-muted-foreground">No contract activity collected yet. Paste a contract id above.</p>
                   ) : (
-                    <div className="grid gap-2 sm:grid-cols-2 stagger">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 stagger">
                       {suggestions.map((s, i) => (
                         <button
                           key={s.id}
                           onClick={() => analyzeSuggestion(s.id)}
-                          className="lift group flex items-center gap-3 rounded-lg border p-3 text-left"
+                          className="lift group flex min-w-0 items-center gap-3 rounded-lg border p-3 text-left"
                           title={s.id}
                         >
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-semibold">{i + 1}</span>

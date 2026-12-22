@@ -95,7 +95,7 @@ export default function LibraryPage() {
 
   return (
     <Page title="Library" subtitle="Your saved queries and dashboards">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="inline-flex rounded-lg border bg-muted/50 p-0.5" role="tablist" aria-label="Show">
             {([

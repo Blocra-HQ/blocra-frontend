@@ -33,7 +33,8 @@ export type Provider = 'google' | 'github';
 type RawUser = Omit<User, 'displayName' | 'avatarSeed'>;
 
 interface MeResponse {
-  data: { user: RawUser; identities: Identity[]; needs_onboarding: boolean };
+  /** null when signed out. */
+  data: { user: RawUser; identities: Identity[]; needs_onboarding: boolean } | null;
 }
 
 function normalize(raw: RawUser): User {
@@ -105,11 +106,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const refreshProfile = useCallback(async () => {
     try {
       const me = await apiClient.get<MeResponse>('/auth/me');
+      if (!me.data) throw new Error('signed out');
       setUser(normalize(me.data.user));
       setIdentities(me.data.identities);
       setNeedsOnboarding(me.data.needs_onboarding);
     } catch {
-      // 401: not signed in (or the session ended).
+      // Signed out (or the session ended), or the API is unreachable.
       setUser(null);
       setIdentities([]);
       setNeedsOnboarding(false);
