@@ -86,7 +86,7 @@ target/
 
 # Gatsby files
 .cache/
-public
+# (public/ holds the logo and icons and is tracked.)
 
 # Storybook build outputs
 .out
