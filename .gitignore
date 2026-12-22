@@ -10,7 +10,6 @@ yarn-error.log*
 .env.development.local
 .env.test.local
 .env.production.local
-.env.example
 
 # Logs
 logs/
@@ -121,3 +120,4 @@ docker-compose.dev.yml
 
 # Test files (artifacts)
 test-results/
+.env.production

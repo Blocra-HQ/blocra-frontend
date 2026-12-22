@@ -1,32 +1,31 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
-import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode, command }) => {
-  // On Vercel: a malformed backend URL stops the build. A missing one only
-  // warns, so the site can go up before the backend; it then shows a
-  // "backend not connected" notice until VITE_BACKEND_URL is set.
+  // The app calls its own /api (and /uploads). In development Vite forwards
+  // them to the backend, so the session cookie is first-party exactly as in
+  // production, where vercel.json rewrites them to the API host.
+  const env = loadEnv(mode, process.cwd(), '');
+  const backend = env.BACKEND_PROXY_TARGET || env.VITE_BACKEND_URL || 'http://127.0.0.1:5000';
+  const proxy = {
+    '/api': { target: backend, changeOrigin: false, xfwd: true },
+    '/uploads': { target: backend, changeOrigin: false },
+  };
   if (command === 'build' && process.env.VERCEL) {
-    const backend = loadEnv(mode, process.cwd(), 'VITE_').VITE_BACKEND_URL ?? '';
-    if (!backend) {
-      console.warn(
-        '\n⚠ VITE_BACKEND_URL is not set: the site will build, but it cannot load data until you set it ' +
-        "(Vercel → Project → Settings → Environment Variables) and redeploy.\n",
-      );
-    } else if (!/^https:\/\/[^/]+/.test(backend) || backend.endsWith('/') || backend.endsWith('/api')) {
-      throw new Error(
-        `VITE_BACKEND_URL must be the backend's https URL without /api or a trailing slash ` +
-        `(e.g. https://blocra-api.onrender.com); got "${backend}".`,
-      );
-    }
+    console.log('Vercel build: /api is rewritten to the backend by vercel.json');
   }
 
   const config = {
     server: {
       host: "::",
-      port: 8080
+      port: 8080,
+      proxy,
+    },
+    preview: {
+      port: 8080,
+      proxy,
     },
     plugins: [react()],
     resolve: {
@@ -48,10 +47,6 @@ export default defineConfig(({ mode, command }) => {
       'global': 'globalThis'
     }
   };
-
-  if (mode === 'development') {
-    config.plugins.push(componentTagger());
-  }
 
   return config;
 });

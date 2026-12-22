@@ -1,97 +1,38 @@
 /**
- * Centralized API Configuration
- * 
- * This file manages all API-related configuration to ensure consistency
- * across the application and prevent localhost fallbacks in production.
+ * Where the backend lives: always this site's own `/api` (and `/uploads`).
+ *
+ * The browser only ever talks to its own origin. In development Vite proxies
+ * /api to the backend (BACKEND_PROXY_TARGET, see vite.config.ts); on Vercel a
+ * rewrite in vercel.json does. Keeping the API same-site means the session
+ * cookie is first-party, HttpOnly and SameSite=Lax, and no token ever sits in
+ * localStorage where injected script could read it.
  */
 
-// Get backend URL from environment
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+/** Same-origin, so a build is always "configured". Kept for older imports. */
+export const BACKEND_CONFIGURED = true;
 
-/** False on a production build made without VITE_BACKEND_URL: the app shows
- * a notice instead of loading data (it used to throw, leaving a blank page). */
-export const BACKEND_CONFIGURED = !!BACKEND_URL || !import.meta.env.PROD;
-if (!BACKEND_CONFIGURED) {
-  console.error('VITE_BACKEND_URL was not set when this site was built; it cannot reach the BlocRA backend.');
-}
+const origin = typeof window !== "undefined" ? window.location.origin : "";
 
-// In development, provide helpful warning if using localhost on mobile
-if (import.meta.env.DEV && BACKEND_URL?.includes('localhost')) {
-  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-    navigator.userAgent
-  );
-  
-  if (isMobile) {
-    console.warn(
-      '⚠️ Mobile device detected with localhost URL. This will not work!\n' +
-      'Please set VITE_BACKEND_URL to your computer\'s IP address.\n' +
-      'Example: VITE_BACKEND_URL=http://192.168.1.100:5000'
-    );
-  }
-}
-
-/**
- * API Configuration Object
- */
 export const API_CONFIG = {
-  /**
-   * Base URL for the backend API (without /api suffix)
-   * Example: https://api.blocra.com or http://192.168.1.100:5000
-   */
-  baseUrl: BACKEND_URL || 'http://localhost:5000',
-  
-  /**
-   * Full API URL (with /api suffix)
-   * Use this for most API calls
-   */
-  apiUrl: BACKEND_URL ? `${BACKEND_URL}/api` : 'http://localhost:5000/api',
-  
-  /**
-   * Request timeout in milliseconds
-   */
+  /** Base for backend-served paths such as /uploads/... (same origin). */
+  baseUrl: "",
+  /** Base for API calls: `${apiUrl}/dashboards/stats`. */
+  apiUrl: "/api",
+  /** The absolute API URL, for display and for the CLI (`blocra init --api`). */
+  publicApiUrl: `${origin}/api`,
   timeout: 30000,
-  
-  /**
-   * Whether we're in production mode
-   */
   isProduction: import.meta.env.PROD,
-  
-  /**
-   * Whether we're in development mode
-   */
   isDevelopment: import.meta.env.DEV,
 };
 
-/**
- * Helper function to build API endpoint URLs
- * @param endpoint - The endpoint path (e.g., '/auth/login', 'dashboards/stats')
- * @returns Full URL to the endpoint
- */
+/** `buildApiUrl('dashboards/stats')` → `/api/dashboards/stats`. */
 export function buildApiUrl(endpoint: string): string {
-  // Remove leading slash if present
-  const cleanEndpoint = endpoint.startsWith('/') ? endpoint.slice(1) : endpoint;
-  return `${API_CONFIG.apiUrl}/${cleanEndpoint}`;
+  return `${API_CONFIG.apiUrl}/${endpoint.replace(/^\/+/, "")}`;
 }
 
-/**
- * Helper function to check if backend is configured
- * @returns true if VITE_BACKEND_URL is set
- */
+/** Always true: the API is same-origin. Kept for older imports. */
 export function isBackendConfigured(): boolean {
-  return !!BACKEND_URL;
+  return true;
 }
 
-/**
- * Get backend URL with fallback warning
- * Use this only in non-critical paths where localhost fallback is acceptable
- * @deprecated Use API_CONFIG.baseUrl or API_CONFIG.apiUrl instead
- */
-export function getBackendUrl(): string {
-  if (!BACKEND_URL && import.meta.env.PROD) {
-    console.error('VITE_BACKEND_URL not configured in production!');
-  }
-  return API_CONFIG.baseUrl;
-}
-
-// Export for backward compatibility
 export default API_CONFIG;
