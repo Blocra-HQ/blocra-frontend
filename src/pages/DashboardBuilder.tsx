@@ -822,13 +822,13 @@ const DashboardBuilder = (): JSX.Element => {
             <div className="mt-6 grid gap-3 text-left sm:grid-cols-2 lg:grid-cols-4 stagger">
               <button onClick={useTemplate} className="lift rounded-xl border border-primary/30 bg-card p-4">
                 <BarChart3 className="h-5 w-5 text-muted-foreground" />
-                <p className="mt-2 font-medium">Stellar Network Pulse</p>
+                <p className="mt-2 font-medium">Network Pulse</p>
                 <p className="text-xs text-muted-foreground">A ready 12-widget dashboard of live network activity.</p>
               </button>
               <button onClick={openAddDialog} className="lift rounded-xl border bg-card p-4">
                 <Plus className="h-5 w-5 text-muted-foreground" />
                 <p className="mt-2 font-medium">From a sample</p>
-                <p className="text-xs text-muted-foreground">Ready-made Stellar queries, one click each.</p>
+                <p className="text-xs text-muted-foreground">Ready-made queries, one click each.</p>
               </button>
               <button onClick={openAddDialog} className="lift rounded-xl border bg-card p-4">
                 <Save className="h-5 w-5 text-muted-foreground" />
@@ -951,7 +951,7 @@ const DashboardBuilder = (): JSX.Element => {
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Add a widget</DialogTitle>
-            <DialogDescription>Pick a query, name the widget and choose how to show it. It runs on BlocRA's collected Stellar data, like the Query Editor.</DialogDescription>
+            <DialogDescription>Pick a query, name the widget and choose how to show it. It runs on BlocRA's collected network data, like the Query Editor.</DialogDescription>
           </DialogHeader>
 
           <Tabs value={sourceTab} onValueChange={setSourceTab} className="space-y-3">

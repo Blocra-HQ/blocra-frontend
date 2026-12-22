@@ -104,8 +104,8 @@ export function TractionReportDocument({
       {/* 1. Header */}
       <header className="flex items-start justify-between gap-6 border-b-2 border-zinc-900 pb-4">
         <div className="min-w-0">
-          <p className="text-xs uppercase tracking-widest text-zinc-500">BlocRA · Stellar {net}</p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 mt-1">Stellar Traction Report</h1>
+          <p className="text-xs uppercase tracking-widest text-zinc-500">BlocRA · {net}</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 mt-1">Traction Report</h1>
           <p className="text-lg font-semibold text-zinc-800 mt-2">{r.subject.label}</p>
           <div className="flex items-center gap-2 mt-1">
             <code className="text-xs text-zinc-600 break-all" data-testid="subject-id">{r.subject.id}</code>
@@ -115,7 +115,7 @@ export function TractionReportDocument({
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm mt-3">
             <dt className="text-zinc-500">Kind</dt>
-            <dd>{r.subject.kind === "contract" ? "Soroban contract" : "Asset"}</dd>
+            <dd>{r.subject.kind === "contract" ? "Smart contract" : "Asset"}</dd>
             <dt className="text-zinc-500">Period</dt>
             <dd>
               {r.period.from} – {r.period.to} (UTC, {dayCount(r.period.days)})
@@ -315,7 +315,7 @@ export function TractionReportDocument({
                   ["Contracts holding the asset", fmtInt(r.asset_snapshot.contract_holders)],
                   ["Liquidity pools", fmtInt(r.asset_snapshot.liquidity_pools)],
                   [
-                    "Stellar Asset Contract",
+                    "Asset contract",
                     r.asset_snapshot.sac_contract_id ? (
                       <a href={contractUrl(net, r.asset_snapshot.sac_contract_id)} target="_blank" rel="noreferrer" className="font-mono text-xs text-blue-700 hover:underline">
                         {r.asset_snapshot.sac_contract_id}

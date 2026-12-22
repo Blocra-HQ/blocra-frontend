@@ -50,10 +50,10 @@ interface SavedQueryEntry {
 }
 
 const examplePrompts = [
-  'Transactions per minute on Stellar over the stored ledgers',
-  'The 10 Stellar accounts that sent the most transactions, with their total fees',
-  'Share of failed Stellar transactions per minute',
-  'Most common Stellar operation types',
+  'Transactions per minute over the stored ledgers',
+  'The 10 accounts that sent the most transactions, with their total fees',
+  'Share of failed transactions per minute',
+  'Most common operation types',
 ];
 
 const DEFAULT_QUERY = SAMPLE_QUERIES[0].sql;
@@ -619,7 +619,7 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
                       void generateSQLFromPrompt();
                     }
                   }}
-                  placeholder="e.g. failed Stellar transactions per minute"
+                  placeholder="e.g. failed transactions per minute"
                   className="min-h-[110px]"
                 />
                 <div className="flex flex-wrap gap-2">

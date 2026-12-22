@@ -275,7 +275,7 @@ export default function ContractEventsEDA() {
     for (const contract of validContracts) {
       const validation = validateAddress(contract.address.trim(), currentChain.type);
       if (!validation.isValid) {
-        setError(validation.error || `Invalid ${currentChain.name} contract address format: ${contract.address}`);
+        setError(validation.error || `Invalid contract address: ${contract.address}`);
         return;
       }
     }
@@ -595,7 +595,7 @@ export default function ContractEventsEDA() {
       }
       
       if (errorMessage.includes('Contract not found')) {
-        setError(`Contract not found. Please verify the address is deployed on ${currentChain.name}.`);
+        setError("Contract not found. Check that the address is deployed on this network.");
       } else if (errorMessage.includes('Invalid contract address')) {
         setError('Invalid contract address. Please check the format and try again.');
       } else if (errorMessage.includes('Failed to fetch') || errorMessage.includes('NetworkError')) {
@@ -693,7 +693,7 @@ export default function ContractEventsEDA() {
         subject: contracts.map(c => c.address).join(','),
       });
       setPublished(result);
-      setError(`✓ ${reportFile.format} report published on Stellar.`);
+      setError(`✓ ${reportFile.format} report published on-chain.`);
     } catch (err) {
       setError('Could not publish the report: ' + (err instanceof Error ? err.message : String(err)));
     } finally {
@@ -778,11 +778,11 @@ export default function ContractEventsEDA() {
   };
 
   return (
-    <Page title="Contract Analysis" subtitle={`Events, users and activity of ${currentChain.name} contracts`}>
+    <Page title="Contract Analysis" subtitle="Events, users and activity of any smart contract">
         <PageTip id="contracts" title="Analyze a contract in seconds">
           {currentChain.type === 'stellar'
-            ? <>Pick one of the most active contracts below, or paste a Soroban contract id (it starts with C) and press Analyze. Add more contracts to compare them.</>
-            : <>Paste a {currentChain.name} contract address and press Analyze. Switch to Stellar in the sidebar for signed traction reports.</>}
+            ? <>Pick one of the most active contracts below, or paste a contract id (it starts with C) and press Analyze. Add more contracts to compare them.</>
+            : <>Paste a contract address and press Analyze.</>}
         </PageTip>
 
         <Card className="overflow-hidden">
@@ -923,10 +923,10 @@ export default function ContractEventsEDA() {
             ) : (
               <Card className="animate-fade-up">
                 <CardHeader>
-                  <CardTitle className="text-base">Analyzing a {currentChain.name} contract</CardTitle>
+                  <CardTitle className="text-base">Analyzing a contract</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm text-muted-foreground">
-                  <p>Paste the contract address ({getAddressPlaceholder(currentChain.type)}) and press Analyze. BlocRA reads its recent events from {currentChain.name} RPC endpoints.</p>
+                  <p>Paste the contract address ({getAddressPlaceholder(currentChain.type)}) and press Analyze. BlocRA reads its recent events from the network.</p>
                   <p>Slow or failing? Add your own RPC in <a className="underline" href="/app/settings?tab=network">Settings → Network & RPC</a>.</p>
                 </CardContent>
               </Card>
@@ -1486,9 +1486,9 @@ export default function ContractEventsEDA() {
               </CardHeader>
               <CardContent className="text-center space-y-4">
                 <p className="text-muted-foreground">
-                  A verifiable report of this contract's usage on Stellar — active and returning accounts, failure rate,
+                  A verifiable report of this contract's usage — active and returning accounts, failure rate,
                   concentration and bot share, function breakdown and ecosystem rank — exportable as PDF or Markdown and
-                  publishable on Stellar.
+                  publishable on-chain.
                 </p>
                 <Button
                   onClick={() => navigate(`/app/reports?subject=${encodeURIComponent(contracts[0]?.address?.trim() || '')}&days=7`)}
@@ -1541,11 +1541,11 @@ export default function ContractEventsEDA() {
                         onClick={publishReportOnStellar}
                         disabled={!reportFile || publishing}
                         title={reportFile
-                          ? `Record the ${reportFile.format} you just downloaded on Stellar so it can be verified`
+                          ? `Record the ${reportFile.format} you just downloaded on-chain so it can be verified`
                           : 'Download the PDF or DOCX first'}
                       >
                         <ShieldCheck className="h-4 w-4 mr-2" />
-                        {publishing ? 'Publishing…' : reportFile ? `Publish ${reportFile.format} on Stellar` : 'Publish on Stellar'}
+                        {publishing ? 'Publishing…' : reportFile ? `Publish ${reportFile.format} on-chain` : 'Publish on-chain'}
                       </Button>
                     </div>
                     <p className="text-xs text-muted-foreground mt-3">

@@ -148,7 +148,7 @@ export default function Reports() {
       const relayers = kindOf(subject) === "contract" ? parseRelayers(relayerText) : [];
       const badRelayer = relayers.find((a) => !ACCOUNT_RE.test(a));
       if (badRelayer) {
-        setError(`"${badRelayer}" is not a Stellar account id (G…, 56 characters).`);
+        setError(`"${badRelayer}" is not a valid account id (G…, 56 characters).`);
         return;
       }
       setLoading(true);
@@ -343,7 +343,7 @@ export default function Reports() {
   const maxAccounts = Math.max(1, ...subjects.map((s) => s.active_accounts));
 
   return (
-    <Page title="Reports" subtitle="Verifiable Stellar traction reports">
+    <Page title="Reports" subtitle="Verifiable traction reports">
       <PageTip id="reports" title="How to get a report">
         Pick Contract or Asset and a time frame, then click a project in the leaderboard or paste its id. The downloaded .md and .json are
         signed, so anyone can check them on the Verify page.
@@ -356,7 +356,7 @@ export default function Reports() {
               <FileBarChart className="h-5 w-5" /> Build a report
             </CardTitle>
             <CardDescription>
-              Usage of a Soroban contract or Stellar asset, computed and signed by BlocRA from mainnet ledgers.
+              Usage of a smart contract or asset, computed and signed by BlocRA from mainnet ledgers.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -580,13 +580,13 @@ export default function Reports() {
                 )}
                 <Button size="sm" onClick={publish} disabled={!last || publishing || isConnecting} data-testid="publish">
                   {publishing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ShieldCheck className="h-4 w-4 mr-2" />}
-                  {last ? `Publish ${FORMAT_LABEL[last.format]} on Stellar` : "Publish on Stellar"}
+                  {last ? `Publish ${FORMAT_LABEL[last.format]} on-chain` : "Publish on-chain"}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
                 {last
                   ? `Publishing records the sha256 of the ${FORMAT_LABEL[last.format]} file you exported last; only that exact file matches the registry. Requires the Varial wallet${address ? "" : " (you will be asked to connect)"}.`
-                  : "Export a file first; publishing records that exact file's hash on Stellar (in addition to BlocRA's signature). Requires the Varial wallet."}
+                  : "Export a file first; publishing records that exact file's hash on-chain (in addition to BlocRA's signature). Requires the Varial wallet."}
               </p>
               {aiState.error && <p className="text-xs text-destructive">{aiState.error}</p>}
               {publishError && <p className="text-xs text-destructive" data-testid="publish-error">Could not publish: {publishError}</p>}

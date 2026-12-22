@@ -10,7 +10,7 @@ export type FlowStep = "build" | "download" | "publish" | "verify";
 const STEPS: { id: FlowStep; label: string; hint: string; icon: React.ElementType; to: string }[] = [
   { id: "build", label: "Build", hint: "Pick a project and a time frame", icon: FileBarChart, to: "/app/reports" },
   { id: "download", label: "Download", hint: "Signed .md or .json file", icon: Download, to: "/app/reports" },
-  { id: "publish", label: "Publish", hint: "Optional record on Stellar", icon: Upload, to: "/app/reports" },
+  { id: "publish", label: "Publish", hint: "Optional on-chain record", icon: Upload, to: "/app/reports" },
   { id: "verify", label: "Verify", hint: "Anyone checks the file", icon: ShieldCheck, to: "/verify" },
 ];
 

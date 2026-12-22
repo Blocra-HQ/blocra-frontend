@@ -27,6 +27,7 @@ const Upcoming = lazy(() => import("./pages/Upcoming"));
 const ContractEventsEDA = lazy(() => import("./pages/ContractEventsEDA"));
 const QueryEditor = lazy(() => import("./pages/QueryEditor"));
 const Docs = lazy(() => import("./pages/Docs"));
+const ApiReference = lazy(() => import("./pages/ApiReference"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Settings = lazy(() => import("./pages/Settings"));
 const DataExplorerPage = lazy(() => import("./pages/DataExplorerPage"));
@@ -90,16 +91,17 @@ const App = () => (
                           </ProtectedRoute>
                         } />
                         <Route path="/auth/google/callback" element={<GoogleCallback />} />
+                        <Route path="/book/api" element={<ApiReference />} />
                         <Route path="/book/*" element={<Docs />} />
                         <Route path="/verify" element={<VerifyReport />} />
-                        <Route path="/verified" element={<Upcoming title="Verified Reports" subtitle="Reports whose fingerprints are recorded on Stellar" body="A public list of every report published to the BlocRA report registry, with its author, subject and transaction." />} />
+                        <Route path="/verified" element={<Upcoming title="Verified Reports" subtitle="Reports whose fingerprints are recorded on-chain" body="A public list of every report published to the BlocRA report registry, with its author, subject and transaction." />} />
 
                         {/* The app */}
                         <Route path="/app" element={<Overview />} />
                         <Route path="/app/projects/*" element={<Upcoming title="Projects" subtitle="Contracts, assets and your own data sources" body="Group a contract or asset with your own API, database or event stream, prove you own it, and reconcile the two in every report." />} />
                         <Route path="/app/reports" element={<Reports />} />
                         <Route path="/app/network" element={<Index />} />
-                        <Route path="/app/agent-payments" element={<Upcoming title="Agent Payments" subtitle="x402 and MPP payments on Stellar" body="Payments made by AI agents over x402 and MPP on Stellar, by facilitator, from signed daily snapshots." />} />
+                        <Route path="/app/agent-payments" element={<Upcoming title="Agent Payments" subtitle="Payments made by AI agents" body="Payments made by AI agents over x402 and MPP, by facilitator, from signed daily snapshots." />} />
                         <Route path="/app/contracts" element={<ContractEventsEDA />} />
                         <Route path="/app/query" element={<QueryEditor />} />
                         <Route path="/app/explorer" element={<DataExplorerPage />} />

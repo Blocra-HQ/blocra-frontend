@@ -61,7 +61,7 @@ export function reportToPdf(
   attestation: Attestation | null = null,
 ): Blob {
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
-  pdf.setProperties({ title: latin1(`Stellar Traction Report - ${r.subject.label}`), creator: "BlocRA" });
+  pdf.setProperties({ title: latin1(`Traction Report - ${r.subject.label}`), creator: "BlocRA" });
   let y = M;
 
   const ensure = (h: number) => {
@@ -151,15 +151,15 @@ export function reportToPdf(
       /* logo is decorative */
     }
   }
-  text("Stellar Traction Report", 20, "bold", 15);
+  text("Traction Report", 20, "bold", 15);
   text(r.subject.label, 13, "bold", 40);
   text(r.subject.id, 8.5, "normal", 90);
   y += 1;
   table(
     ["Field", "Value"],
     [
-      ["Kind", r.subject.kind === "contract" ? "Soroban contract" : "Asset"],
-      ["Network", `Stellar ${r.network}`],
+      ["Kind", r.subject.kind === "contract" ? "Smart contract" : "Asset"],
+      ["Network", r.network],
       ["Period", `${r.period.from} to ${r.period.to} (UTC, ${dayCount(r.period.days)})`],
       ["Generated", fmtUtc(r.generated_at)],
       ["Method", r.method_version ?? "-"],
@@ -251,7 +251,7 @@ export function reportToPdf(
           ["Supply in liquidity pools", fmtNum(a.supply_in_liquidity_pools)],
           ["Contracts holding the asset", fmtInt(a.contract_holders)],
           ["Liquidity pools", fmtInt(a.liquidity_pools)],
-          ["Stellar Asset Contract", a.sac_contract_id ?? "-"],
+          ["Asset contract", a.sac_contract_id ?? "-"],
           ["stellar.toml", a.toml ?? "-"],
         ],
         [0.4, 0.6],
@@ -323,7 +323,7 @@ export function reportToPdf(
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(8);
     pdf.setTextColor(140);
-    pdf.text(latin1(`BlocRA - Stellar Traction Report - ${r.subject.label}`), M, PAGE_H - 13);
+    pdf.text(latin1(`BlocRA - Traction Report - ${r.subject.label}`), M, PAGE_H - 13);
     pdf.text(`Page ${i} of ${pages}`, PAGE_W - M, PAGE_H - 13, { align: "right" });
     pdf.setFontSize(6.5);
     pdf.text(

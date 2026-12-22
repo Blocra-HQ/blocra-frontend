@@ -377,7 +377,7 @@ function SecuritySection() {
         </Row>
       </Panel>
 
-      <Panel title="Delete account" description="Removes your account, saved queries and dashboards for good. Reports already published on Stellar stay on-chain." danger>
+      <Panel title="Delete account" description="Removes your account, saved queries and dashboards for good. Reports already published stay on-chain." danger>
         <Row label="Delete this account" description="This can't be undone.">
           <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
             <Trash2 className="mr-1.5 h-4 w-4" /> Delete account
@@ -430,7 +430,7 @@ function WalletSection() {
 
   return (
     <div className="space-y-6">
-      <Panel title="Varial" description="BlocRA uses the Varial browser wallet to sign you in and to publish reports on Stellar. It never asks for your secret key.">
+      <Panel title="Varial" description="BlocRA uses the Varial browser wallet to sign you in and to publish reports on-chain. It never asks for your secret key.">
         {wallet.address ? (
           <>
             <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3 sm:flex-row sm:items-center">
@@ -475,7 +475,7 @@ function WalletSection() {
           </div>
         )}
       </Panel>
-      <Panel title="Report registry" description="Where “Publish on Stellar” records report files.">
+      <Panel title="Report registry" description="Where “Publish” records report files.">
         <Row label="Network" description="Varial must be on the same network to publish.">
           <span className="rounded-md bg-muted px-2 py-1 text-sm font-medium capitalize">{STELLAR_NETWORK}</span>
         </Row>
@@ -576,7 +576,7 @@ function DataSection() {
         <Row label="Large numbers" description="Shorten figures over 10,000 on the dashboard, e.g. 1.2M.">
           <Switch checked={prefs.compactNumbers} onCheckedChange={(v) => setPref("compactNumbers", v)} aria-label="Shorten large numbers" />
         </Row>
-        <Row label="Dashboard refresh" description="Automatic: every 10 s on Stellar, 30 s on other chains.">
+        <Row label="Dashboard refresh" description="Automatic: every 10 seconds.">
           <Select value={String(prefs.refreshSeconds)} onValueChange={(v) => setPref("refreshSeconds", Number(v))}>
             <SelectTrigger className="w-full sm:w-56">
               <SelectValue />

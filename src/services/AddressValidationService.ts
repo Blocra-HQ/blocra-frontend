@@ -63,7 +63,7 @@ function validateStellarAddress(address: string): ValidationResult {
     }
     return {
         isValid: false,
-        error: 'Enter a Stellar contract id (C..., 56 characters) or account (G...)'
+        error: 'Enter a contract id (C..., 56 characters) or account (G...)'
     };
 }
 
@@ -225,7 +225,7 @@ export function getAddressPlaceholder(chainType: ChainType): string {
 export function getAddressFormatDescription(chainType: ChainType): string {
     switch (chainType) {
         case 'stellar':
-            return 'Stellar contract ids start with C and are 56 characters (accounts start with G)';
+            return 'Contract ids start with C and are 56 characters (accounts start with G)';
 
         case 'evm':
             return 'EVM addresses are 42 characters: 0x followed by 40 hexadecimal characters';

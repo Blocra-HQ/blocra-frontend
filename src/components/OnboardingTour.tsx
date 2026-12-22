@@ -21,7 +21,7 @@ interface Step {
 const STEPS: Step[] = [
   {
     title: "Welcome to BlocRA",
-    body: "Stellar data you can verify. This one-minute tour shows where everything is. You can replay it any time from the account menu.",
+    body: "Data you can verify. This one-minute tour shows where everything is. You can replay it any time from the account menu.",
   },
   {
     target: "nav-/app/projects",
@@ -39,7 +39,7 @@ const STEPS: Step[] = [
     target: "nav-/app/contracts",
     sidebar: true,
     title: "Analyze any contract",
-    body: "Paste a Soroban contract id (it starts with C) to see its events, users, volume and activity over time.",
+    body: "Paste a contract id (it starts with C) to see its events, users, volume and activity over time.",
   },
   {
     target: "nav-/app/reports",
@@ -51,7 +51,7 @@ const STEPS: Step[] = [
     target: "nav-/verify",
     sidebar: true,
     title: "Verify a report",
-    body: "Drop a report file to check its signature and its record on Stellar. The file stays in your browser.",
+    body: "Drop a report file to check its signature and its on-chain record. The file stays in your browser.",
   },
   {
     target: "nav-/app/query",
@@ -66,8 +66,8 @@ const STEPS: Step[] = [
   },
   {
     target: "wallet",
-    title: "Your Stellar wallet",
-    body: "Connect Varial to publish reports on Stellar.",
+    title: "Your wallet",
+    body: "Connect Varial to publish reports on-chain.",
   },
   {
     target: "nav-/app/settings",

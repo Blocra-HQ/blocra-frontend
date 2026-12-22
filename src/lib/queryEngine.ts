@@ -60,7 +60,7 @@ export interface EngineOptions {
 /** Sample queries that run on the analytics tables. */
 export const SAMPLE_QUERIES: { title: string; description: string; sql: string; chart: 'bar' | 'line' | 'pie' | 'table' | 'number' }[] = [
   {
-    title: 'Stellar transactions per minute',
+    title: 'Transactions per minute',
     description: 'Transactions in stored ledgers, grouped by minute (UTC)',
     chart: 'line',
     sql: `SELECT strftime('%H:%M', timestamp, 'unixepoch') AS minute,
@@ -71,7 +71,7 @@ GROUP BY minute
 ORDER BY minute;`,
   },
   {
-    title: 'Stellar failed rate per minute',
+    title: 'Failure rate per minute',
     description: 'Share of failed transactions per minute (UTC), in percent',
     chart: 'line',
     sql: `SELECT strftime('%H:%M', timestamp, 'unixepoch') AS minute,
@@ -82,7 +82,7 @@ GROUP BY minute
 ORDER BY minute;`,
   },
   {
-    title: 'Top 10 Stellar senders',
+    title: 'Top 10 senders',
     description: 'Source accounts with the most transactions',
     chart: 'bar',
     sql: `SELECT sender, COUNT(*) AS txs, SUM(fee) AS fees
@@ -93,7 +93,7 @@ ORDER BY txs DESC
 LIMIT 10;`,
   },
   {
-    title: 'Stellar operation types',
+    title: 'Operation types',
     description: 'Operations by type across stored ledgers',
     chart: 'pie',
     sql: `SELECT type, COUNT(*) AS operations
@@ -103,7 +103,7 @@ GROUP BY type
 ORDER BY operations DESC;`,
   },
   {
-    title: 'Fees per Stellar ledger',
+    title: 'Fees per ledger',
     description: 'Total fees in the latest 50 stored ledgers',
     chart: 'line',
     sql: `SELECT block_number AS ledger, total_fees

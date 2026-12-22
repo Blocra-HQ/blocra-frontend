@@ -97,8 +97,8 @@ function Steps({ items }: { items: ReactNode[] }) {
 }
 
 const QUICK = [
-  { to: "/app", icon: Gauge, title: "See the network live", body: "Stellar's latest ledgers: activity, fees, success rate, capacity." },
-  { to: "/app/contracts", icon: Activity, title: "Analyze a contract", body: "Paste a Soroban contract id and see who uses it and how." },
+  { to: "/app", icon: Gauge, title: "See the network live", body: "The latest ledgers: activity, fees, success rate, capacity." },
+  { to: "/app/contracts", icon: Activity, title: "Analyze a contract", body: "Paste a contract id and see who uses it and how." },
   { to: "/app/reports", icon: FileBarChart, title: "Get a traction report", body: "A signed usage report for any period, ready to share." },
 ];
 
@@ -156,10 +156,9 @@ export default function Docs() {
         <article className="min-w-0 max-w-4xl space-y-10">
           <Section id="start" title="Getting started" icon={Rocket}>
             <p>
-              <strong>BlocRA</strong> is blockchain analytics built Stellar first. It collects every Stellar ledger, so you can watch
-              the network live, see how any Soroban contract or Stellar asset is used, and produce traction reports that BlocRA
-              signs, so anyone can check that the numbers weren't changed. 36 other chains (Starknet, Solana, EVM networks and
-              Cosmos chains) are there for comparison.
+              <strong>BlocRA</strong> is analytics you can verify. It collects every ledger, so you can watch
+              the network live, see how any smart contract or asset is used, and produce traction reports that BlocRA
+              signs, so anyone can check that the numbers weren't changed.
             </p>
             <div className="grid gap-3 sm:grid-cols-3 stagger">
               {QUICK.map((q) => (
@@ -186,7 +185,7 @@ export default function Docs() {
             </p>
             <div className="grid gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] sm:items-stretch">
               {[
-                { to: "/app", icon: Gauge, step: "Explore", page: "Dashboard", body: "What is happening on Stellar right now." },
+                { to: "/app", icon: Gauge, step: "Explore", page: "Dashboard", body: "What is happening on the network right now." },
                 { to: "/app/contracts", icon: Activity, step: "Analyze", page: "Contract Analysis", body: "Who uses one contract, and how." },
                 { to: "/app/reports", icon: FileBarChart, step: "Report", page: "Reports", body: "A signed usage report for any period." },
                 { to: "/verify", icon: ShieldCheck, step: "Verify", page: "Verify Report", body: "Anyone checks the report is genuine." },
@@ -208,7 +207,7 @@ export default function Docs() {
               <div className="rounded-xl border p-4">
                 <p className="flex items-center gap-2 font-semibold text-foreground"><Rocket className="h-4 w-4" /> A project team</p>
                 <p className="mt-1 text-sm">Analyzes its contract, builds a traction report for a grant or investor update, downloads the signed file and
-                optionally publishes it on Stellar. Pages: Contract Analysis → Reports.</p>
+                optionally publishes it on-chain. Pages: Contract Analysis → Reports.</p>
               </div>
               <div className="rounded-xl border p-4">
                 <p className="flex items-center gap-2 font-semibold text-foreground"><Users className="h-4 w-4" /> A reviewer or investor</p>
@@ -222,7 +221,7 @@ export default function Docs() {
             <ol className="list-decimal space-y-1 pl-5">
               <li><strong>Build</strong> on Reports: choose a contract or asset and a time frame.</li>
               <li><strong>Download</strong> the signed <C>.md</C> (readable, verifiable) or <C>.json</C> (data). The PDF is for reading only.</li>
-              <li><strong>Publish</strong> (optional): record the file's fingerprint on Stellar with your Varial wallet.</li>
+              <li><strong>Publish</strong> (optional): record the file's fingerprint on-chain with your Varial wallet.</li>
               <li><strong>Verify</strong>: whoever receives the file checks it on Verify Report or with <C>blocra verify</C>.</li>
             </ol>
           </Section>
@@ -230,17 +229,17 @@ export default function Docs() {
           <Section id="dashboard" title="Network dashboard" icon={Gauge}>
             <p>
               The home page shows the selected chain's latest ledger (or block) and charts of recent ones. Pick the chain in the
-              sidebar. On Stellar it refreshes every 10 seconds, on other chains every 30; you can change that in Settings.
+              sidebar. It refreshes every 10 seconds; you can change that in Settings.
             </p>
             <Terms
               items={[
                 ["Total transactions", "Transactions in the latest ledger, successful and failed."],
                 ["Active users", "Different accounts that sent a transaction in the ledger."],
-                ["Operations", "Operations applied (a Stellar transaction holds one or more)."],
+                ["Operations", "Operations applied (a transaction holds one or more)."],
                 ["Fees", "Fees paid in the ledger, in XLM (or the chain's fee token)."],
                 ["Success rate", "Share of transactions that succeeded."],
-                ["Ledger utilization", "Operations in the ledger's transaction set out of its limit (1,000 on Stellar mainnet). On EVM chains: gas used of the gas limit."],
-                ["Ledger time", "Seconds between the last two ledgers (about 5–6 s on Stellar)."],
+                ["Ledger utilization", "Operations in the ledger's transaction set out of its limit (1,000 on mainnet)."],
+                ["Ledger time", "Seconds between the last two ledgers (about 5–6 s)."],
               ]}
             />
             <p>
@@ -252,21 +251,20 @@ export default function Docs() {
           <Section id="contracts" title="Contract Analysis" icon={Activity}>
             <Steps
               items={[
-                <>Open <Link className="text-foreground underline" to="/app/contracts">Contract Analysis</Link>. With Stellar selected, pick one of the most active contracts or paste a contract id (it starts with <C>C</C>).</>,
+                <>Open <Link className="text-foreground underline" to="/app/contracts">Contract Analysis</Link>. Pick one of the most active contracts or paste a contract id (it starts with <C>C</C>).</>,
                 <>Optionally give it a name, or add more contracts to compare them.</>,
                 <>Press <strong>Analyze</strong>. BlocRA reads the contract's events and shows its event mix, users, transfer volume, top callers and activity over time.</>,
                 <>Export the events as CSV or JSON, or open the results in the Dashboard Builder to keep them.</>,
               ]}
             />
             <p>
-              Other chains work the same way with their own address format (for example <C>0x…</C> on EVM chains). Stellar contracts
-              also get a verifiable traction report: use the link under the results or the Reports page.
+              Every contract also gets a verifiable traction report: use the link under the results or the Reports page.
             </p>
           </Section>
 
           <Section id="reports" title="Traction reports" icon={FileBarChart}>
             <p>
-              A traction report shows how much a Soroban contract or a Stellar asset is really used, computed by BlocRA from every
+              A traction report shows how much a smart contract or an asset is really used, computed by BlocRA from every
               ledger and signed with BlocRA's key. Projects share them with grant reviewers, investors and users.
             </p>
             <Steps
@@ -294,9 +292,9 @@ export default function Docs() {
               found automatically. List only relayers that sign everything themselves, so their calls are reported separately instead of
               counting as one very active user.
             </p>
-            <h3>Publishing on Stellar</h3>
+            <h3>Publishing on-chain</h3>
             <p>
-              <strong>Publish on Stellar</strong> records the exported file's fingerprint (sha256) in BlocRA's report registry contract,
+              <strong>Publish</strong> records the exported file's fingerprint (sha256) in BlocRA's report registry contract,
               signed with your Varial wallet. It's optional: a signed report is valid without it, but publishing gives a public,
               timestamped record that you can also revoke.
             </p>
@@ -309,7 +307,7 @@ export default function Docs() {
             <Terms
               items={[
                 ["Signature", <>For <C>.md</C> and <C>.json</C> files: the report was signed by BlocRA's key and not a character was changed since. Editing one number makes it fail.</>],
-                ["Registry", "For any file, PDF included: whether this exact file was published on Stellar, by whom and when, and whether it was revoked."],
+                ["Registry", "For any file, PDF included: whether this exact file was published on-chain, by whom and when, and whether it was revoked."],
               ]}
             />
             <p>
@@ -321,13 +319,13 @@ export default function Docs() {
             <p>
               The <strong>Query Editor</strong> runs SQL over the data BlocRA collects (ledgers, transactions, operations, contract
               events and daily totals); the editor lists every table and column. Save queries to your <strong>Library</strong>, then turn
-              them into charts and KPI widgets in the <strong>Dashboard Builder</strong>, or start from the ready-made <strong>Stellar Network Pulse</strong> template. Signed out, dashboards save in this browser; signed in, they save to your account.
+              them into charts and KPI widgets in the <strong>Dashboard Builder</strong>, or start from the ready-made <strong>Network Pulse</strong> template. Signed out, dashboards save in this browser; signed in, they save to your account.
             </p>
           </Section>
 
           <Section id="account" title="Account & wallet" icon={Wallet}>
             <p>
-              Sign in with an email and password, or with the <strong>Varial</strong> Stellar wallet (the wallet button at the top):
+              Sign in with an email and password, or with the <strong>Varial</strong> wallet (the wallet button at the top):
               Varial signs a one-time message, no transaction and no fee. Browsing and building never need an account. Signed in, your dashboards are kept with your account and you can
               set your avatar and name in Settings.
             </p>
@@ -346,10 +344,9 @@ export default function Docs() {
 
           <Section id="data" title="Where the data comes from" icon={Layers}>
             <ul className="list-disc space-y-2 pl-5">
-              <li><strong>Stellar:</strong> the backend reads every ledger from Horizon and contract events from Stellar RPC as they close, and stores them.</li>
+              <li><strong>Ledgers:</strong> the backend reads every ledger and its contract events as the network closes them, and stores them.</li>
               <li><strong>Coverage:</strong> figures start when collection started. Reports say how much of their period is covered; a 30-day report is complete once BlocRA has collected for 30 days.</li>
               <li><strong>Retention:</strong> individual operations are kept for 24 hours and contract events for 72 hours; daily totals per contract, asset and account are kept, which is what longer reports use.</li>
-              <li><strong>Other chains:</strong> read live from public RPC endpoints (a verified list, plus yours from Settings).</li>
             </ul>
           </Section>
 
@@ -415,10 +412,10 @@ blocra verify report.md`}</Code>
             <Accordion type="single" collapsible className="rounded-xl border px-4">
               {[
                 ["Is BlocRA free?", "Yes. Browsing, analysis, reports and verification are free."],
-                ["Which wallets work?", "Varial, the Stellar wallet. Sign-in and publishing happen on Stellar whichever chain you analyze."],
+                ["Which wallets work?", "Varial. Signing in and publishing both use it."],
                 ["Can a project fake its numbers in a report?", "No. Reports are computed by BlocRA, not by the project, and signed. Changing any figure in the file makes verification fail."],
                 ["Why does a figure show “—”?", "The source didn't return it exactly (for example an RPC that skips a field). BlocRA shows a dash instead of guessing."],
-                ["Is my file uploaded when I verify it?", "No. Verification runs in your browser; only the file's fingerprint is looked up on Stellar."],
+                ["Is my file uploaded when I verify it?", "No. Verification runs in your browser; only the file's fingerprint is looked up on-chain."],
                 ["Can I export data?", "Contract Analysis exports CSV, JSON and images; reports download as signed Markdown and JSON, and as PDF."],
               ].map(([q, a]) => (
                 <AccordionItem key={q} value={q}>

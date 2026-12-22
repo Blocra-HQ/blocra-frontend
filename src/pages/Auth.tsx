@@ -238,10 +238,10 @@ export default function Auth() {
           <span className="text-xl font-bold tracking-tight">BlocRA</span>
         </Link>
         <div className="relative space-y-8 animate-fade-up">
-          <h1 className="max-w-md text-4xl font-bold leading-tight tracking-tight">Stellar analytics you can prove.</h1>
+          <h1 className="max-w-md text-4xl font-bold leading-tight tracking-tight">Analytics you can prove.</h1>
           <ul className="space-y-4 text-zinc-300">
             {[
-              [Activity, 'Watch every Stellar ledger live, and analyze any Soroban contract.'],
+              [Activity, 'Watch every ledger live, and analyze any smart contract.'],
               [FileBarChart, 'Build traction reports for any period, signed by BlocRA.'],
               [ShieldCheck, 'Anyone can verify a report: change one number and it fails.'],
             ].map(([Icon, text]) => {
@@ -257,7 +257,7 @@ export default function Auth() {
         </div>
         <div className="relative rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur">
           <p className="flex items-center gap-2 text-xs uppercase tracking-wider text-zinc-400">
-            <span className={`h-2 w-2 rounded-full ${live ? 'bg-green-400 animate-pulse' : 'bg-zinc-500'}`} /> Stellar mainnet, latest ledger
+            <span className={`h-2 w-2 rounded-full ${live ? 'bg-green-400 animate-pulse' : 'bg-zinc-500'}`} /> Latest ledger
           </p>
           {live ? (
             <div className="mt-3 grid grid-cols-3 gap-4">
@@ -331,7 +331,7 @@ export default function Auth() {
                 {capsLock && <p className="text-xs text-amber-600">Caps Lock is on.</p>}
                 {forgotOpen && (
                   <p className="rounded-md bg-muted/60 p-2.5 text-xs text-muted-foreground animate-fade-in">
-                    Password reset by email isn't available yet. If your Stellar wallet is linked, continue with Varial below; otherwise send us a note from Settings → Help & feedback.
+                    Password reset by email isn't available yet. If your wallet is linked, continue with Varial below; otherwise send us a note from Settings → Help & feedback.
                   </p>
                 )}
               </div>
@@ -389,7 +389,7 @@ export default function Auth() {
 
           <div className="space-y-3">
             <Button type="button" variant="outline" className={`${field} w-full`} onClick={walletSignIn} disabled={walletBusy}>
-              {walletBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />} Continue with Varial (Stellar wallet)
+              {walletBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />} Continue with your Varial wallet
             </Button>
             {googleClientId && <div ref={googleButtonRef} className="flex justify-center" />}
           </div>

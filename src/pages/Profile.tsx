@@ -93,7 +93,7 @@ export default function Profile() {
             <UserAvatar seed={seed} picture={user?.profile_picture} size="xl" className="ring-4 ring-background shadow-xl animate-pop-in" />
             <div className="pb-1">
               <h2 className="text-2xl font-bold tracking-tight">{name}</h2>
-              <p className="text-sm text-muted-foreground">{user?.email ?? "Signed in with a Stellar wallet"}</p>
+              <p className="text-sm text-muted-foreground">{user?.email ?? "Signed in with a wallet"}</p>
               {address && (
                 <a href={`${EXPLORER_URL}/account/${address}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground">
                   {address.slice(0, 6)}…{address.slice(-6)} <ExternalLink className="h-3 w-3" />

@@ -125,7 +125,7 @@ export default function VerifyReport() {
             <span className="text-base font-medium">{dragging ? "Drop it here" : "Drop a report file, or click to choose"}</span>
             <span className="max-w-md text-sm text-muted-foreground">
               .md and .json reports are checked against BlocRA's signature. Any file, PDF and DOCX included, is looked up in the
-              registry on Stellar {STELLAR_NETWORK}. The file never leaves your browser.
+              registry on {STELLAR_NETWORK}. The file never leaves your browser.
             </span>
             <input
               type="file"
@@ -218,7 +218,7 @@ export default function VerifyReport() {
           <CardHeader>
             <CardTitle className="text-base">On-chain registry ({STELLAR_NETWORK})</CardTitle>
             <CardDescription>
-              Whether this exact file's sha256 was published to BlocRA's report registry on Stellar. Optional: a signed report is valid
+              Whether this exact file's sha256 was published to BlocRA's report registry on-chain. Optional: a signed report is valid
               without it.
             </CardDescription>
           </CardHeader>
@@ -227,7 +227,7 @@ export default function VerifyReport() {
             {result.registry.state === "error" && (
               <p className="text-destructive">
                 {/MissingValue|non-existent contract|contract not found/i.test(result.registry.message)
-                  ? `No report registry was found at this site's registry address on Stellar ${STELLAR_NETWORK}. The site's network and registry settings (VITE_STELLAR_NETWORK, VITE_REPORT_REGISTRY_CONTRACT_ID) need to match where the registry is deployed. The signature check above does not depend on it.`
+                  ? `No report registry was found at this site's registry address on ${STELLAR_NETWORK}. The site's network and registry settings (VITE_STELLAR_NETWORK, VITE_REPORT_REGISTRY_CONTRACT_ID) need to match where the registry is deployed. The signature check above does not depend on it.`
                   : `Lookup failed: ${result.registry.message}`}
               </p>
             )}
@@ -290,7 +290,7 @@ export default function VerifyReport() {
               <div className="flex gap-3">
                 <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-sky-600" />
                 <p>
-                  <span className="font-medium">Registry.</span> <span className="text-muted-foreground">Whether this exact file was published on Stellar, by whom and when. Optional: a signed report is valid without it.</span>
+                  <span className="font-medium">Registry.</span> <span className="text-muted-foreground">Whether this exact file was published on-chain, by whom and when. Optional: a signed report is valid without it.</span>
                 </p>
               </div>
             </CardContent>
