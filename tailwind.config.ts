@@ -19,7 +19,21 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ["Outfit", "sans-serif"],
+				sans: ["Outfit", "ui-sans-serif", "system-ui", "sans-serif"],
+				mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+			},
+			fontSize: {
+				// The type scale in DESIGN.md §3; nothing outside it in new code.
+				display: ["3.5rem", { lineHeight: "1.05", fontWeight: "600", letterSpacing: "-0.02em" }],
+				h1: ["1.75rem", { lineHeight: "1.2", fontWeight: "600", letterSpacing: "-0.01em" }],
+				h2: ["1.25rem", { lineHeight: "1.3", fontWeight: "600" }],
+				h3: ["1rem", { lineHeight: "1.4", fontWeight: "600" }],
+				body: ["0.875rem", { lineHeight: "1.55" }],
+				small: ["0.75rem", { lineHeight: "1.45", fontWeight: "500" }],
+				figure: ["1.75rem", { lineHeight: "1.1", fontWeight: "600" }],
+			},
+			boxShadow: {
+				pop: "var(--shadow-pop)",
 			},
 			colors: {
 				border: 'hsl(var(--border))',
@@ -65,7 +79,28 @@ export default {
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
 				},
+				verified: {
+					DEFAULT: 'hsl(var(--verified))',
+					foreground: 'hsl(var(--verified-foreground))'
+				},
+				danger: 'hsl(var(--danger))',
+				warning: 'hsl(var(--warning))',
+				info: 'hsl(var(--info))',
+				link: 'hsl(var(--link))',
+				brand: {
+					ink: 'hsl(var(--ink))',
+					paper: 'hsl(var(--paper))',
+					indigo: 'hsl(var(--indigo-500))',
+					blue: 'hsl(var(--blue-500))',
+					teal: 'hsl(var(--teal-500))'
+				},
 				chart: {
+					1: 'hsl(var(--chart-1))',
+					2: 'hsl(var(--chart-2))',
+					3: 'hsl(var(--chart-3))',
+					4: 'hsl(var(--chart-4))',
+					5: 'hsl(var(--chart-5))',
+					grid: 'hsl(var(--chart-grid))',
 					primary: 'hsl(var(--chart-primary))',
 					secondary: 'hsl(var(--chart-secondary))',
 					tertiary: 'hsl(var(--chart-tertiary))',
@@ -109,6 +144,10 @@ export default {
 					from: { opacity: '0', transform: 'scale(0.96)' },
 					to: { opacity: '1', transform: 'scale(1)' }
 				},
+				'ledger-ping': {
+					'0%': { transform: 'scale(1)', opacity: '0.7' },
+					'100%': { transform: 'scale(2.6)', opacity: '0' }
+				},
 				'pulse-ring': {
 					'0%': { boxShadow: '0 0 0 0 hsl(var(--ring) / 0.45)' },
 					'70%': { boxShadow: '0 0 0 10px hsl(var(--ring) / 0)' },
@@ -121,7 +160,8 @@ export default {
 				'fade-up': 'fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both',
 				'fade-in': 'fade-in 0.25s ease-out both',
 				'pop-in': 'pop-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both',
-				'pulse-ring': 'pulse-ring 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite'
+				'pulse-ring': 'pulse-ring 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+				'ledger-ping': 'ledger-ping 0.6s ease-out 1'
 			}
 		}
 	},
