@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { useAuth, type Provider } from "@/contexts/AuthContext";
 import { apiClient } from "@/lib/api";
+import { AuthBackdrop } from "@/components/brand/AuthBackdrop";
 
 /** Messages for the `?error=` codes the backend's OAuth callback sends. */
 const ERRORS: Record<string, string> = {
@@ -82,8 +83,9 @@ export default function Auth() {
   };
 
   return (
-    <main className="ambient relative flex min-h-screen items-center justify-center px-5 py-16">
-      <div className="glass-strong w-full max-w-sm rounded-[1.75rem] p-8 sm:p-10">
+    <main className="ambient relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-16">
+      <AuthBackdrop />
+      <div className="glass-strong relative w-full max-w-sm rounded-[1.75rem] p-8 sm:p-10">
         <Link to="/" className="mb-8 flex items-center gap-2.5">
           <img src="/logo.svg" alt="" className="h-8 w-8" />
           <span className="text-lg font-semibold tracking-tight">BlocRA</span>
