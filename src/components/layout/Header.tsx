@@ -66,7 +66,7 @@ export function Header({ title, subtitle }: HeaderProps) {
 
 
   return (
-    <header className="print:hidden sticky top-0 z-30 w-full h-16 border-b border-border bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="glass-strong print:hidden sticky top-0 z-30 w-full h-16 border-b">
       <div className="flex h-full items-center justify-between gap-2 px-3 sm:px-4 lg:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={toggleSidebar} aria-label="Open menu">

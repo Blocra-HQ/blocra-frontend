@@ -217,7 +217,7 @@ function EndpointCard({ e, contractId }: { e: Endpoint; contractId: string }) {
   };
 
   return (
-    <article id={e.id} className="scroll-mt-24 rounded-[var(--radius)] border border-border/60 bg-card p-5">
+    <article id={e.id} className="scroll-mt-24 glass rounded-[var(--radius)] p-5">
       <div className="flex flex-wrap items-center gap-2">
         <span className={cn("rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold", METHOD_STYLE[e.method])}>{e.method}</span>
         <code className="font-mono text-body">{e.path}</code>
@@ -306,14 +306,14 @@ export default function ApiReference() {
               Every figure in BlocRA comes from these endpoints. Responses are JSON. Public endpoints need no key; account endpoints need a signed-in session.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-[var(--radius)] border border-border/60 bg-card p-4">
+              <div className="glass rounded-[var(--radius)] p-4">
                 <p className="text-small font-semibold text-sys-blue">Base URL</p>
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <code className="truncate font-mono text-body">{apiBase()}</code>
                   <CopyButton text={apiBase()} />
                 </div>
               </div>
-              <label className="rounded-[var(--radius)] border border-border/60 bg-card p-4">
+              <label className="glass rounded-[var(--radius)] p-4">
                 <span className="text-small font-semibold text-sys-purple">Contract id used in examples</span>
                 <Input value={contractId} onChange={(ev) => setContractId(ev.target.value.trim())} placeholder="C…" className="mt-1 h-8 font-mono text-small" />
               </label>

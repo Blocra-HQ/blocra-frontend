@@ -107,14 +107,14 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
 
       <aside
         className={cn(
-          "fixed left-0 top-0 z-40 h-[100dvh] w-64 border-r border-sidebar-border bg-sidebar/80 text-sidebar-foreground backdrop-blur-2xl backdrop-saturate-150 transition-transform duration-300 ease-out print:hidden",
+          "fixed left-0 top-0 z-40 h-[100dvh] w-64 glass-strong border-r text-sidebar-foreground transition-transform duration-300 ease-out print:hidden",
           isOpen ? "translate-x-0 shadow-2xl lg:shadow-none" : "-translate-x-full lg:translate-x-0",
           className,
         )}
         aria-label="Main navigation"
       >
         <div className="flex h-full flex-col">
-          <div className="flex h-16 items-center justify-between gap-3 border-b border-border px-4">
+          <div className="flex h-16 items-center justify-between gap-3 px-4">
             <Link to="/app" onClick={closeSidebar} className="flex items-center gap-3">
               <img src="/logo.svg" alt="" className="h-9 w-9" />
               <span className="text-lg font-semibold tracking-tight">BlocRA</span>
@@ -128,7 +128,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
             {pill && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 right-3 rounded-lg bg-muted transition-all duration-300 ease-out"
+                className="pointer-events-none absolute left-3 right-3 rounded-lg bg-white/[0.08] ring-1 ring-inset ring-white/[0.06] transition-all duration-300 ease-out"
                 style={{ top: pill.top, height: pill.height }}
               />
             )}
@@ -167,7 +167,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
             ))}
           </nav>
 
-          <div className="border-t border-border p-3">
+          <div className="border-t border-white/[0.06] p-3">
             {signedIn ? (
               <button
                 type="button"

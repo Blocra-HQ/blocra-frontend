@@ -100,7 +100,7 @@ export default function Overview() {
         </h2>
         <div className="grid gap-3 md:grid-cols-3">
           {ACTIONS.map((a) => (
-            <Link key={a.to} to={a.to} className="group rounded-[var(--radius)] border bg-card p-4 transition-colors hover:border-foreground/25">
+            <Link key={a.to} to={a.to} className="glass glass-hover group rounded-[var(--radius)] p-4">
               <a.icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               <p className="mt-3 text-h3">{a.title}</p>
               <p className="mt-1 text-body text-muted-foreground">{a.body}</p>

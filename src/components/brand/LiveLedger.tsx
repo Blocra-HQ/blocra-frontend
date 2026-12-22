@@ -61,7 +61,7 @@ export function LiveLedger({ className }: { className?: string }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span role="status" aria-label={label} className={cn("hidden items-center gap-2 rounded-md border px-2.5 py-1 sm:inline-flex", className)}>
+        <span role="status" aria-label={label} className={cn("hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 sm:inline-flex", className)}>
           <span className="relative flex h-2 w-2">
             <span key={pulse} className={cn("absolute inline-flex h-full w-full rounded-full opacity-0", !stale && pulse > 0 && "animate-ledger-ping bg-chart-1")} />
             <span className={cn("relative inline-flex h-2 w-2 rounded-full", stale ? "bg-warning" : "bg-chart-1")} />

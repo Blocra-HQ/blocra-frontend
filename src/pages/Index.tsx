@@ -194,7 +194,7 @@ const Index = () => {
           Hover a chart to see exact values.
         </PageTip>
         {/* Chain Info Banner */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 bg-card border rounded-[var(--radius)]">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 glass rounded-[var(--radius)]">
           <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
             <div className="flex items-center gap-2">
               <div className={`w-2 h-2 rounded-full flex-shrink-0 ${error ? 'bg-danger' : 'bg-chart-1'}`}></div>

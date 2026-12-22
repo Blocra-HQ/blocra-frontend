@@ -21,7 +21,7 @@ export function Page({
   const { prefs } = usePreferences();
   const compact = prefs.density === "compact";
   return (
-    <div className="min-h-screen bg-background text-foreground print:bg-white">
+    <div className="min-h-screen text-foreground print:bg-white">
       <Header title={title} subtitle={subtitle} />
       <main
         className={cn(
@@ -43,9 +43,9 @@ export function PageTip({ id, title, children }: { id: string; title: string; ch
   return (
     <div
       role="note"
-      className="print:hidden flex items-start gap-3 rounded-[var(--radius)] border bg-card p-3 sm:p-4 animate-pop-in"
+      className="glass print:hidden flex items-start gap-3 rounded-[var(--radius)] p-3 sm:p-4 animate-pop-in"
     >
-      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border text-muted-foreground">
+      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sys-yellow text-black">
         <Lightbulb className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1 text-sm">

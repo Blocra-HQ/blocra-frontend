@@ -37,7 +37,7 @@ export function DataTable<T>({
       <div className="hidden overflow-auto sm:block" style={{ maxHeight }}>
         <table className="w-full border-collapse text-body">
           {caption && <caption className="sr-only">{caption}</caption>}
-          <thead className="sticky top-0 z-10 bg-card">
+          <thead className="glass-strong sticky top-0 z-10">
             <tr className="border-b">
               {columns.map((c) => (
                 <th key={c.key} scope="col" className={cn("whitespace-nowrap px-3 py-2 text-small font-medium text-muted-foreground", c.numeric ? "text-right" : "text-left")}>

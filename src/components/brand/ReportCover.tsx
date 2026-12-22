@@ -42,7 +42,7 @@ export function ReportCover({
   extra?: ReactNode;
 }) {
   return (
-    <section className="space-y-6 rounded-[var(--radius)] border bg-card p-5 sm:p-8" aria-label="Report cover">
+    <section className="space-y-6 glass rounded-[var(--radius)] p-5 sm:p-8" aria-label="Report cover">
       <header className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <p className="text-small uppercase tracking-wider text-muted-foreground">Proof Report</p>

@@ -44,10 +44,10 @@ function useRecentLedgers() {
 }
 
 const CHAPTERS = [
-  { title: "Every ledger, as it closes.", lead: "Every ledger,", accent: "as it closes.", grad: "from-sys-blue to-sys-cyan", body: "BlocRA reads each ledger as the network closes it: transactions, operations, fees and smart contract calls, credited to the account that authorised them." },
-  { title: "Turned into charts you can read.", lead: "Turned into", accent: "charts you can read.", grad: "from-sys-purple to-sys-pink", body: "Ask in SQL, pick a template, or open a contract. Figures carry their unit, their source and how much of the period BlocRA actually holds." },
-  { title: "Laid beside what your backend says.", lead: "Laid beside", accent: "what your backend says.", grad: "from-sys-orange to-sys-red", body: "Connect your own API or database. BlocRA lines the two up day by day and shows every mismatch, so nobody has to take a number on trust." },
-  { title: "Sealed with an on-chain fingerprint.", lead: "Sealed with an", accent: "on-chain fingerprint.", grad: "from-sys-green to-sys-mint", body: "Export a Proof Report. BlocRA signs it, and you can record its fingerprint in an on-chain registry, where anyone can verify it." },
+  { title: "Every ledger, as it closes.", lead: "Every ledger,", accent: "as it closes.", body: "BlocRA reads each ledger as the network closes it: transactions, operations, fees and smart contract calls, credited to the account that authorised them." },
+  { title: "Turned into charts you can read.", lead: "Turned into", accent: "charts you can read.", body: "Ask in SQL, pick a template, or open a contract. Figures carry their unit, their source and how much of the period BlocRA actually holds." },
+  { title: "Laid beside what your backend says.", lead: "Laid beside", accent: "what your backend says.", body: "Connect your own API or database. BlocRA lines the two up day by day and shows every mismatch, so nobody has to take a number on trust." },
+  { title: "Sealed with an on-chain fingerprint.", lead: "Sealed with an", accent: "on‑chain fingerprint.", body: "Export a Proof Report. BlocRA signs it, and you can record its fingerprint in an on-chain registry, where anyone can verify it." },
 ];
 
 /* ---------- The visual: one SVG, four states ---------- */
@@ -80,16 +80,17 @@ function StoryVisual({ stage, ledgers }: { stage: number; ledgers: Ledger[] | nu
 
   return (
     <figure className="w-full">
-      <div className="relative overflow-hidden rounded-[var(--radius)] border bg-card">
+      <div className="relative overflow-hidden glass rounded-[var(--radius)]">
         <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`${CHAPTERS[stage].title} ${caption}`}>
           {/* gridlines */}
-          {[110, 170, 230].map((y) => (
-            <line key={y} x1="24" x2={W - 24} y1={y} y2={y} stroke="hsl(var(--chart-grid))" strokeOpacity="0.6" />
-          ))}
+          <g className="story-layer" style={{ opacity: stage === 0 ? 0 : 1 }}>
+            {[110, 170, 230].map((y) => (
+              <line key={y} x1="24" x2={W - 24} y1={y} y2={y} stroke="hsl(var(--chart-grid))" strokeOpacity="0.6" />
+            ))}
+          </g>
 
           {/* Chapter 1: ledger rows */}
           <g className="story-layer" style={{ opacity: stage === 0 ? 1 : 0, transform: stage === 0 ? "none" : "translateY(-12px)" }}>
-            <rect x="0" y="0" width={W} height={H} fill="hsl(var(--card))" />
             <g className="fill-muted-foreground" fontSize="11" fontFamily="SF Mono, ui-monospace, JetBrains Mono, monospace">
               <text x="28" y="40">LEDGER</text>
               <text x="220" y="40">TXS</text>
@@ -97,7 +98,7 @@ function StoryVisual({ stage, ledgers }: { stage: number; ledgers: Ledger[] | nu
             </g>
             {(rows.length ? rows : Array.from({ length: 6 }, () => null)).map((r, i) => (
               <g key={i} style={{ transitionDelay: `${i * 60}ms` }} className="story-layer">
-                <rect x="16" y={56 + i * 44} width={W - 32} height="36" rx="6" fill="hsl(var(--muted))" fillOpacity={i === 0 ? 0.9 : 0.45} />
+                <rect x="16" y={56 + i * 44} width={W - 32} height="36" rx="6" className="fill-foreground" fillOpacity={i === 0 ? 0.08 : 0.035} />
                 {r ? (
                   <text x="28" y={79 + i * 44} fontSize="14" fontFamily="SF Mono, ui-monospace, JetBrains Mono, monospace" className="fill-foreground">
                     {r.n.toLocaleString().padEnd(16, " ")}
@@ -154,9 +155,10 @@ function StoryVisual({ stage, ledgers }: { stage: number; ledgers: Ledger[] | nu
 
           {/* Chapter 4: the seal */}
           <g className="story-layer" style={{ opacity: stage === 3 ? 1 : 0, transform: stage === 3 ? "scale(1)" : "scale(1.08)", transformOrigin: `${W - 92}px 92px` }}>
-            <circle cx={W - 92} cy="92" r="56" fill="hsl(var(--card))" stroke="hsl(var(--verified))" strokeWidth="2" />
+            <circle cx={W - 92} cy="92" r="56" fill="hsl(var(--background))" fillOpacity="0.9" stroke="hsl(var(--verified))" strokeWidth="2" />
             <circle cx={W - 92} cy="92" r="46" fill="none" stroke="hsl(var(--verified) / 0.4)" strokeDasharray="3 4" />
             <path d={`M${W - 112},92 l13,13 l27,-28`} fill="none" stroke="hsl(var(--verified))" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x={W - 160} y="153" width="136" height="22" rx="11" fill="hsl(var(--background))" fillOpacity="0.85" />
             <text x={W - 92} y="168" textAnchor="middle" fontSize="12" className="fill-verified" fontFamily="-apple-system, Inter, sans-serif" fontWeight="600">
               Verified on-chain
             </text>
@@ -209,9 +211,10 @@ export default function Landing() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen text-foreground">
+      <div className="ambient" aria-hidden="true" />
       {/* Top bar */}
-      <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+      <header className="glass-strong sticky top-0 z-40 border-x-0 border-t-0 border-b">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5" aria-label="BlocRA home">
             <img src="/logo.svg" alt="" className="h-7 w-7" />
@@ -248,11 +251,11 @@ export default function Landing() {
                 <p className="num mb-4 text-small text-muted-foreground">0{i + 1} / 04</p>
                 {i === 0 ? (
                   <h1 className="font-display text-balance text-[2.75rem] font-bold leading-[1.04] tracking-[-0.035em] sm:text-display">
-                    {c.lead} <span className={cn("bg-gradient-to-r bg-clip-text text-transparent", c.grad)}>{c.accent}</span>
+                    {c.lead} <span className="text-muted-foreground">{c.accent}</span>
                   </h1>
                 ) : (
                   <h2 className="font-display text-balance text-[2.25rem] font-bold leading-[1.06] tracking-[-0.03em] sm:text-[3.25rem]">
-                    {c.lead} <span className={cn("bg-gradient-to-r bg-clip-text text-transparent", c.grad)}>{c.accent}</span>
+                    {c.lead} <span className="text-muted-foreground">{c.accent}</span>
                   </h2>
                 )}
                 <p className="mt-5 max-w-md text-[1.0625rem] leading-relaxed text-muted-foreground">{c.body}</p>
@@ -290,8 +293,8 @@ export default function Landing() {
           <h2 id="for" className="text-h1">Who it's for</h2>
           <div className="mt-8 grid gap-3 sm:grid-cols-3">
             {FOR.map((f) => (
-              <div key={f.title} className="rounded-[var(--radius)] border border-border/60 bg-card p-6 transition-transform duration-300 hover:-translate-y-1">
-                <h3 className="text-h3" style={{ color: `hsl(var(--${f.color}))` }}>{f.title}</h3>
+              <div key={f.title} className="glass glass-hover rounded-[var(--radius)] p-6">
+                <h3 className="text-h3">{f.title}</h3>
                 <p className="mt-2 text-body text-muted-foreground">{f.body}</p>
               </div>
             ))}
