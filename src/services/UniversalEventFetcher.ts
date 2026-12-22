@@ -5,7 +5,6 @@
 
 import { ChainConfig } from '@/config/chains';
 import { buildApiUrl } from '@/config/api';
-import { alchemyTransactionFetcher } from './AlchemyTransactionFetcher';
 
 export interface UniversalEvent {
   blockNumber: number;
@@ -348,6 +347,8 @@ export class UniversalEventFetcher {
         let allTransactions: Transaction[] = [];
         
         // SPEED OPTIMIZATION: Use backend API for instant transaction fetching
+        // EVM only, so the Alchemy fetcher loads as its own chunk on demand.
+        const { alchemyTransactionFetcher } = await import('./AlchemyTransactionFetcher');
         const alchemyChainId = alchemyTransactionFetcher.getAlchemyChainId(chain.name);
         const useBackendAPI = alchemyTransactionFetcher.isSupported(chain.name);
         
