@@ -1,10 +1,20 @@
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Users, Activity, FileText, TrendingUp, Eye } from 'lucide-react';
-import { buildApiUrl } from '@/config/api';
-import { logger } from '@/utils/logger';
+// Admin: sign-ups and where they come from, usage, users and feedback.
+// Only people whose verified email is in the server's ADMIN_EMAILS reach
+// this page (ProtectedRoute admin) or its data (the server checks again).
+import { useEffect, useState } from "react";
+import { Activity, FileText, Loader2, MessageSquare, Search, UserPlus, Users } from "lucide-react";
+import { Page } from "@/components/layout/Page";
+import { StatTile, EmptyState } from "@/components/brand";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { apiClient } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+interface ActivityLog {
+  id: number;
+  activity_type: string;
+  description: string;
+  created_at: string;
+}
 
 interface UserActivity {
   user_id: number;
@@ -17,338 +27,219 @@ interface UserActivity {
   recent_activities: ActivityLog[];
 }
 
-interface ActivityLog {
-  id: number;
-  user_id: number;
-  activity_type: string;
-  description: string;
-  ip_address: string | null;
-  created_at: string;
-}
-
 interface AdminStats {
   total_users: number;
   active_users_today: number;
   total_queries_today: number;
   total_reports_today: number;
-  most_queried_contracts: ContractStats[];
+  most_queried_contracts: { contract_address: string; query_count: number; unique_users: number }[];
 }
 
-interface ContractStats {
-  contract_address: string;
-  query_count: number;
-  unique_users: number;
+interface SourceCount {
+  value: string;
+  users: number;
+}
+
+interface SignupSources {
+  total_users: number;
+  last_30_days: number;
+  answered: number;
+  heard_about: SourceCount[];
+  utm_source: SourceCount[];
+  utm_campaign: SourceCount[];
+  referrer: SourceCount[];
+  landing_path: SourceCount[];
+  daily: SourceCount[];
+}
+
+interface Feedback {
+  id: number;
+  name: string;
+  email: string | null;
+  message: string;
+  page: string | null;
+  created_at: string;
+}
+
+const when = (s: string | null) => (s ? new Date(s.replace(" ", "T") + (s.endsWith("Z") ? "" : "Z")).toLocaleString() : "Never");
+
+/** A ranked list with proportional bars. */
+function Breakdown({ title, rows, empty, color }: { title: string; rows: SourceCount[]; empty: string; color: string }) {
+  const max = Math.max(1, ...rows.map((r) => r.users));
+  return (
+    <section className="glass rounded-[var(--radius)] p-5">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">{empty}</p>
+      ) : (
+        <ul className="mt-3 space-y-2.5">
+          {rows.map((r) => (
+            <li key={r.value} className="text-sm">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="truncate" title={r.value}>{r.value}</span>
+                <span className="num shrink-0 text-muted-foreground">{r.users.toLocaleString()}</span>
+              </div>
+              <div className="mt-1 h-1.5 rounded-full bg-foreground/[0.06]">
+                <div className="h-full rounded-full" style={{ width: `${(r.users / max) * 100}%`, background: `hsl(var(--${color}))` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 export default function AdminDashboard() {
-  const [password, setPassword] = useState('');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [token, setToken] = useState<string | null>(null);
   const [stats, setStats] = useState<AdminStats | null>(null);
-  const [users, setUsers] = useState<UserActivity[]>([]);
-  const [selectedUser, setSelectedUser] = useState<UserActivity | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
-
-    try {
-      logger.info('Admin login attempt');
-      const response = await fetch(buildApiUrl('admin/login'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        setToken(data.token);
-        setIsAuthenticated(true);
-        localStorage.setItem('admin_token', data.token);
-        logger.info('Admin login successful');
-        fetchDashboardData(data.token);
-      } else {
-        logger.warn('Admin login failed', data.message);
-        setError(data.message || 'Invalid password');
-      }
-    } catch (err) {
-      logger.error('Admin login error', err);
-      setError('Failed to connect to server');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const [feedback, setFeedback] = useState<{ id: number; name: string; email: string | null; message: string; page: string | null; created_at: string }[]>([]);
-
-  const fetchDashboardData = async (authToken: string) => {
-    try {
-      const [dashboardRes, usersRes, feedbackRes] = await Promise.all([
-        fetch(buildApiUrl('admin/dashboard'), {
-          headers: { 'Authorization': `Bearer ${authToken}` },
-        }),
-        fetch(buildApiUrl('admin/users'), {
-          headers: { 'Authorization': `Bearer ${authToken}` },
-        }),
-        fetch(buildApiUrl('admin/feedback?limit=50'), {
-          headers: { 'Authorization': `Bearer ${authToken}` },
-        }),
-      ]);
-      const feedbackData = await feedbackRes.json().catch(() => null);
-      if (feedbackData?.success) setFeedback(feedbackData.data);
-
-      const dashboardData = await dashboardRes.json();
-      const usersData = await usersRes.json();
-
-      if (dashboardData.success) {
-        setStats(dashboardData.data.stats);
-      }
-
-      if (usersData.success) {
-        setUsers(usersData.data);
-      }
-    } catch (err) {
-      logger.error('Failed to fetch dashboard data', err);
-    }
-  };
+  const [signups, setSignups] = useState<SignupSources | null>(null);
+  const [users, setUsers] = useState<UserActivity[] | null>(null);
+  const [feedback, setFeedback] = useState<Feedback[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
+  const [selected, setSelected] = useState<UserActivity | null>(null);
 
   useEffect(() => {
-    const savedToken = localStorage.getItem('admin_token');
-    if (savedToken) {
-      setToken(savedToken);
-      setIsAuthenticated(true);
-      fetchDashboardData(savedToken);
-    }
+    Promise.all([
+      apiClient.get<{ data: { stats: AdminStats } }>("/admin/dashboard"),
+      apiClient.get<{ data: SignupSources }>("/admin/signups"),
+      apiClient.get<{ data: UserActivity[] }>("/admin/users"),
+      apiClient.get<{ data: Feedback[] }>("/admin/feedback?limit=50"),
+    ])
+      .then(([d, s, u, f]) => {
+        setStats(d.data.stats);
+        setSignups(s.data);
+        setUsers(u.data);
+        setFeedback(f.data);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : "Could not load admin data"));
   }, []);
 
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) return 'Never';
-    return new Date(dateString).toLocaleString();
-  };
-
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle className="text-2xl text-center">Admin Login</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <Input
-                  type="password"
-                  placeholder="Enter admin password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full"
-                />
-              </div>
-              {error && (
-                <p className="text-red-500 text-sm">{error}</p>
-              )}
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? 'Logging in...' : 'Login'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  const shown = (users ?? []).filter((u) =>
+    `${u.email ?? ""} ${u.username ?? ""} ${u.user_id}`.toLowerCase().includes(filter.trim().toLowerCase()),
+  );
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-        <Button
-          variant="outline"
-          onClick={() => {
-            localStorage.removeItem('admin_token');
-            setIsAuthenticated(false);
-            setToken(null);
-          }}
-        >
-          Logout
-        </Button>
-      </div>
-
-      {/* Stats Overview */}
-      {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.total_users}</div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Active Today</CardTitle>
-              <Activity className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.active_users_today}</div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Queries Today</CardTitle>
-              <FileText className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.total_queries_today}</div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Reports Today</CardTitle>
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.total_reports_today}</div>
-            </CardContent>
-          </Card>
-        </div>
+    <Page title="Admin" subtitle="Sign-ups, usage and feedback">
+      {error && <p role="alert" className="mb-6 rounded-2xl bg-sys-red/10 px-4 py-3 text-sm text-sys-red">{error}</p>}
+      {!stats && !error && (
+        <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
       )}
 
-      {/* Most Queried Contracts */}
-      {stats && stats.most_queried_contracts.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Most Queried Contracts</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {stats.most_queried_contracts.map((contract, idx) => (
-                <div key={idx} className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                  <span className="font-mono text-sm truncate flex-1">
-                    {contract.contract_address.slice(0, 10)}...{contract.contract_address.slice(-8)}
-                  </span>
-                  <span className="text-sm text-gray-600 ml-4">
-                    {contract.query_count} queries • {contract.unique_users} users
-                  </span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Users List */}
-      <Card>
-        <CardHeader>
-          <CardTitle>All Users</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            {users.map((user) => (
-              <div
-                key={user.user_id}
-                className="flex justify-between items-center p-4 bg-gray-50 rounded hover:bg-gray-100 cursor-pointer"
-                onClick={() => setSelectedUser(user)}
-              >
-                <div className="flex-1">
-                  <p className="font-medium">{user.email || user.username || `User ${user.user_id}`}</p>
-                  <p className="text-sm text-gray-600">
-                    Last active: {formatDate(user.last_activity)}
-                  </p>
-                </div>
-                <div className="flex gap-4 text-sm text-gray-600">
-                  <span>{user.total_logins} logins</span>
-                  <span>{user.total_queries} queries</span>
-                  <span>{user.total_reports} reports</span>
-                  <Eye className="h-4 w-4" />
-                </div>
-              </div>
-            ))}
+      {stats && signups && (
+        <div className="space-y-8">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <StatTile color="blue" icon={Users} label="Accounts" value={signups.total_users.toLocaleString()} />
+            <StatTile color="green" icon={UserPlus} label="New in the last 30 days" value={signups.last_30_days.toLocaleString()} spark={signups.daily.map((d) => d.users)} />
+            <StatTile color="purple" icon={Activity} label="Active today" value={stats.active_users_today.toLocaleString()} />
+            <StatTile color="orange" icon={FileText} label="Reports today" value={stats.total_reports_today.toLocaleString()} />
           </div>
-        </CardContent>
-      </Card>
 
-      {/* User Detail Modal */}
-      {isAuthenticated && (
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>Feedback ({feedback.length})</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {feedback.length === 0 && <p className="text-sm text-muted-foreground">No feedback yet.</p>}
-            {feedback.map((f) => (
-              <div key={f.id} className="rounded-lg border p-3">
-                <div className="flex flex-wrap justify-between gap-2 text-sm">
-                  <span className="font-medium">{f.name}{f.email ? ` · ${f.email}` : ''}</span>
-                  <span className="text-muted-foreground">{f.created_at}{f.page ? ` · ${f.page}` : ''}</span>
-                </div>
-                <p className="mt-1 whitespace-pre-wrap text-sm">{f.message}</p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight">Where sign-ups come from</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {signups.answered.toLocaleString()} of {signups.total_users.toLocaleString()} accounts answered “How did you hear about BlocRA?”.
+              Referrers and utm values are from each person's first visit.
+            </p>
+            <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <Breakdown title="How did you hear about BlocRA?" rows={signups.heard_about} empty="No answers yet." color="blue" />
+              <Breakdown title="Referring sites" rows={signups.referrer} empty="No referrers recorded yet." color="green" />
+              <Breakdown title="utm_source" rows={signups.utm_source} empty="No utm_source values yet." color="purple" />
+              <Breakdown title="utm_campaign" rows={signups.utm_campaign} empty="No campaigns yet." color="orange" />
+              <Breakdown title="First page visited" rows={signups.landing_path} empty="No landing pages recorded yet." color="pink" />
+              <Breakdown title="Most queried contracts" rows={stats.most_queried_contracts.map((c) => ({ value: c.contract_address, users: c.query_count }))} empty="No contract queries yet." color="teal" />
+            </div>
+          </div>
 
-      {selectedUser && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <Card className="w-full max-w-4xl max-h-[80vh] overflow-y-auto">
-            <CardHeader>
-              <div className="flex justify-between items-center">
-                <CardTitle>
-                  User Activity: {selectedUser.email || selectedUser.username || `User ${selectedUser.user_id}`}
-                </CardTitle>
-                <Button variant="ghost" onClick={() => setSelectedUser(null)}>
-                  Close
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <p className="text-sm text-gray-600">Total Logins</p>
-                  <p className="text-2xl font-bold">{selectedUser.total_logins}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600">Total Queries</p>
-                  <p className="text-2xl font-bold">{selectedUser.total_queries}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600">Total Reports</p>
-                  <p className="text-2xl font-bold">{selectedUser.total_reports}</p>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="font-semibold mb-2">Recent Activity</h3>
-                <div className="space-y-2">
-                  {selectedUser.recent_activities.map((activity) => (
-                    <div key={activity.id} className="p-3 bg-gray-50 rounded">
-                      <div className="flex justify-between">
-                        <span className="font-medium">{activity.activity_type}</span>
-                        <span className="text-sm text-gray-600">
-                          {formatDate(activity.created_at)}
+          <section>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <h2 className="text-lg font-semibold tracking-tight">Users</h2>
+              <label className="glass flex h-9 items-center gap-2 rounded-full px-3 text-sm sm:w-72">
+                <Search className="h-4 w-4 text-muted-foreground" />
+                <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter by email or name" className="w-full bg-transparent outline-none" aria-label="Filter users" />
+              </label>
+            </div>
+            <div className="glass mt-4 overflow-hidden rounded-[var(--radius)]">
+              {shown.length === 0 ? (
+                <p className="p-5 text-sm text-muted-foreground">No users match.</p>
+              ) : (
+                <ul className="divide-y divide-border/60">
+                  {shown.map((u) => (
+                    <li key={u.user_id}>
+                      <button type="button" onClick={() => setSelected(u)} className="flex w-full flex-col gap-1 px-5 py-3 text-left transition hover:bg-foreground/[0.04] sm:flex-row sm:items-center sm:justify-between">
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium">{u.username || u.email || `User ${u.user_id}`}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{u.email}</span>
                         </span>
-                      </div>
-                      <p className="text-sm text-gray-600 mt-1">{activity.description}</p>
-                      {activity.ip_address && (
-                        <p className="text-xs text-gray-500 mt-1">IP: {activity.ip_address}</p>
-                      )}
-                    </div>
+                        <span className="num flex shrink-0 gap-4 text-xs text-muted-foreground">
+                          <span>{u.total_queries} queries</span>
+                          <span>{u.total_reports} reports</span>
+                          <span>Last active {when(u.last_activity)}</span>
+                        </span>
+                      </button>
+                    </li>
                   ))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+                </ul>
+              )}
+            </div>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-semibold tracking-tight">Feedback</h2>
+            {feedback.length === 0 ? (
+              <EmptyState icon={MessageSquare} title="No feedback yet" body="Messages sent from the feedback button appear here." className="mt-4" />
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {feedback.map((f) => (
+                  <li key={f.id} className="glass rounded-[var(--radius)] p-4 text-sm">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="font-medium">{f.name}{f.email && <span className="font-normal text-muted-foreground"> · {f.email}</span>}</span>
+                      <span className="text-xs text-muted-foreground">{when(f.created_at)}{f.page && ` · ${f.page}`}</span>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{f.message}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       )}
-    </div>
+
+      <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
+        <DialogContent className="max-h-[80vh] max-w-2xl overflow-y-auto">
+          {selected && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{selected.username || selected.email || `User ${selected.user_id}`}</DialogTitle>
+              </DialogHeader>
+              <div className="grid grid-cols-3 gap-3">
+                {[["Sign-ins", selected.total_logins], ["Queries", selected.total_queries], ["Reports", selected.total_reports]].map(([k, v]) => (
+                  <div key={k} className="rounded-2xl bg-foreground/[0.04] p-3">
+                    <p className="text-xs text-muted-foreground">{k}</p>
+                    <p className="num text-xl font-semibold">{v}</p>
+                  </div>
+                ))}
+              </div>
+              <h3 className="mt-2 text-sm font-semibold">Recent activity</h3>
+              {selected.recent_activities.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nothing recorded.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {selected.recent_activities.map((a) => (
+                    <li key={a.id} className={cn("rounded-xl bg-foreground/[0.04] p-3 text-sm")}>
+                      <div className="flex justify-between gap-3">
+                        <span className="font-medium">{a.activity_type}</span>
+                        <span className="text-xs text-muted-foreground">{when(a.created_at)}</span>
+                      </div>
+                      <p className="mt-1 text-muted-foreground">{a.description}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </Page>
   );
 }

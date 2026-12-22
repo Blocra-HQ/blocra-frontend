@@ -13,7 +13,6 @@ import { SidebarProvider } from "@/contexts/SidebarContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/layout/AppLayout";
-import "@/utils/debug"; // Load debug utilities
 
 // Core pages (immediately loaded)
 import Landing from "./pages/Landing";
@@ -32,7 +31,6 @@ const Profile = lazy(() => import("./pages/Profile"));
 const Settings = lazy(() => import("./pages/Settings"));
 const DataExplorerPage = lazy(() => import("./pages/DataExplorerPage"));
 const LibraryPage = lazy(() => import("./pages/LibraryPage"));
-const GoogleCallback = lazy(() => import("./pages/auth/GoogleCallback"));
 
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const DashboardBuilder = lazy(() => import("./pages/DashboardBuilder"));
@@ -85,32 +83,27 @@ const App = () => (
                       <Routes>
                         {/* Public */}
                         <Route path="/" element={<Landing />} />
-                        <Route path="/auth" element={
-                          <ProtectedRoute requireAuth={false}>
-                            <Auth />
-                          </ProtectedRoute>
-                        } />
-                        <Route path="/auth/google/callback" element={<GoogleCallback />} />
+                        <Route path="/auth" element={<Auth />} />
                         <Route path="/book/api" element={<ApiReference />} />
                         <Route path="/book/*" element={<Docs />} />
                         <Route path="/verify" element={<VerifyReport />} />
                         <Route path="/verified" element={<Upcoming title="Verified Reports" subtitle="Reports whose fingerprints are recorded on-chain" body="A public list of every report published to the BlocRA report registry, with its author, subject and transaction." />} />
 
                         {/* The app */}
-                        <Route path="/app" element={<Overview />} />
-                        <Route path="/app/projects/*" element={<Upcoming title="Projects" subtitle="Contracts, assets and your own data sources" body="Group a contract or asset with your own API, database or event stream, prove you own it, and reconcile the two in every report." />} />
-                        <Route path="/app/reports" element={<Reports />} />
+                        <Route path="/app" element={<ProtectedRoute><Overview /></ProtectedRoute>} />
+                        <Route path="/app/projects/*" element={<ProtectedRoute><Upcoming title="Projects" subtitle="Contracts, assets and your own data sources" body="Group a contract or asset with your own API, database or event stream, prove you own it, and reconcile the two in every report." /></ProtectedRoute>} />
+                        <Route path="/app/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
                         <Route path="/app/network" element={<Index />} />
                         <Route path="/app/agent-payments" element={<Upcoming title="Agent Payments" subtitle="Payments made by AI agents" body="Payments made by AI agents over x402 and MPP, by facilitator, from signed daily snapshots." />} />
                         <Route path="/app/contracts" element={<ContractEventsEDA />} />
                         <Route path="/app/query" element={<QueryEditor />} />
                         <Route path="/app/explorer" element={<DataExplorerPage />} />
-                        <Route path="/app/builder" element={<DashboardBuilder />} />
-                        <Route path="/app/library/:type" element={<LibraryPage />} />
-                        <Route path="/app/library" element={<LibraryPage />} />
-                        <Route path="/app/settings" element={<Settings />} />
-                        <Route path="/app/profile" element={<Profile />} />
-                        <Route path="/app/admin" element={<AdminDashboard />} />
+                        <Route path="/app/builder" element={<ProtectedRoute><DashboardBuilder /></ProtectedRoute>} />
+                        <Route path="/app/library/:type" element={<ProtectedRoute><LibraryPage /></ProtectedRoute>} />
+                        <Route path="/app/library" element={<ProtectedRoute><LibraryPage /></ProtectedRoute>} />
+                        <Route path="/app/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+                        <Route path="/app/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+                        <Route path="/app/admin" element={<ProtectedRoute admin><AdminDashboard /></ProtectedRoute>} />
 
                         {/* Old addresses keep working */}
                         {LEGACY.map(([from, to]) => (

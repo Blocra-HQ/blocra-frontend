@@ -12,7 +12,8 @@ import { Badge } from '@/components/ui/badge';
 import { Download, BarChart3, PieChart, TrendingUp, FileText, ExternalLink, Bot, Activity, Users, Zap, Camera, Plus, X, Bell, Network, ShieldCheck } from 'lucide-react';
 import { useStellarWallet } from '@/contexts/StellarWalletContext';
 import { publishReport } from '@/integrations/report-registry';
-import { buildApiUrl, isBackendConfigured } from '@/config/api';
+import { buildApiUrl } from '@/config/api';
+import { useAuth } from '@/contexts/AuthContext';
 import { EXPLORER_URL } from '@/integrations/stellar-network';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AIAnalysisService } from '@/services/AIAnalysisService';
@@ -177,6 +178,7 @@ export default function ContractEventsEDA() {
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState<{ id: number; hash: string; txHash: string } | null>(null);
   const { address: walletAddress, connectWallet } = useStellarWallet();
+  const { user } = useAuth();
   const [generatingReport, setGeneratingReport] = useState(false);
   const [exportingImage, setExportingImage] = useState(false);
   const [dependencyGraph, setDependencyGraph] = useState<any>(null);
@@ -516,13 +518,14 @@ export default function ContractEventsEDA() {
           blockRange: { from: Math.min(...blocks), to: Math.max(...blocks) }
         });
 
-        // Save to backend if user is logged in
-                const token = localStorage.getItem('token');
-        if (isBackendConfigured() && token) {
+        // Save to the account's history when signed in. The session cookie
+        // and CSRF header go with it (lib/csrf.ts); it used to read a
+        // localStorage key that was never set, so nothing was ever saved.
+        if (user) {
           try {
-            await fetch(buildApiUrl('/contracts/save-query'), {
+            const res = await fetch(buildApiUrl('/contracts/save-query'), {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+              headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 contracts: validContracts,
                 chain: currentChain.name,
@@ -531,8 +534,9 @@ export default function ContractEventsEDA() {
                 contractInfo: fetchedContractInfo
               })
             });
+            if (!res.ok) console.warn('Saving the query to your account failed:', res.status);
           } catch (e) {
-            console.log('Backend save failed:', e);
+            console.warn('Saving the query to your account failed:', e);
           }
         }
 

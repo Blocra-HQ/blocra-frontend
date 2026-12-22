@@ -53,7 +53,7 @@ import { cn } from "@/lib/utils";
 const SECTIONS = [
   { id: "account", label: "Account", icon: User },
   { id: "security", label: "Security", icon: KeyRound },
-  { id: "wallet", label: "Wallet", icon: Wallet },
+  { id: "accounts", label: "Connected accounts", icon: Wallet },
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "data", label: "Data & display", icon: SlidersHorizontal },
   { id: "network", label: "Network & RPC", icon: Server },
@@ -137,9 +137,9 @@ function SignInPrompt({ what }: { what: string }) {
     <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center">
       <LogIn className="h-8 w-8 text-muted-foreground" />
       <p className="font-medium">Sign in to manage your {what}</p>
-      <p className="max-w-sm text-sm text-muted-foreground">Use an email and password, or the wallet button at the top to sign in with Varial.</p>
+      <p className="max-w-sm text-sm text-muted-foreground">Sign in with Google or GitHub. New accounts are created on the spot.</p>
       <Button asChild>
-        <Link to="/auth">Sign in or create an account</Link>
+        <Link to="/auth?next=%2Fapp%2Fsettings">Sign in</Link>
       </Button>
     </div>
   );
@@ -152,17 +152,15 @@ function AccountSection() {
   const { prefs, setPref } = usePreferences();
   const { address } = useStellarWallet();
   const [name, setName] = useState(user?.username ?? "");
-  const [email, setEmail] = useState(user?.email ?? "");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setName(user?.username ?? "");
-    setEmail(user?.email ?? "");
-  }, [user?.username, user?.email]);
+  }, [user?.username]);
 
-  if (!user && !address) return <SignInPrompt what="account" />;
+  if (!user) return <SignInPrompt what="account" />;
 
   const baseSeed = user?.avatarSeed || address || "user";
   const savedGenerated = user?.profile_picture?.startsWith("generated:") ? user.profile_picture.slice(10) : null;
@@ -177,11 +175,11 @@ function AccountSection() {
     const { error } = await updateProfile({ profile_picture: s === baseSeed ? "" : `generated:${s}` });
     if (error) toast.error(`Could not save the avatar: ${errText(error)}`);
   };
-  const dirty = (name.trim() || null) !== (user?.username ?? null) || (email.trim() || null) !== (user?.email ?? null);
+  const dirty = (name.trim() || null) !== (user?.username ?? null);
 
   const save = async () => {
     setSaving(true);
-    const { error } = await updateProfile({ username: name.trim(), ...(email.trim() ? { email: email.trim() } : {}) });
+    const { error } = await updateProfile({ username: name.trim() });
     setSaving(false);
     if (error) toast.error(`Could not save: ${errText(error)}`);
     else toast.success("Profile saved");
@@ -195,8 +193,7 @@ function AccountSection() {
     try {
       const form = new FormData();
       form.append("image", file);
-      const token = localStorage.getItem("auth_token");
-      const res = await fetch(buildApiUrl("auth/upload-profile-image"), { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form });
+      const res = await fetch(buildApiUrl("auth/upload-profile-image"), { method: "POST", body: form });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.message || `Upload failed (${res.status})`);
       await refreshProfile();
@@ -275,8 +272,8 @@ function AccountSection() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-              {!user.email && <p className="text-xs text-muted-foreground">Add an email to also sign in with a password.</p>}
+              <Input id="email" type="email" value={user.email ?? ""} readOnly disabled placeholder="None shared by your sign-in provider" />
+              <p className="text-xs text-muted-foreground">From Google or GitHub, verified by them. It can't be edited here.</p>
             </div>
           </div>
         </Panel>
@@ -289,43 +286,21 @@ function SecuritySection() {
   const { user, signOut } = useAuth();
   const wallet = useStellarWallet();
   const navigate = useNavigate();
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deletePassword, setDeletePassword] = useState("");
   const [deleteText, setDeleteText] = useState("");
 
-  if (!user && !wallet.isAuthenticated) return <SignInPrompt what="security settings" />;
-
-  const mismatch = confirm.length > 0 && next !== confirm;
-  const canSave = next.length >= 8 && next === confirm;
-
-  const changePassword = async () => {
-    setBusy(true);
-    try {
-      await apiClient.request("/auth/password", { method: "PUT", body: JSON.stringify({ current_password: current || undefined, new_password: next }) });
-      toast.success("Password updated");
-      setCurrent("");
-      setNext("");
-      setConfirm("");
-    } catch (e) {
-      toast.error(`Could not change the password: ${errText(e)}`);
-    } finally {
-      setBusy(false);
-    }
-  };
+  if (!user) return <SignInPrompt what="security settings" />;
 
   const deleteAccount = async () => {
     setBusy(true);
     try {
-      await apiClient.request("/auth/account", { method: "DELETE", body: JSON.stringify({ password: deletePassword || undefined }) });
+      await apiClient.request("/auth/account", { method: "DELETE" });
       setDeleteOpen(false);
       await signOut();
       wallet.disconnectWallet();
       toast.success("Account deleted. Your saved queries and dashboards were removed.");
-      navigate("/app");
+      navigate("/");
     } catch (e) {
       toast.error(`Could not delete the account: ${errText(e)}`);
     } finally {
@@ -333,51 +308,23 @@ function SecuritySection() {
     }
   };
 
-  const signOutEverywhere = async () => {
+  const signOutHere = async () => {
     await signOut();
-    wallet.logout();
     toast.success("Signed out");
-    navigate("/auth");
+    navigate("/");
   };
 
   return (
     <div className="space-y-6">
-      <Panel
-        title="Password"
-        description="Change your password, or set one if you signed up with a wallet or Google. At least 8 characters."
-        footer={
-          <Button onClick={changePassword} disabled={!canSave || busy}>
-            {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Update password
-          </Button>
-        }
-      >
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="current-password">Current password</Label>
-            <Input id="current-password" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} placeholder="Leave empty if you have none" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="new-password">New password</Label>
-            <Input id="new-password" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
-            {next.length > 0 && next.length < 8 && <p className="text-xs text-destructive">At least 8 characters</p>}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="confirm-password">Confirm new password</Label>
-            <Input id="confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-            {mismatch && <p className="text-xs text-destructive">The passwords don't match</p>}
-          </div>
-        </div>
-      </Panel>
-
-      <Panel title="Session" description="Sign out of BlocRA in this browser. Your preferences stay here.">
-        <Row label="Signed in" description={user?.email ?? (wallet.address ? `Wallet ${wallet.address.slice(0, 6)}…${wallet.address.slice(-6)}` : undefined)}>
-          <Button variant="outline" onClick={signOutEverywhere}>
+      <Panel title="Session" description="You sign in with Google or GitHub; BlocRA keeps no password. Signing out ends this browser's session on the server too.">
+        <Row label="Signed in" description={user.email ?? user.displayName}>
+          <Button variant="outline" onClick={signOutHere}>
             <LogOut className="mr-1.5 h-4 w-4" /> Sign out
           </Button>
         </Row>
       </Panel>
 
-      <Panel title="Delete account" description="Removes your account, saved queries and dashboards for good. Reports already published stay on-chain." danger>
+      <Panel title="Delete account" description="Removes your account, sign-in links, saved queries, dashboards and uploaded photo for good. Reports already published stay on-chain." danger>
         <Row label="Delete this account" description="This can't be undone.">
           <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
             <Trash2 className="mr-1.5 h-4 w-4" /> Delete account
@@ -393,10 +340,7 @@ function SecuritySection() {
             </DialogTitle>
             <DialogDescription>Your account, saved queries and dashboards are deleted permanently. Type DELETE to confirm.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <Input placeholder="Your password (if you have one)" type="password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} />
-            <Input placeholder="Type DELETE" value={deleteText} onChange={(e) => setDeleteText(e.target.value)} />
-          </div>
+          <Input placeholder="Type DELETE" value={deleteText} onChange={(e) => setDeleteText(e.target.value)} aria-label="Type DELETE to confirm" />
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteOpen(false)}>
               Cancel
@@ -411,60 +355,112 @@ function SecuritySection() {
   );
 }
 
-function WalletSection() {
-  const wallet = useStellarWallet();
-  const { refreshProfile } = useAuth();
-  const [busy, setBusy] = useState(false);
+const PROVIDERS: { id: "google" | "github"; name: string; emoji: string }[] = [
+  { id: "google", name: "Google", emoji: "🔵" },
+  { id: "github", name: "GitHub", emoji: "🐙" },
+];
 
-  const run = async (fn: () => Promise<unknown>, ok: string) => {
-    setBusy(true);
+/** Google, GitHub and a Varial wallet: what's linked, and link or unlink. */
+function AccountsSection() {
+  const { user, identities, linkProvider, unlink, refreshProfile } = useAuth();
+  const wallet = useStellarWallet();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+
+  // Back from linking with ?error=already_linked etc. on the sign-in page,
+  // or here after success.
+  useEffect(() => {
+    if (params.get("linked")) {
+      toast.success("Account linked");
+      params.delete("linked");
+      setParams(params, { replace: true });
+    }
+  }, [params, setParams]);
+
+  if (!user) return <SignInPrompt what="connected accounts" />;
+
+  const signIns = identities.filter((i) => i.provider === "google" || i.provider === "github").length;
+  const linkedWallet = identities.find((i) => i.provider === "wallet");
+
+  const run = async (key: string, fn: () => Promise<unknown>, ok: string) => {
+    setBusy(key);
     try {
       await fn();
       toast.success(ok);
     } catch (e) {
       toast.error(errText(e));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
   return (
     <div className="space-y-6">
-      <Panel title="Varial" description="BlocRA uses the Varial browser wallet to sign you in and to publish reports on-chain. It never asks for your secret key.">
-        {wallet.address ? (
-          <>
-            <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3 sm:flex-row sm:items-center">
-              <UserAvatar seed={wallet.address} size="md" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{wallet.isAuthenticated ? "Connected and signed in" : "Connected"}</p>
-                <p className="truncate font-mono text-xs text-muted-foreground">{wallet.address}</p>
+      <Panel title="Sign-in methods" description="Link both so you can sign in with either. At least one must stay linked.">
+        <div className="divide-y divide-border/60">
+          {PROVIDERS.map((p) => {
+            const linked = identities.find((i) => i.provider === p.id);
+            return (
+              <div key={p.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-foreground/[0.06] text-lg" aria-hidden="true">{p.emoji}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">{p.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {linked ? linked.email ?? linked.display_name ?? "Linked" : "Not linked"}
+                  </p>
+                </div>
+                {linked ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={busy !== null || signIns <= 1}
+                    title={signIns <= 1 ? "Link another sign-in method first" : undefined}
+                    onClick={() => run(p.id, () => unlink(p.id), `${p.name} unlinked`)}
+                  >
+                    {busy === p.id && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Unlink
+                  </Button>
+                ) : (
+                  <Button size="sm" onClick={() => linkProvider(p.id, "/app/settings?tab=accounts&linked=1")}>
+                    Link {p.name}
+                  </Button>
+                )}
               </div>
-              <div className="flex flex-wrap gap-2">
-                <CopyButton text={wallet.address} />
-                <Button variant="outline" size="sm" asChild>
-                  <a href={`${EXPLORER_URL}/account/${wallet.address}`} target="_blank" rel="noreferrer">
-                    Explorer <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
-                  </a>
-                </Button>
-              </div>
+            );
+          })}
+        </div>
+      </Panel>
+
+      <Panel title="Varial wallet" description="Connect a wallet to publish reports on-chain and prove you control a contract. It doesn't sign you in, and BlocRA never asks for your secret key.">
+        {linkedWallet ? (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <UserAvatar seed={linkedWallet.subject} size="md" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">Connected to your account</p>
+              <p className="truncate font-mono text-xs text-muted-foreground">{linkedWallet.subject}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {!wallet.isAuthenticated && (
-                <Button disabled={busy} onClick={() => run(async () => { await wallet.signIn(); await refreshProfile(); }, "Signed in with your wallet")}>
-                  Sign in with this wallet
-                </Button>
-              )}
-              <Button variant="outline" onClick={() => { wallet.disconnectWallet(); toast.success("Wallet disconnected"); }}>
-                Disconnect
+              <CopyButton text={linkedWallet.subject} />
+              <Button variant="outline" size="sm" asChild>
+                <a href={`${EXPLORER_URL}/account/${linkedWallet.subject}`} target="_blank" rel="noreferrer">
+                  Explorer <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+                </a>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy !== null}
+                onClick={() => run("wallet", async () => { await unlink("wallet"); wallet.disconnectWallet(); }, "Wallet disconnected")}
+              >
+                {busy === "wallet" && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Disconnect
               </Button>
             </div>
-          </>
+          </div>
         ) : (
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">No wallet connected.</p>
+            <p className="text-sm text-muted-foreground">No wallet connected. Varial will ask you to sign a short message; it costs nothing.</p>
             <div className="flex gap-2">
-              <Button disabled={busy} onClick={() => run(() => wallet.connectWallet(), "Wallet connected")}>
-                {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Connect Varial
+              <Button disabled={busy !== null} onClick={() => run("wallet", async () => { await wallet.linkWallet(); await refreshProfile(); }, "Wallet connected")}>
+                {busy === "wallet" && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Connect Varial
               </Button>
               <Button variant="outline" asChild>
                 <a href="https://varialwallet.com/" target="_blank" rel="noreferrer">
@@ -475,7 +471,8 @@ function WalletSection() {
           </div>
         )}
       </Panel>
-      <Panel title="Report registry" description="Where “Publish” records report files.">
+
+      <Panel title="Report registry" description="Where “Publish” records report fingerprints.">
         <Row label="Network" description="Varial must be on the same network to publish.">
           <span className="rounded-md bg-muted px-2 py-1 text-sm font-medium capitalize">{STELLAR_NETWORK}</span>
         </Row>
@@ -814,7 +811,7 @@ export default function Settings() {
   const [params, setParams] = useSearchParams();
   const requested = params.get("tab");
   // Old links used ?tab=profile / ?tab=wallets.
-  const alias: Record<string, SectionId> = { profile: "account", wallets: "wallet" };
+  const alias: Record<string, SectionId> = { profile: "account", wallets: "accounts", wallet: "accounts" };
   const tab: SectionId = (SECTIONS.find((s) => s.id === requested)?.id ?? alias[requested ?? ""] ?? "account") as SectionId;
   const setTab = (id: SectionId) => setParams({ tab: id }, { replace: true });
   const section = SECTIONS.find((s) => s.id === tab)!;
@@ -847,7 +844,7 @@ export default function Settings() {
           </div>
           {tab === "account" && <AccountSection />}
           {tab === "security" && <SecuritySection />}
-          {tab === "wallet" && <WalletSection />}
+          {tab === "accounts" && <AccountsSection />}
           {tab === "appearance" && <AppearanceSection />}
           {tab === "data" && <DataSection />}
           {tab === "network" && <NetworkSection />}

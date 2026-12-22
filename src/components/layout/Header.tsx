@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/contexts/AuthContext";
-import { useWallet } from "@/hooks/use-wallet";
 import { useStellarWallet } from "@/contexts/StellarWalletContext";
 import { useSidebar } from "@/contexts/SidebarContext";
 import { usePreferences } from "@/contexts/PreferencesContext";
@@ -29,36 +28,34 @@ interface HeaderProps {
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 export function Header({ title, subtitle }: HeaderProps) {
-  const { user, signOut, refreshProfile } = useAuth();
-  const { logout: walletLogout } = useStellarWallet();
-  const { isConnected, isAuthenticated, walletAddress, signIn, disconnectWallet } = useWallet();
+  const { user, identities, signOut, refreshProfile } = useAuth();
+  const { address: walletAddress, isConnected, linkWallet, disconnectWallet } = useStellarWallet();
   const { toggleSidebar } = useSidebar();
   const { prefs, startTour } = usePreferences();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
-  const signedIn = !!user || isAuthenticated;
+  const signedIn = !!user;
+  const linkedWallet = identities.find((i) => i.provider === "wallet")?.subject ?? null;
+  const shownWallet = linkedWallet ?? walletAddress;
+  const here = `${pathname}${search}`;
 
-  // One click: connect Varial (if needed) and sign in with it.
+  // A wallet is connected to an account, never used to sign in: signed out,
+  // this goes to sign-in first; signed in, it links Varial in one step.
   const handleWalletClick = async () => {
-    if (isAuthenticated) return;
+    if (!signedIn) return navigate(`/auth?next=${encodeURIComponent(here)}`);
+    if (linkedWallet) return navigate("/app/settings?tab=accounts");
     try {
-      await signIn();
+      await linkWallet();
       await refreshProfile();
-      toast.success("Signed in with your wallet");
-      // First sign-in from this browser: show the getting-started tour.
-      if (!localStorage.getItem("blocra_has_signed_in")) {
-        localStorage.setItem("blocra_has_signed_in", "1");
-        startTour();
-      }
+      toast.success("Wallet connected to your account");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Wallet sign-in failed");
+      toast.error(err instanceof Error ? err.message : "Connecting the wallet failed");
     }
   };
 
   const handleSignOut = async () => {
     await signOut();
-    walletLogout();
     disconnectWallet();
     toast.success("Signed out");
     navigate("/app");
@@ -106,33 +103,33 @@ export function Header({ title, subtitle }: HeaderProps) {
                 variant="ghost"
                 size="sm"
                 onClick={handleWalletClick}
-                className={cn("gap-2 px-2", !isConnected && "text-muted-foreground hover:text-foreground")}
+                className={cn("gap-2 px-2", !linkedWallet && "text-muted-foreground hover:text-foreground")}
                 data-tour="wallet"
                 aria-label="Wallet"
               >
-                <Wallet className={cn("h-5 w-5", isConnected && "text-primary")} />
-                {isConnected && walletAddress && (
+                <Wallet className={cn("h-5 w-5", linkedWallet && "text-primary")} />
+                {linkedWallet && (
                   <span className="hidden lg:inline text-xs font-medium font-mono">
-                    {walletAddress.slice(0, 4)}…{walletAddress.slice(-4)}
+                    {linkedWallet.slice(0, 4)}…{linkedWallet.slice(-4)}
                   </span>
                 )}
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              {isAuthenticated ? "Signed in with your wallet" : isConnected ? "Sign in with Varial" : "Connect your Varial wallet"}
+              {!signedIn ? "Sign in, then connect a Varial wallet" : linkedWallet ? "Wallet connected" : isConnected ? "Connect this Varial wallet to your account" : "Connect a Varial wallet"}
             </TooltipContent>
           </Tooltip>
 
           {!signedIn ? (
             <Button variant="default" size="sm" asChild className="ml-1">
-              <Link to={`/auth?next=${encodeURIComponent(pathname)}`}>Sign in</Link>
+              <Link to={`/auth?next=${encodeURIComponent(here)}`}>Sign in</Link>
             </Button>
           ) : (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="ml-1 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
                   <UserAvatar
-                    seed={prefs.avatarSeed || user?.avatarSeed || walletAddress || "user"}
+                    seed={prefs.avatarSeed || user?.avatarSeed || shownWallet || "user"}
                     picture={user?.profile_picture}
                     size="sm"
                     className="transition-transform hover:scale-105"
@@ -141,10 +138,8 @@ export function Header({ title, subtitle }: HeaderProps) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel className="font-normal">
-                  <p className="truncate text-sm font-medium">{user?.displayName ?? "Wallet account"}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {user?.email ?? (walletAddress ? `${walletAddress.slice(0, 6)}…${walletAddress.slice(-6)}` : "")}
-                  </p>
+                  <p className="truncate text-sm font-medium">{user?.displayName}</p>
+                  <p className="truncate text-xs text-muted-foreground">{user?.email ?? ""}</p>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => navigate("/app/profile")}>

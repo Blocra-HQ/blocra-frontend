@@ -19,7 +19,7 @@ export default function Profile() {
   const wallet = useStellarWallet();
   const { prefs, startTour } = usePreferences();
   const [dashboards, setDashboards] = useState<number | null>(null);
-  const signedIn = !!user || wallet.isAuthenticated;
+  const signedIn = !!user;
   const queries = (() => {
     try {
       return JSON.parse(localStorage.getItem("saved_queries") || "[]").filter((q: { name?: string }) => q.name && !q.name.startsWith("Query ")).length;

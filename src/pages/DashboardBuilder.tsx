@@ -245,7 +245,7 @@ const DashboardBuilder = (): JSX.Element => {
   const handledSearch = useRef<string | null>(null);
   const dashboardIdRef = useRef<number | null>(null);
   dashboardIdRef.current = dashboard.id;
-  const signedIn = Boolean(user && localStorage.getItem('auth_token'));
+  const signedIn = Boolean(user);
 
   const updateWidget = useCallback((id: string, patch: Partial<BuilderWidget>) => {
     setDashboard((d) => ({ ...d, widgets: d.widgets.map((w) => (w.id === id ? { ...w, ...patch } : w)) }));

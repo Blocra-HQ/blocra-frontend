@@ -34,7 +34,7 @@ export default function LibraryPage() {
   const [localDashboards, setLocalDashboards] = useState(listLocalDashboards);
   const [dashboardsError, setDashboardsError] = useState<string | null>(null);
   const { user } = useAuth();
-  const signedIn = Boolean(user && localStorage.getItem('auth_token'));
+  const signedIn = Boolean(user);
 
   useEffect(() => {
     loadLibraryItems();

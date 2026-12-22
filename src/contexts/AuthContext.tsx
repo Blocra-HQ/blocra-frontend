@@ -1,12 +1,13 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { apiClient } from '@/lib/api';
+import { attributionParams } from '@/lib/attribution';
 
-/** The signed-in account, as /api/auth/profile returns it. */
+/** The signed-in account, from GET /api/auth/me. */
 interface User {
   id: number;
   email: string | null;
   username: string | null;
-  role: 'admin' | 'creator' | 'analyst' | string;
+  role: 'admin' | 'user' | string;
   profile_picture?: string | null;
   wallet_address?: string | null;
   /** username, else the email's name, else a short wallet address. */
@@ -18,7 +19,22 @@ interface User {
   lastName?: string;
 }
 
-type RawUser = Omit<User, 'displayName' | 'avatarSeed'> & { _id?: string };
+/** A linked way to sign in (google, github) or a linked wallet. */
+export interface Identity {
+  provider: 'google' | 'github' | 'wallet' | string;
+  subject: string;
+  email: string | null;
+  display_name: string | null;
+  created_at: number;
+}
+
+export type Provider = 'google' | 'github';
+
+type RawUser = Omit<User, 'displayName' | 'avatarSeed'>;
+
+interface MeResponse {
+  data: { user: RawUser; identities: Identity[]; needs_onboarding: boolean };
+}
 
 function normalize(raw: RawUser): User {
   const wallet = raw.wallet_address ?? null;
@@ -28,18 +44,12 @@ function normalize(raw: RawUser): User {
     (wallet ? `${wallet.slice(0, 4)}…${wallet.slice(-4)}` : 'BlocRA user');
   return {
     ...raw,
-    id: Number(raw.id ?? raw._id),
+    id: Number(raw.id),
     displayName,
     firstName: displayName,
     lastName: '',
     avatarSeed: wallet || raw.email || String(raw.id ?? 'user'),
   };
-}
-
-/** Shape of /api/auth/register, /login and /google responses. */
-interface AuthResult {
-  success: boolean;
-  token?: string;
 }
 
 interface Profile extends User {
@@ -50,17 +60,21 @@ export type { User as AccountUser };
 interface AuthContextType {
   user: User | null;
   profile: Profile | null;
+  identities: Identity[];
+  /** The "How did you hear about BlocRA?" question is unanswered. */
+  needsOnboarding: boolean;
+  isAdmin: boolean;
+  /** True until the first /auth/me answer. */
   loading: boolean;
-  signUp: (
-    email: string,
-    password: string,
-    userData?: { firstName?: string; lastName?: string; role?: 'analyst' | 'creator' }
-  ) => Promise<{ error: any; isNew?: boolean }>;
-  signIn: (email: string, password: string) => Promise<{ error: any }>;
-  signInWithGoogle: (token: string, role?: 'analyst' | 'creator') => Promise<{ error: any }>;
+  /** Full-page redirect to Google or GitHub; comes back to `next`. */
+  signInWith: (provider: Provider, next?: string) => void;
+  /** Add Google or GitHub to the signed-in account; comes back to `next`. */
+  linkProvider: (provider: Provider, next?: string) => void;
+  unlink: (provider: string) => Promise<void>;
   signOut: () => Promise<void>;
-  updateProfile: (updates: { username?: string; email?: string; profile_picture?: string }) => Promise<{ error: any }>;
-  /** Re-reads the account (after a picture upload, wallet sign-in, ...). */
+  answerOnboarding: (heardAbout: string) => Promise<void>;
+  updateProfile: (updates: { username?: string; profile_picture?: string }) => Promise<{ error: unknown }>;
+  /** Re-reads the account (after a picture upload, wallet link, ...). */
   refreshProfile: () => Promise<void>;
 }
 
@@ -68,162 +82,106 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
   return context;
 };
 
-interface AuthProviderProps {
-  children: ReactNode;
+function safeNext(next: string | undefined): string {
+  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/app';
 }
 
-export const AuthProvider = ({ children }: AuthProviderProps) => {
+function startUrl(provider: Provider, next: string | undefined, link: boolean): string {
+  const q = new URLSearchParams({ next: safeNext(next), ...attributionParams() });
+  if (link) q.set('link', '1');
+  return `/api/auth/${provider}/start?${q}`;
+}
+
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [identities, setIdentities] = useState<Identity[]>([]);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const fetchProfile = async () => {
+  const refreshProfile = useCallback(async () => {
     try {
-      // Drop any profile left by the old local demo sign-in.
-      localStorage.removeItem('demo_user');
-
-      // GET /api/auth/profile -> { success, data: { user } }
-      const response = await apiClient.request<{ data?: { user?: RawUser } }>('/auth/profile');
-      if (response?.data?.user) {
-        const userData = normalize(response.data.user);
-        setUser(userData);
-        setProfile({ ...userData, fullName: userData.displayName });
-      }
-    } catch (error) {
-      console.error('Error fetching profile:', error);
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('demo_user');
+      const me = await apiClient.get<MeResponse>('/auth/me');
+      setUser(normalize(me.data.user));
+      setIdentities(me.data.identities);
+      setNeedsOnboarding(me.data.needs_onboarding);
+    } catch {
+      // 401: not signed in (or the session ended).
+      setUser(null);
+      setIdentities([]);
+      setNeedsOnboarding(false);
     }
-  };
-
-  useEffect(() => {
-    const initAuth = async () => {
-      try {
-        const token = localStorage.getItem('auth_token');
-        if (token) await fetchProfile();
-      } catch (error) {
-        console.error('Error loading session:', error);
-        localStorage.removeItem('auth_token');
-      }
-      setLoading(false);
-    };
-    initAuth();
   }, []);
 
-  const signUp = async (
-    email: string,
-    password: string,
-    userData?: { firstName?: string; lastName?: string; role?: 'analyst' | 'creator' }
-  ) => {
-    // No global loading flag here: it is for the initial session check, and
-    // toggling it unmounts the sign-in page (and its error message).
-    try {
-      // POST /api/auth/register -> { success, token, user }
-      const response = await apiClient.request<AuthResult>('/auth/register', {
-        method: 'POST',
-        body: JSON.stringify({
-          email,
-          password,
-          username: [userData?.firstName, userData?.lastName].filter(Boolean).join(' ') || undefined,
-        }),
-      });
-      if (response?.token) {
-        apiClient.setToken(response.token);
-        await fetchProfile();
-      }
-      return { error: null, isNew: true };
-    } catch (error: any) {
-      return { error };
-    }
+  useEffect(() => {
+    refreshProfile().finally(() => setLoading(false));
+  }, [refreshProfile]);
+
+  const signInWith = (provider: Provider, next?: string) => {
+    window.location.assign(startUrl(provider, next, false));
   };
 
-  const signIn = async (email: string, password: string) => {
-    // No global loading flag here: it is for the initial session check, and
-    // toggling it unmounts the sign-in page (and its error message).
-    try {
-      // POST /api/auth/login -> { success, token, user }
-      const response = await apiClient.request<AuthResult>('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
-      });
-      if (response?.token) {
-        apiClient.setToken(response.token);
-        await fetchProfile();
-      }
-      return { error: null };
-    } catch (error: any) {
-      return { error };
-    }
+  const linkProvider = (provider: Provider, next?: string) => {
+    window.location.assign(startUrl(provider, next ?? '/app/settings?tab=accounts', true));
   };
 
-  const signInWithGoogle = async (token: string, role?: 'analyst' | 'creator') => {
-    // No global loading flag here: it is for the initial session check, and
-    // toggling it unmounts the sign-in page (and its error message).
-    try {
-      // POST /api/auth/google -> { success, token, user }
-      const response = await apiClient.request<AuthResult>('/auth/google', {
-        method: 'POST',
-        body: JSON.stringify({ token, role }),
-      });
-      if (response?.token) {
-        apiClient.setToken(response.token);
-        await fetchProfile();
-      }
-      return { error: null };
-    } catch (error: any) {
-      return { error };
-    }
+  const unlink = async (provider: string) => {
+    await apiClient.request(`/auth/identities/${encodeURIComponent(provider)}`, { method: 'DELETE' });
+    await refreshProfile();
   };
 
   const signOut = async () => {
     try {
-      setLoading(true);
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('demo_user');
-      setUser(null);
-      setProfile(null);
-    } catch (error) {
-      console.error('Error signing out:', error);
+      await apiClient.post('/auth/logout');
     } finally {
-      setLoading(false);
+      setUser(null);
+      setIdentities([]);
+      setNeedsOnboarding(false);
     }
   };
 
-  const updateProfile = async (updates: { username?: string; email?: string; profile_picture?: string }) => {
+  const answerOnboarding = async (heardAbout: string) => {
+    await apiClient.post('/auth/onboarding', { heard_about: heardAbout });
+    setNeedsOnboarding(false);
+  };
+
+  const updateProfile = async (updates: { username?: string; profile_picture?: string }) => {
     try {
-      // PUT /api/auth/profile -> { success, data: { user } }
       const response = await apiClient.request<{ data?: { user?: RawUser } }>('/auth/profile', {
         method: 'PUT',
         body: JSON.stringify(updates),
       });
-      if (response?.data?.user) {
-        const userData = normalize(response.data.user);
-        setUser(userData);
-        setProfile({ ...userData, fullName: userData.displayName });
-      }
+      if (response?.data?.user) setUser(normalize(response.data.user));
       return { error: null };
-    } catch (error: any) {
+    } catch (error) {
       return { error };
     }
   };
 
-  const value: AuthContextType = {
-    user,
-    profile,
-    loading,
-    signUp,
-    signIn,
-    signInWithGoogle,
-    signOut,
-    updateProfile,
-    refreshProfile: fetchProfile,
-  };
+  const profile: Profile | null = user ? { ...user, fullName: user.displayName } : null;
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        profile,
+        identities,
+        needsOnboarding,
+        isAdmin: user?.role === 'admin',
+        loading,
+        signInWith,
+        linkProvider,
+        unlink,
+        signOut,
+        answerOnboarding,
+        updateProfile,
+        refreshProfile,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 };

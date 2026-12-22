@@ -1,17 +1,16 @@
-// Stellar wallet connection and sign-in.
+// Varial wallet: connect it in the browser, and link it to the signed-in
+// BlocRA account by signing a one-time challenge.
 //
-// Adapted from stellar-insights' wallet context: same provider shape
-// (connect / disconnect / authenticate / logout, address remembered between
-// visits, auth token never kept in long-lived storage by this module), but
-// using @stellar/freighter-api instead of window globals, and BlocRA's
-// backend challenge flow:
-//   POST /api/auth/stellar/challenge {account}       → {challenge}
-//   Varial signMessage(challenge)                  (SEP-53)
-//   POST /api/auth/stellar/verify {challenge, signature} → {token, user}
+// A wallet is never a way to sign in; people sign in with Google or GitHub.
+// Linking proves control of the account so reports and sources can be tied
+// to it:
+//   POST /api/auth/wallet/challenge {account}             → {challenge}
+//   Varial signMessage(challenge)                          (SEP-53)
+//   POST /api/auth/wallet/verify {challenge, signature}    → {wallet}
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import {
   getAddress,
-  isConnected as freighterInstalled,
+  isConnected as varialInstalled,
   requestAccess,
   signMessage,
 } from "@stellar/freighter-api";
@@ -19,25 +18,25 @@ import { apiClient } from "@/lib/api";
 import { NETWORK_PASSPHRASE } from "@/integrations/stellar-network";
 
 interface StellarWalletContextType {
+  /** Varial has granted this site an address. */
   isConnected: boolean;
   address: string | null;
   isConnecting: boolean;
-  isAuthenticated: boolean;
   error: string | null;
-  /** Ask Varial for access and remember the account. */
+  /** Ask Varial for access and remember the account in this browser. */
   connectWallet: () => Promise<string>;
+  /** Forget the account in this browser (the account link stays). */
   disconnectWallet: () => void;
-  /** Prove control of the connected account to the backend and get a session. */
-  signIn: () => Promise<void>;
-  logout: () => void;
+  /** Sign a challenge and link the wallet to the signed-in account. */
+  linkWallet: () => Promise<string>;
 }
 
 const StellarWalletContext = createContext<StellarWalletContextType | undefined>(undefined);
 
 const STORAGE_KEYS = {
   ADDRESS: "stellar_wallet_address",
-  // Starknet-era keys, purged so old Argent/Braavos sessions don't linger.
-  LEGACY: ["wallet_address", "wallet_type", "wallet_chain_id"],
+  // Old keys, purged so earlier sessions don't linger.
+  LEGACY: ["wallet_address", "wallet_type", "wallet_chain_id", "auth_token", "demo_user", "admin_token"],
 };
 
 const VARIAL_URL = "https://varialwallet.com/";
@@ -53,7 +52,6 @@ function toBase64(signed: string | Uint8Array | null): string {
 export function StellarWalletProvider({ children }: { children: ReactNode }) {
   const [address, setAddress] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -66,7 +64,7 @@ export function StellarWalletProvider({ children }: { children: ReactNode }) {
     setIsConnecting(true);
     setError(null);
     try {
-      const installed = await freighterInstalled();
+      const installed = await varialInstalled();
       if (!installed.isConnected) {
         window.open(VARIAL_URL, "_blank", "noopener");
         throw new Error("Varial is not installed. Install it, then try again.");
@@ -79,8 +77,7 @@ export function StellarWalletProvider({ children }: { children: ReactNode }) {
       setAddress(access.address);
       return access.address;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to connect wallet";
-      setError(message);
+      setError(err instanceof Error ? err.message : "Failed to connect wallet");
       throw err;
     } finally {
       setIsConnecting(false);
@@ -90,60 +87,30 @@ export function StellarWalletProvider({ children }: { children: ReactNode }) {
   const disconnectWallet = useCallback(() => {
     localStorage.removeItem(STORAGE_KEYS.ADDRESS);
     setAddress(null);
-    setIsAuthenticated(false);
-    apiClient.clearToken();
   }, []);
 
-  const signIn = useCallback(async () => {
+  const linkWallet = useCallback(async () => {
     setError(null);
     try {
       // Use the account Varial has selected now, not a stale saved one.
       const current = await getAddress();
       const account = current.address || address || (await connectWallet());
-
-      const { challenge } = await apiClient.request<{ challenge: string }>(
-        "/auth/stellar/challenge",
-        { method: "POST", body: JSON.stringify({ account }) },
-      );
-      const signed = await signMessage(challenge, {
-        address: account,
-        networkPassphrase: NETWORK_PASSPHRASE,
-      });
+      const { challenge } = await apiClient.post<{ challenge: string }>("/auth/wallet/challenge", { account });
+      const signed = await signMessage(challenge, { address: account, networkPassphrase: NETWORK_PASSPHRASE });
       if (signed.error) throw new Error(signed.error.message || "Signing was declined.");
-
-      const session = await apiClient.request<{ token: string }>("/auth/stellar/verify", {
-        method: "POST",
-        body: JSON.stringify({ challenge, signature: toBase64(signed.signedMessage) }),
-      });
-      apiClient.setToken(session.token);
+      await apiClient.post("/auth/wallet/verify", { challenge, signature: toBase64(signed.signedMessage) });
       localStorage.setItem(STORAGE_KEYS.ADDRESS, account);
       setAddress(account);
-      setIsAuthenticated(true);
+      return account;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Sign-in failed";
-      setError(message);
+      setError(err instanceof Error ? err.message : "Linking the wallet failed");
       throw err;
     }
   }, [address, connectWallet]);
 
-  const logout = useCallback(() => {
-    apiClient.clearToken();
-    setIsAuthenticated(false);
-  }, []);
-
   return (
     <StellarWalletContext.Provider
-      value={{
-        isConnected: !!address,
-        address,
-        isConnecting,
-        isAuthenticated,
-        error,
-        connectWallet,
-        disconnectWallet,
-        signIn,
-        logout,
-      }}
+      value={{ isConnected: !!address, address, isConnecting, error, connectWallet, disconnectWallet, linkWallet }}
     >
       {children}
     </StellarWalletContext.Provider>

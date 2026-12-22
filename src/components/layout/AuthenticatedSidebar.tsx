@@ -61,14 +61,21 @@ const SECTIONS = [
   },
 ] as const;
 
+/** Shown only to admins (role from the server's ADMIN_EMAILS). */
+const ADMIN_SECTION = {
+  label: "Admin",
+  items: [{ name: "Admin", href: "/app/admin", icon: Gauge, color: "red", emoji: "🧭" }],
+} as const;
+
 export function AuthenticatedSidebar({ className }: { className?: string }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const { address, isAuthenticated } = useStellarWallet();
+  const { user, isAdmin } = useAuth();
+  const sections = isAdmin ? [...SECTIONS, ADMIN_SECTION] : SECTIONS;
+  const { address } = useStellarWallet();
   const { prefs } = usePreferences();
   const { isOpen, closeSidebar } = useSidebar();
-  const signedIn = !!user || isAuthenticated;
+  const signedIn = !!user;
 
   const isActive = (href: string, exact?: boolean) => {
     const p = location.pathname;
@@ -132,7 +139,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
                 style={{ top: pill.top, height: pill.height }}
               />
             )}
-            {SECTIONS.map((section) => (
+            {sections.map((section) => (
               <div key={section.label}>
                 {!(section.items.length === 1 && section.items[0].name === section.label) && (
                   <p className="mb-1 px-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">{section.label}</p>
