@@ -1,5 +1,5 @@
 // Wallet hook used across the app. Backed by the Stellar wallet context
-// (Freighter); it replaced the Starknet Argent/Braavos hook.
+// (Varial); it replaced the Starknet Argent/Braavos hook.
 import { useStellarWallet } from "@/contexts/StellarWalletContext";
 
 export function useWallet() {

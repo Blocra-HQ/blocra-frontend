@@ -1,0 +1,113 @@
+// /app: where a signed-in person starts. The network right now (real, from
+// stored ledgers), their projects, and the next useful actions.
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Database, FileBarChart, FolderKanban, ShieldCheck } from "lucide-react";
+import { Page } from "@/components/layout/Page";
+import { Button } from "@/components/ui/button";
+import { EmptyState, StatTile } from "@/components/brand";
+import { useAuth } from "@/contexts/AuthContext";
+import { buildApiUrl, BACKEND_CONFIGURED } from "@/config/api";
+
+interface Point {
+  block_number: number;
+  stats?: { total_transactions?: number; successful_txs?: number; failed_txs?: number; operations?: number; avg_fee?: string };
+}
+
+function useNetwork() {
+  const [points, setPoints] = useState<Point[] | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    if (!BACKEND_CONFIGURED) return setError(true);
+    let stop = false;
+    fetch(buildApiUrl("dashboards/history?chain=stellar&limit=60"), { signal: AbortSignal.timeout(10000) })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((b) => !stop && setPoints(b?.points ?? []))
+      .catch(() => !stop && setError(true));
+    return () => {
+      stop = true;
+    };
+  }, []);
+  return { points, error };
+}
+
+const ACTIONS = [
+  { to: "/app/reports", icon: FileBarChart, title: "Make a Proof Report", body: "A contract or asset, for a quarter or any period, signed by BlocRA." },
+  { to: "/app/query", icon: Database, title: "Query Stellar in SQL", body: "Stored ledgers, transactions, operations and contract events." },
+  { to: "/verify", icon: ShieldCheck, title: "Verify a report", body: "Check a file's signature and its fingerprint on Stellar." },
+];
+
+export default function Overview() {
+  const { user } = useAuth();
+  const { points, error } = useNetwork();
+  const n = points?.length ?? 0;
+  const last = n ? points![n - 1] : null;
+  const txs = points?.map((p) => p.stats?.total_transactions ?? null) ?? [];
+  const sum = (k: "total_transactions" | "successful_txs" | "operations") => points?.reduce((a, p) => a + (p.stats?.[k] ?? 0), 0) ?? 0;
+  const total = sum("total_transactions");
+  const ok = sum("successful_txs");
+  const fee = last?.stats?.avg_fee ? Number(last.stats.avg_fee) : null;
+
+  return (
+    <Page title={user?.displayName ? `Welcome back, ${user.displayName.split(" ")[0]}` : "Overview"} subtitle="Your projects and the Stellar network right now">
+      <section aria-labelledby="net" className="space-y-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="net" className="text-h2">
+            Stellar mainnet
+          </h2>
+          <Link to="/app/network" className="text-small text-link hover:underline">
+            Network dashboard →
+          </Link>
+        </div>
+        {error && !points ? (
+          <EmptyState title="Network data isn't available" body="BlocRA's backend couldn't be reached. Stored ledgers appear here when it is back." />
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <StatTile label="Latest stored ledger" value={last ? last.block_number.toLocaleString() : null} source="onchain" />
+            <StatTile label={`Transactions · last ${n || "—"} ledgers`} value={points ? total.toLocaleString() : null} spark={txs} source="onchain" />
+            <StatTile label="Succeeded" value={points && total ? ((ok / total) * 100).toFixed(1) : null} unit="%" hint={`of ${total.toLocaleString()} transactions`} source="computed" />
+            <StatTile label="Average fee · latest ledger" value={fee !== null && Number.isFinite(fee) ? fee.toFixed(5) : null} unit="XLM" source="onchain" />
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="projects" className="space-y-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="projects" className="text-h2">
+            Projects
+          </h2>
+          <Link to="/app/projects" className="text-small text-link hover:underline">
+            All projects →
+          </Link>
+        </div>
+        <EmptyState
+          icon={FolderKanban}
+          title="No projects yet"
+          body="A project groups a contract or asset with your own data sources, so its reports can line on-chain figures up with yours."
+          action={
+            <Button asChild>
+              <Link to="/app/projects">
+                Create a project <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
+          }
+        />
+      </section>
+
+      <section aria-labelledby="next" className="space-y-3">
+        <h2 id="next" className="text-h2">
+          Next steps
+        </h2>
+        <div className="grid gap-3 md:grid-cols-3">
+          {ACTIONS.map((a) => (
+            <Link key={a.to} to={a.to} className="group rounded-[var(--radius)] border bg-card p-4 transition-colors hover:border-foreground/25">
+              <a.icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              <p className="mt-3 text-h3">{a.title}</p>
+              <p className="mt-1 text-body text-muted-foreground">{a.body}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </Page>
+  );
+}

@@ -15,13 +15,13 @@ export default function NotFound() {
           </p>
           <div className="flex gap-3 justify-center">
             <Button asChild variant="outline">
-              <Link to="/">
+              <Link to="/app">
                 <Home className="w-4 h-4 mr-2" />
                 Home
               </Link>
             </Button>
             <Button asChild>
-              <Link to="/" onClick={() => window.history.back()}>
+              <Link to="/app" onClick={() => window.history.back()}>
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Go Back
               </Link>

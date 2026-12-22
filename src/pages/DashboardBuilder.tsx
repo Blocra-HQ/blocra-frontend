@@ -429,7 +429,7 @@ const DashboardBuilder = (): JSX.Element => {
       const id = saveLocalDashboard(file, localId);
       setLocalId(id);
       localIdRef.current = id;
-      if (searchParams.get('local') !== id) navigate(`/builder?local=${id}`, { replace: true });
+      if (searchParams.get('local') !== id) navigate(`/app/builder?local=${id}`, { replace: true });
       setNotice(null);
       toast({ title: 'Saved in this browser', description: `"${file.name}" is in your Library. Sign in to keep dashboards in your account.` });
       return;
@@ -461,7 +461,7 @@ const DashboardBuilder = (): JSX.Element => {
       setDashboard((d) => ({ ...d, id }));
       setNotice(null);
       if (searchParams.get('id') !== String(id)) {
-        navigate(`/builder?id=${id}`, { replace: true });
+        navigate(`/app/builder?id=${id}`, { replace: true });
       }
       toast({ title: 'Dashboard saved', description: `"${body.name}" was saved to your account` });
     } catch (e: any) {
@@ -536,7 +536,7 @@ const DashboardBuilder = (): JSX.Element => {
       setLocalId(null);
       setPreviewMode(false);
       setNotice(`Imported "${parsed.name}" from ${file.name}. It is not saved to your account until you save it.`);
-      if (searchParams.toString()) navigate('/builder', { replace: true });
+      if (searchParams.toString()) navigate('/app/builder', { replace: true });
       widgets.filter((w) => w.query).forEach((w) => { void runWidget(w); });
     } catch (e: any) {
       toast({ title: 'Import failed', description: e?.message || 'Could not read the dashboard file', variant: 'destructive' });
@@ -835,7 +835,7 @@ const DashboardBuilder = (): JSX.Element => {
                 <p className="mt-2 font-medium">From your queries</p>
                 <p className="text-xs text-muted-foreground">{savedQueryCount ? `${savedQueryCount} saved in the Query Editor.` : 'Save one in the Query Editor first.'}</p>
               </button>
-              <button onClick={() => navigate('/contract-events-eda')} className="lift rounded-xl border bg-card p-4">
+              <button onClick={() => navigate('/app/contracts')} className="lift rounded-xl border bg-card p-4">
                 <BarChart3 className="h-5 w-5 text-muted-foreground" />
                 <p className="mt-2 font-medium">From a contract</p>
                 <p className="text-xs text-muted-foreground">Analyze one, then “Open in Dashboard Builder”.</p>
@@ -978,7 +978,7 @@ const DashboardBuilder = (): JSX.Element => {
             <TabsContent value="saved" className="mt-0">
               {savedQueries.length === 0 ? (
                 <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                  No saved queries yet. Save one in the <a href="/query" className="underline">Query Editor</a>, or use a sample.
+                  No saved queries yet. Save one in the <a href="/app/query" className="underline">Query Editor</a>, or use a sample.
                 </p>
               ) : (
                 <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2">

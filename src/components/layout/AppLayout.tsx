@@ -8,7 +8,7 @@ import { BACKEND_CONFIGURED } from '@/config/api';
 function BackendNotice() {
   if (BACKEND_CONFIGURED) return null;
   return (
-    <div role="alert" className="sticky top-0 z-50 bg-amber-500 px-4 py-2 text-center text-sm font-medium text-amber-950">
+    <div role="alert" className="sticky top-0 z-50 border-b border-warning/40 bg-warning/10 px-4 py-2 text-center text-sm font-medium text-warning">
       This site isn't connected to a BlocRA backend yet, so no data can load. Set VITE_BACKEND_URL in the hosting settings and redeploy.
     </div>
   );
@@ -22,8 +22,9 @@ export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
 
   // Pages that don't need sidebar
-  const noSidebarPages = ['/auth', '/admin', '/admin/dashboard'];
-  const shouldShowSidebar = !noSidebarPages.some(page => location.pathname.startsWith(page));
+  // The landing page, sign-in and admin have their own full-width layouts.
+  const p = location.pathname;
+  const shouldShowSidebar = !(p === '/' || p.startsWith('/auth') || p.startsWith('/app/admin'));
 
   if (!shouldShowSidebar) {
     return (

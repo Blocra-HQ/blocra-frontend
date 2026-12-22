@@ -15,12 +15,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useWallet } from "@/hooks/use-wallet";
 import { useStellarWallet } from "@/contexts/StellarWalletContext";
 import { useSidebar } from "@/contexts/SidebarContext";
-import { useChain } from "@/contexts/ChainContext";
 import { usePreferences } from "@/contexts/PreferencesContext";
-import { useRpcEndpoint } from "@/hooks/useRpcEndpoint";
 import { UserAvatar } from "@/components/UserAvatar";
 import { openCommandPalette } from "@/components/CommandPalette";
 import { cn } from "@/lib/utils";
+import { LiveLedger } from "@/components/brand";
 
 interface HeaderProps {
   title: string;
@@ -34,15 +33,13 @@ export function Header({ title, subtitle }: HeaderProps) {
   const { logout: walletLogout } = useStellarWallet();
   const { isConnected, isAuthenticated, walletAddress, signIn, disconnectWallet } = useWallet();
   const { toggleSidebar } = useSidebar();
-  const { currentChain } = useChain();
   const { prefs, startTour } = usePreferences();
-  const { status: rpcStatus, activeEndpoint } = useRpcEndpoint();
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
   const signedIn = !!user || isAuthenticated;
 
-  // One click: connect Freighter (if needed) and sign in with it.
+  // One click: connect Varial (if needed) and sign in with it.
   const handleWalletClick = async () => {
     if (isAuthenticated) return;
     try {
@@ -64,15 +61,9 @@ export function Header({ title, subtitle }: HeaderProps) {
     walletLogout();
     disconnectWallet();
     toast.success("Signed out");
-    navigate("/");
+    navigate("/app");
   };
 
-  const rpcText =
-    rpcStatus === "connected"
-      ? `${currentChain.name} RPC connected${activeEndpoint ? ` · ${new URL(activeEndpoint).hostname}` : ""}`
-      : rpcStatus === "connecting"
-        ? `Connecting to ${currentChain.name}…`
-        : `${currentChain.name} RPC unreachable. Try another chain or your own RPC in Settings.`;
 
   return (
     <header className="print:hidden sticky top-0 z-30 w-full h-16 border-b border-border bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -81,11 +72,11 @@ export function Header({ title, subtitle }: HeaderProps) {
           <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={toggleSidebar} aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </Button>
-          <Link to="/" className="lg:hidden shrink-0" aria-label="BlocRA home">
+          <Link to="/app" className="lg:hidden shrink-0" aria-label="BlocRA home">
             <img src="/logo.svg" alt="" className="h-8 w-8" />
           </Link>
           <div className="min-w-0">
-            <h1 className="truncate text-base font-bold text-foreground sm:text-lg lg:text-2xl">{title}</h1>
+            <h1 className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg lg:text-xl">{title}</h1>
             {subtitle && <p className="hidden truncate text-xs text-muted-foreground sm:block lg:text-sm">{subtitle}</p>}
           </div>
         </div>
@@ -107,21 +98,7 @@ export function Header({ title, subtitle }: HeaderProps) {
             <Search className="h-5 w-5" />
           </Button>
 
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="hidden sm:flex h-9 w-9 items-center justify-center" aria-label={rpcText} role="status">
-                <span
-                  className={cn(
-                    "h-2.5 w-2.5 rounded-full transition-colors",
-                    rpcStatus === "connected" && "bg-green-500 animate-pulse-ring",
-                    rpcStatus === "connecting" && "bg-yellow-500 animate-pulse",
-                    rpcStatus === "error" && "bg-red-500",
-                  )}
-                />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs">{rpcText}</TooltipContent>
-          </Tooltip>
+          <LiveLedger className="mx-1" />
 
           <Tooltip>
             <TooltipTrigger asChild>
@@ -142,7 +119,7 @@ export function Header({ title, subtitle }: HeaderProps) {
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              {isAuthenticated ? "Signed in with your Stellar wallet" : isConnected ? "Sign in with Freighter" : "Connect the Freighter wallet"}
+              {isAuthenticated ? "Signed in with your Stellar wallet" : isConnected ? "Sign in with Varial" : "Connect your Varial wallet"}
             </TooltipContent>
           </Tooltip>
 
@@ -170,10 +147,10 @@ export function Header({ title, subtitle }: HeaderProps) {
                   </p>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => navigate("/profile")}>
+                <DropdownMenuItem onSelect={() => navigate("/app/profile")}>
                   <User className="mr-2 h-4 w-4" /> Profile
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => navigate("/settings")}>
+                <DropdownMenuItem onSelect={() => navigate("/app/settings")}>
                   <Settings className="mr-2 h-4 w-4" /> Settings
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={startTour}>

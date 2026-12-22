@@ -5,14 +5,9 @@
 import { Buffer } from "buffer";
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { invokeContract, readContract } from "@/integrations/soroban";
-import { EXPLORER_URL } from "@/integrations/stellar-network";
 
-/** Testnet deployment from blocra-contracts; override with VITE_REPORT_REGISTRY_CONTRACT_ID. */
-export const REPORT_REGISTRY_ID: string =
-  import.meta.env.VITE_REPORT_REGISTRY_CONTRACT_ID ||
-  "CD7UABTKAOO2EZ2A543GIIHQED6PPMIPK2NU47W5GKCRDJ26UPZ45CPW";
-
-export const REGISTRY_EXPLORER_URL = `${EXPLORER_URL}/contract/${REPORT_REGISTRY_ID}`;
+import { REPORT_REGISTRY_ID, REGISTRY_EXPLORER_URL } from "@/config/registry";
+export { REPORT_REGISTRY_ID, REGISTRY_EXPLORER_URL };
 
 // report_registry/src/errors.rs
 const ERRORS: Record<number, string> = {
@@ -46,7 +41,7 @@ export function toHex(bytes: Uint8Array): string {
 const bytesArg = (b: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(b));
 const str = (s: string) => nativeToScVal(s, { type: "string" });
 
-/** Publishes `file`'s hash as `author`; Freighter asks the user to sign. */
+/** Publishes `file`'s hash as `author`; Varial asks the user to sign. */
 export async function publishReport(input: {
   author: string;
   file: Blob;

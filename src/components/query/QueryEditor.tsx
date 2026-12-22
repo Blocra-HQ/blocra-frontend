@@ -401,7 +401,7 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
       description: (
         <div className="space-y-2">
           <p>“{entry.name}” saved to the Query Library</p>
-          <Button size="sm" variant="outline" onClick={() => navigate('/library')} className="h-6 text-xs">
+          <Button size="sm" variant="outline" onClick={() => navigate('/app/library')} className="h-6 text-xs">
             View Library
           </Button>
         </div>
@@ -436,7 +436,7 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
   // Opens the Dashboard Builder with this query in its Add Widget dialog.
   const addToDashboard = () => {
     if (!query.trim()) return;
-    navigate(`/builder?sql=${encodeURIComponent(query.trim())}`);
+    navigate(`/app/builder?sql=${encodeURIComponent(query.trim())}`);
   };
 
   const errorBox = error && (
@@ -509,7 +509,7 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
                 ))}
               </TabsContent>
               <TabsContent value="saved" className="mt-0">
-                <SavedQueriesList onLoad={loadSaved} onViewAll={() => navigate('/library')} />
+                <SavedQueriesList onLoad={loadSaved} onViewAll={() => navigate('/app/library')} />
               </TabsContent>
             </div>
           </Tabs>

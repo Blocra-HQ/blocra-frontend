@@ -21,40 +21,40 @@ interface Step {
 const STEPS: Step[] = [
   {
     title: "Welcome to BlocRA",
-    body: "Analytics for Stellar first, with 36 other chains for comparison. This one-minute tour shows where everything is. You can replay it any time from Settings.",
+    body: "Stellar data you can verify. This one-minute tour shows where everything is. You can replay it any time from the account menu.",
   },
   {
-    target: "chain",
+    target: "nav-/app/projects",
     sidebar: true,
-    title: "Pick a chain",
-    body: "Stellar is the default. Switch here to compare other networks; the dashboard and Contract Analysis follow your choice.",
+    title: "Projects",
+    body: "A project groups your contract or asset with your own data sources, so its reports can line on-chain figures up with yours.",
   },
   {
-    target: "nav-/",
+    target: "nav-/app/network",
     sidebar: true,
     title: "Live network dashboard",
     body: "The latest ledger's transactions, users, fees, success rate and ledger utilization, updating as new ledgers close.",
   },
   {
-    target: "nav-/contract-events-eda",
+    target: "nav-/app/contracts",
     sidebar: true,
     title: "Analyze any contract",
     body: "Paste a Soroban contract id (it starts with C) to see its events, users, volume and activity over time.",
   },
   {
-    target: "nav-/reports",
+    target: "nav-/app/reports",
     sidebar: true,
-    title: "Signed traction reports",
-    body: "Pick a contract or asset and a time frame (today, 7 days, all time or custom dates) for a report signed by BlocRA that anyone can verify.",
+    title: "Signed reports",
+    body: "Pick a contract or asset and a period for a report signed by BlocRA that anyone can verify.",
   },
   {
-    target: "nav-/verify-report",
+    target: "nav-/verify",
     sidebar: true,
     title: "Verify a report",
     body: "Drop a report file to check its signature and its record on Stellar. The file stays in your browser.",
   },
   {
-    target: "nav-/query",
+    target: "nav-/app/query",
     sidebar: true,
     title: "Query and build",
     body: "Write SQL over collected ledger data, save queries to your Library and turn them into dashboards in the Dashboard Builder.",
@@ -62,15 +62,15 @@ const STEPS: Step[] = [
   {
     target: "search",
     title: "Search everything",
-    body: "Press Ctrl K (⌘K on Mac) to jump to any page, switch chain, or paste a contract id to analyze it straight away.",
+    body: "Press Ctrl K (⌘K on Mac) to jump to any page, or paste a contract id to analyze it straight away.",
   },
   {
     target: "wallet",
     title: "Your Stellar wallet",
-    body: "Connect Freighter to sign in with your wallet and to publish reports on Stellar.",
+    body: "Connect Varial to publish reports on Stellar.",
   },
   {
-    target: "nav-/settings",
+    target: "nav-/app/settings",
     sidebar: true,
     title: "Make it yours",
     body: "Your avatar, password, wallet, theme, time zone, refresh rate and your own RPC are all in Settings.",
@@ -221,10 +221,10 @@ export function OnboardingTour() {
           )}
           {last ? (
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => { finish("done"); navigate("/settings"); }}>
+              <Button variant="outline" size="sm" onClick={() => { finish("done"); navigate("/app/settings"); }}>
                 Open Settings
               </Button>
-              <Button size="sm" onClick={() => { finish("done"); navigate("/contract-events-eda"); }}>
+              <Button size="sm" onClick={() => { finish("done"); navigate("/app/contracts"); }}>
                 Analyze a contract
               </Button>
             </div>

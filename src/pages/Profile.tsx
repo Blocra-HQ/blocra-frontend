@@ -58,7 +58,7 @@ export default function Profile() {
               <Link to="/auth">Sign in or create an account</Link>
             </Button>
             <Button variant="outline" asChild>
-              <Link to="/">Explore first</Link>
+              <Link to="/app">Explore first</Link>
             </Button>
           </div>
         </div>
@@ -71,17 +71,17 @@ export default function Profile() {
   const address = user?.wallet_address || wallet.address;
 
   const stats = [
-    { label: "Saved queries", value: queries, icon: Database, to: "/library" },
-    { label: "Dashboards", value: dashboards ?? "—", icon: Layout, to: "/library" },
-    { label: "Wallet", value: address ? "Linked" : "Not linked", icon: Wallet, to: "/settings?tab=wallet" },
+    { label: "Saved queries", value: queries, icon: Database, to: "/app/library" },
+    { label: "Dashboards", value: dashboards ?? "—", icon: Layout, to: "/app/library" },
+    { label: "Wallet", value: address ? "Linked" : "Not linked", icon: Wallet, to: "/app/settings?tab=wallet" },
   ];
 
   const shortcuts = [
-    { to: "/contract-events-eda", icon: Activity, title: "Analyze a contract" },
-    { to: "/reports", icon: FileBarChart, title: "Build a traction report" },
-    { to: "/verify-report", icon: ShieldCheck, title: "Verify a report" },
-    { to: "/query", icon: Database, title: "Write a query" },
-    { to: "/library", icon: Book, title: "Open your library" },
+    { to: "/app/contracts", icon: Activity, title: "Analyze a contract" },
+    { to: "/app/reports", icon: FileBarChart, title: "Build a traction report" },
+    { to: "/verify", icon: ShieldCheck, title: "Verify a report" },
+    { to: "/app/query", icon: Database, title: "Write a query" },
+    { to: "/app/library", icon: Book, title: "Open your library" },
   ];
 
   return (
@@ -103,7 +103,7 @@ export default function Profile() {
           </div>
           <div className="flex gap-2 pb-1">
             <Button variant="outline" asChild>
-              <Link to="/settings?tab=account">
+              <Link to="/app/settings?tab=account">
                 <SettingsIcon className="mr-1.5 h-4 w-4" /> Edit profile
               </Link>
             </Button>
@@ -148,7 +148,7 @@ export default function Profile() {
                 <Compass className="mr-1.5 h-4 w-4" /> Take the tour
               </Button>
               <Button size="sm" variant="outline" asChild>
-                <Link to="/docs">Read the docs</Link>
+                <Link to="/book">Read the docs</Link>
               </Button>
             </div>
           </CardContent>

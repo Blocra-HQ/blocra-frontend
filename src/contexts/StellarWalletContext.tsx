@@ -6,7 +6,7 @@
 // using @stellar/freighter-api instead of window globals, and BlocRA's
 // backend challenge flow:
 //   POST /api/auth/stellar/challenge {account}       → {challenge}
-//   Freighter signMessage(challenge)                  (SEP-53)
+//   Varial signMessage(challenge)                  (SEP-53)
 //   POST /api/auth/stellar/verify {challenge, signature} → {token, user}
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import {
@@ -24,7 +24,7 @@ interface StellarWalletContextType {
   isConnecting: boolean;
   isAuthenticated: boolean;
   error: string | null;
-  /** Ask Freighter for access and remember the account. */
+  /** Ask Varial for access and remember the account. */
   connectWallet: () => Promise<string>;
   disconnectWallet: () => void;
   /** Prove control of the connected account to the backend and get a session. */
@@ -40,7 +40,7 @@ const STORAGE_KEYS = {
   LEGACY: ["wallet_address", "wallet_type", "wallet_chain_id"],
 };
 
-const FREIGHTER_URL = "https://www.freighter.app/";
+const VARIAL_URL = "https://varialwallet.com/";
 
 function toBase64(signed: string | Uint8Array | null): string {
   if (!signed) throw new Error("The wallet did not sign the message.");
@@ -68,8 +68,8 @@ export function StellarWalletProvider({ children }: { children: ReactNode }) {
     try {
       const installed = await freighterInstalled();
       if (!installed.isConnected) {
-        window.open(FREIGHTER_URL, "_blank", "noopener");
-        throw new Error("Freighter is not installed. Install it, then try again.");
+        window.open(VARIAL_URL, "_blank", "noopener");
+        throw new Error("Varial is not installed. Install it, then try again.");
       }
       const access = await requestAccess();
       if (access.error || !access.address) {
@@ -97,7 +97,7 @@ export function StellarWalletProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async () => {
     setError(null);
     try {
-      // Use the account Freighter has selected now, not a stale saved one.
+      // Use the account Varial has selected now, not a stale saved one.
       const current = await getAddress();
       const account = current.address || address || (await connectWallet());
 

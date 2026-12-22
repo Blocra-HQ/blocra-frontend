@@ -38,10 +38,12 @@ export default function Auth() {
   const wallet = useStellarWallet();
   const location = useLocation();
   const [params] = useSearchParams();
-  // Back to where the person came from (?next=/reports or the page that sent them).
+  // Back to where the person came from (?next=/app/reports or the page that
+  // sent them); the app's Overview otherwise. Same-site paths only.
   const next = (() => {
-    const n = params.get('next') || (location.state as { from?: string } | null)?.from || '/';
-    return n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/auth') ? n : '/';
+    const n = params.get('next') || (location.state as { from?: string } | null)?.from || '/app';
+    const safe = n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/\\') && !n.startsWith('/auth');
+    return safe && n !== '/' ? n : '/app';
   })();
   const [walletBusy, setWalletBusy] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
@@ -212,7 +214,7 @@ export default function Auth() {
     // A new account: welcome them with the getting-started tour.
     localStorage.setItem('blocra_has_signed_in', '1');
     startTour();
-    navigate(next === '/' ? '/' : next);
+    navigate(next);
   };
 
   const checks = [
@@ -231,7 +233,7 @@ export default function Auth() {
       <aside className="relative hidden overflow-hidden bg-zinc-950 p-10 text-zinc-100 lg:flex lg:flex-col lg:justify-between">
         <div aria-hidden="true" className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-indigo-600/30 blur-3xl" />
         <div aria-hidden="true" className="absolute -bottom-32 right-0 h-96 w-96 rounded-full bg-teal-500/20 blur-3xl" />
-        <Link to="/" className="relative flex items-center gap-3">
+        <Link to="/app" className="relative flex items-center gap-3">
           <img src="/logo.svg" alt="" className="h-10 w-10" />
           <span className="text-xl font-bold tracking-tight">BlocRA</span>
         </Link>
@@ -275,7 +277,7 @@ export default function Auth() {
       {/* Form */}
       <main className="flex items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-md space-y-6 animate-fade-up">
-          <Link to="/" className="flex items-center gap-3 lg:hidden">
+          <Link to="/app" className="flex items-center gap-3 lg:hidden">
             <img src="/logo.svg" alt="" className="h-10 w-10" />
             <span className="text-xl font-bold tracking-tight">BlocRA</span>
           </Link>
@@ -329,7 +331,7 @@ export default function Auth() {
                 {capsLock && <p className="text-xs text-amber-600">Caps Lock is on.</p>}
                 {forgotOpen && (
                   <p className="rounded-md bg-muted/60 p-2.5 text-xs text-muted-foreground animate-fade-in">
-                    Password reset by email isn't available yet. If your Stellar wallet is linked, continue with Freighter below; otherwise send us a note from Settings → Help & feedback.
+                    Password reset by email isn't available yet. If your Stellar wallet is linked, continue with Varial below; otherwise send us a note from Settings → Help & feedback.
                   </p>
                 )}
               </div>
@@ -387,7 +389,7 @@ export default function Auth() {
 
           <div className="space-y-3">
             <Button type="button" variant="outline" className={`${field} w-full`} onClick={walletSignIn} disabled={walletBusy}>
-              {walletBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />} Continue with Freighter (Stellar wallet)
+              {walletBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />} Continue with Varial (Stellar wallet)
             </Button>
             {googleClientId && <div ref={googleButtonRef} className="flex justify-center" />}
           </div>

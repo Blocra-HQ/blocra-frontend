@@ -6,41 +6,60 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSidebar } from "@/contexts/SidebarContext";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { useStellarWallet } from "@/contexts/StellarWalletContext";
-import { ChainSelector } from "@/components/ChainSelector";
 import { UserAvatar } from "@/components/UserAvatar";
-import { Activity, Book, BookOpen, ChevronRight, Database, FileBarChart, Home, Layout, LogIn, Settings, ShieldCheck, X } from "lucide-react";
+import { Activity, BadgeCheck, Book, BookOpen, Bot, ChevronRight, Code2, Database, FileBarChart, FolderKanban, Gauge, Home, Layout, LogIn, Settings, ShieldCheck, X } from "lucide-react";
 
+// DESIGN.md §8. Every item is a real page; nothing is decorative.
 const SECTIONS = [
   {
-    label: "Explore",
+    label: "Overview",
+    items: [{ name: "Overview", href: "/app", icon: Home, exact: true }],
+  },
+  {
+    label: "Projects",
     items: [
-      { name: "Dashboard", href: "/", icon: Home },
-      { name: "Contract Analysis", href: "/contract-events-eda", icon: Activity },
+      { name: "Projects", href: "/app/projects", icon: FolderKanban },
+      { name: "Reports", href: "/app/reports", icon: FileBarChart },
     ],
   },
   {
-    label: "Reports",
+    label: "Network",
     items: [
-      { name: "Reports", href: "/reports", icon: FileBarChart },
-      { name: "Verify Report", href: "/verify-report", icon: ShieldCheck },
+      { name: "Dashboard", href: "/app/network", icon: Gauge },
+      { name: "Agent Payments", href: "/app/agent-payments", icon: Bot },
+    ],
+  },
+  {
+    label: "Contracts",
+    items: [{ name: "Contract Analysis", href: "/app/contracts", icon: Activity }],
+  },
+  {
+    label: "Verify",
+    items: [
+      { name: "Verified Reports", href: "/verified", icon: BadgeCheck },
+      { name: "Verify a file", href: "/verify", icon: ShieldCheck },
     ],
   },
   {
     label: "Build",
     items: [
-      { name: "Query Editor", href: "/query", icon: Database },
-      { name: "Dashboard Builder", href: "/builder", icon: Layout },
-      { name: "Library", href: "/library", icon: Book },
+      { name: "Query Editor", href: "/app/query", icon: Database },
+      { name: "Dashboard Builder", href: "/app/builder", icon: Layout },
+      { name: "Library", href: "/app/library", icon: Book },
     ],
   },
   {
-    label: "Help & you",
+    label: "Learn",
     items: [
-      { name: "Docs", href: "/docs", icon: BookOpen },
-      { name: "Settings", href: "/settings", icon: Settings },
+      { name: "The Book", href: "/book", icon: BookOpen },
+      { name: "API", href: "/book/api", icon: Code2 },
     ],
   },
-];
+  {
+    label: "Settings",
+    items: [{ name: "Settings", href: "/app/settings", icon: Settings }],
+  },
+] as const;
 
 export function AuthenticatedSidebar({ className }: { className?: string }) {
   const location = useLocation();
@@ -51,7 +70,13 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
   const { isOpen, closeSidebar } = useSidebar();
   const signedIn = !!user || isAuthenticated;
 
-  const isActive = (href: string) => (href === "/" ? location.pathname === "/" : location.pathname.startsWith(href));
+  const isActive = (href: string, exact?: boolean) => {
+    const p = location.pathname;
+    if (exact) return p === href || p === `${href}/`;
+    // "/book" must not light up for "/book/api".
+    const others = SECTIONS.flatMap((s) => s.items.map((i) => i.href)).filter((h) => h !== href && h.startsWith(href));
+    return (p === href || p.startsWith(`${href}/`)) && !others.some((h) => p === h || p.startsWith(`${h}/`));
+  };
 
   // A highlight that slides to the active page.
   const navRef = useRef<HTMLElement>(null);
@@ -90,35 +115,31 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
       >
         <div className="flex h-full flex-col">
           <div className="flex h-16 items-center justify-between gap-3 border-b border-border px-4">
-            <Link to="/" onClick={closeSidebar} className="flex items-center gap-3">
+            <Link to="/app" onClick={closeSidebar} className="flex items-center gap-3">
               <img src="/logo.svg" alt="" className="h-9 w-9" />
-              <span className="text-lg font-bold tracking-tight">BlocRA</span>
+              <span className="text-lg font-semibold tracking-tight">BlocRA</span>
             </Link>
             <Button variant="ghost" size="icon" onClick={closeSidebar} className="lg:hidden" aria-label="Close menu">
               <X className="h-5 w-5" />
             </Button>
           </div>
 
-          <div className="border-b border-border p-4">
-            <div data-tour="chain">
-              <ChainSelector />
-            </div>
-          </div>
-
-          <nav ref={navRef} className="relative flex-1 space-y-5 overflow-y-auto px-3 py-4">
+          <nav ref={navRef} className="relative flex-1 space-y-4 overflow-y-auto px-3 py-4">
             {pill && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 right-3 rounded-lg bg-primary shadow-sm transition-all duration-300 ease-out"
+                className="pointer-events-none absolute left-3 right-3 rounded-lg bg-primary transition-all duration-300 ease-out"
                 style={{ top: pill.top, height: pill.height }}
               />
             )}
             {SECTIONS.map((section) => (
               <div key={section.label}>
-                <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">{section.label}</p>
+                {!(section.items.length === 1 && section.items[0].name === section.label) && (
+                  <p className="mb-1 px-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">{section.label}</p>
+                )}
                 <div className="space-y-0.5">
                   {section.items.map((item) => {
-                    const active = isActive(item.href);
+                    const active = isActive(item.href, "exact" in item && item.exact);
                     return (
                       <Link
                         key={item.href}
@@ -127,7 +148,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
                         data-tour={`nav-${item.href}`}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-200",
+                          "group relative flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-200",
                           active ? "text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                         )}
                       >
@@ -151,7 +172,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
               <button
                 type="button"
                 onClick={() => {
-                  navigate("/profile");
+                  navigate("/app/profile");
                   closeSidebar();
                 }}
                 className="group flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-muted"

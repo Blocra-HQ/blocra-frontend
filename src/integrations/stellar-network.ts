@@ -1,6 +1,6 @@
 // Stellar network config shared by the wallet (sign-in) and the app.
 //
-// Started from stellar-insights' Freighter payment helper; contract calls
+// Started from stellar-insights' Varial payment helper; contract calls
 // live in soroban.ts.
 import { Networks } from "@stellar/stellar-sdk";
 

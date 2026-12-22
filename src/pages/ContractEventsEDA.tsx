@@ -774,7 +774,7 @@ export default function ContractEventsEDA() {
       widgets: contractStatsToWidgets(stats),
     };
     localStorage.setItem(HANDOFF_KEY, JSON.stringify(handoff));
-    navigate(`/builder?contract=${encodeURIComponent(primaryAddress)}`);
+    navigate(`/app/builder?contract=${encodeURIComponent(primaryAddress)}`);
   };
 
   return (
@@ -927,7 +927,7 @@ export default function ContractEventsEDA() {
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm text-muted-foreground">
                   <p>Paste the contract address ({getAddressPlaceholder(currentChain.type)}) and press Analyze. BlocRA reads its recent events from {currentChain.name} RPC endpoints.</p>
-                  <p>Slow or failing? Add your own RPC in <a className="underline" href="/settings?tab=network">Settings → Network & RPC</a>.</p>
+                  <p>Slow or failing? Add your own RPC in <a className="underline" href="/app/settings?tab=network">Settings → Network & RPC</a>.</p>
                 </CardContent>
               </Card>
             )}
@@ -1491,7 +1491,7 @@ export default function ContractEventsEDA() {
                   publishable on Stellar.
                 </p>
                 <Button
-                  onClick={() => navigate(`/reports?subject=${encodeURIComponent(contracts[0]?.address?.trim() || '')}&days=7`)}
+                  onClick={() => navigate(`/app/reports?subject=${encodeURIComponent(contracts[0]?.address?.trim() || '')}&days=7`)}
                   disabled={!contracts[0]?.address?.trim()}
                   data-testid="open-traction-report"
                 >
@@ -1559,7 +1559,7 @@ export default function ContractEventsEDA() {
                         <a className="underline" href={`${EXPLORER_URL}/tx/${published.txHash}`} target="_blank" rel="noreferrer">
                           view transaction
                         </a>{' '}
-                        · <a className="underline" href="/verify-report">verify a copy</a>
+                        · <a className="underline" href="/verify">verify a copy</a>
                       </p>
                     )}
                   </div>

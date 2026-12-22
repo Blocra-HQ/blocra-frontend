@@ -10,7 +10,7 @@ export function BackToHomeButton() {
       asChild
       className="mb-4"
     >
-      <Link to="/">
+      <Link to="/app">
         <Home className="mr-2 h-4 w-4" />
         Back to Home
       </Link>

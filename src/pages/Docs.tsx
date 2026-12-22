@@ -97,9 +97,9 @@ function Steps({ items }: { items: ReactNode[] }) {
 }
 
 const QUICK = [
-  { to: "/", icon: Gauge, title: "See the network live", body: "Stellar's latest ledgers: activity, fees, success rate, capacity." },
-  { to: "/contract-events-eda", icon: Activity, title: "Analyze a contract", body: "Paste a Soroban contract id and see who uses it and how." },
-  { to: "/reports", icon: FileBarChart, title: "Get a traction report", body: "A signed usage report for any period, ready to share." },
+  { to: "/app", icon: Gauge, title: "See the network live", body: "Stellar's latest ledgers: activity, fees, success rate, capacity." },
+  { to: "/app/contracts", icon: Activity, title: "Analyze a contract", body: "Paste a Soroban contract id and see who uses it and how." },
+  { to: "/app/reports", icon: FileBarChart, title: "Get a traction report", body: "A signed usage report for any period, ready to share." },
 ];
 
 export default function Docs() {
@@ -186,10 +186,10 @@ export default function Docs() {
             </p>
             <div className="grid gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] sm:items-stretch">
               {[
-                { to: "/", icon: Gauge, step: "Explore", page: "Dashboard", body: "What is happening on Stellar right now." },
-                { to: "/contract-events-eda", icon: Activity, step: "Analyze", page: "Contract Analysis", body: "Who uses one contract, and how." },
-                { to: "/reports", icon: FileBarChart, step: "Report", page: "Reports", body: "A signed usage report for any period." },
-                { to: "/verify-report", icon: ShieldCheck, step: "Verify", page: "Verify Report", body: "Anyone checks the report is genuine." },
+                { to: "/app", icon: Gauge, step: "Explore", page: "Dashboard", body: "What is happening on Stellar right now." },
+                { to: "/app/contracts", icon: Activity, step: "Analyze", page: "Contract Analysis", body: "Who uses one contract, and how." },
+                { to: "/app/reports", icon: FileBarChart, step: "Report", page: "Reports", body: "A signed usage report for any period." },
+                { to: "/verify", icon: ShieldCheck, step: "Verify", page: "Verify Report", body: "Anyone checks the report is genuine." },
               ].flatMap((s, i, all) => {
                 const card = (
                   <Link key={s.to} to={s.to} className="lift group flex flex-col rounded-xl border p-4 text-foreground">
@@ -222,7 +222,7 @@ export default function Docs() {
             <ol className="list-decimal space-y-1 pl-5">
               <li><strong>Build</strong> on Reports: choose a contract or asset and a time frame.</li>
               <li><strong>Download</strong> the signed <C>.md</C> (readable, verifiable) or <C>.json</C> (data). The PDF is for reading only.</li>
-              <li><strong>Publish</strong> (optional): record the file's fingerprint on Stellar with your Freighter wallet.</li>
+              <li><strong>Publish</strong> (optional): record the file's fingerprint on Stellar with your Varial wallet.</li>
               <li><strong>Verify</strong>: whoever receives the file checks it on Verify Report or with <C>blocra verify</C>.</li>
             </ol>
           </Section>
@@ -252,7 +252,7 @@ export default function Docs() {
           <Section id="contracts" title="Contract Analysis" icon={Activity}>
             <Steps
               items={[
-                <>Open <Link className="text-foreground underline" to="/contract-events-eda">Contract Analysis</Link>. With Stellar selected, pick one of the most active contracts or paste a contract id (it starts with <C>C</C>).</>,
+                <>Open <Link className="text-foreground underline" to="/app/contracts">Contract Analysis</Link>. With Stellar selected, pick one of the most active contracts or paste a contract id (it starts with <C>C</C>).</>,
                 <>Optionally give it a name, or add more contracts to compare them.</>,
                 <>Press <strong>Analyze</strong>. BlocRA reads the contract's events and shows its event mix, users, transfer volume, top callers and activity over time.</>,
                 <>Export the events as CSV or JSON, or open the results in the Dashboard Builder to keep them.</>,
@@ -297,14 +297,14 @@ export default function Docs() {
             <h3>Publishing on Stellar</h3>
             <p>
               <strong>Publish on Stellar</strong> records the exported file's fingerprint (sha256) in BlocRA's report registry contract,
-              signed with your Freighter wallet. It's optional: a signed report is valid without it, but publishing gives a public,
+              signed with your Varial wallet. It's optional: a signed report is valid without it, but publishing gives a public,
               timestamped record that you can also revoke.
             </p>
           </Section>
 
           <Section id="verify" title="Verifying reports" icon={ShieldCheck}>
             <p>
-              Open <Link className="text-foreground underline" to="/verify-report">Verify Report</Link> and drop a report file. Two checks run, entirely in your browser (the file is never uploaded):
+              Open <Link className="text-foreground underline" to="/verify">Verify Report</Link> and drop a report file. Two checks run, entirely in your browser (the file is never uploaded):
             </p>
             <Terms
               items={[
@@ -327,8 +327,8 @@ export default function Docs() {
 
           <Section id="account" title="Account & wallet" icon={Wallet}>
             <p>
-              Sign in with an email and password, or with the <strong>Freighter</strong> Stellar wallet (the wallet button at the top):
-              Freighter signs a one-time message, no transaction and no fee. Browsing and building never need an account. Signed in, your dashboards are kept with your account and you can
+              Sign in with an email and password, or with the <strong>Varial</strong> Stellar wallet (the wallet button at the top):
+              Varial signs a one-time message, no transaction and no fee. Browsing and building never need an account. Signed in, your dashboards are kept with your account and you can
               set your avatar and name in Settings.
             </p>
           </Section>
@@ -415,7 +415,7 @@ blocra verify report.md`}</Code>
             <Accordion type="single" collapsible className="rounded-xl border px-4">
               {[
                 ["Is BlocRA free?", "Yes. Browsing, analysis, reports and verification are free."],
-                ["Which wallets work?", "Freighter, the Stellar wallet. Sign-in and publishing happen on Stellar whichever chain you analyze."],
+                ["Which wallets work?", "Varial, the Stellar wallet. Sign-in and publishing happen on Stellar whichever chain you analyze."],
                 ["Can a project fake its numbers in a report?", "No. Reports are computed by BlocRA, not by the project, and signed. Changing any figure in the file makes verification fail."],
                 ["Why does a figure show “—”?", "The source didn't return it exactly (for example an RPC that skips a field). BlocRA shows a dash instead of guessing."],
                 ["Is my file uploaded when I verify it?", "No. Verification runs in your browser; only the file's fingerprint is looked up on Stellar."],
@@ -428,7 +428,7 @@ blocra verify report.md`}</Code>
               ))}
             </Accordion>
             <p className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4" /> Still stuck? Send us a note from <Link className="text-foreground underline" to="/settings?tab=help">Settings → Help & feedback</Link>.
+              <BookOpen className="h-4 w-4" /> Still stuck? Send us a note from <Link className="text-foreground underline" to="/app/settings?tab=help">Settings → Help & feedback</Link>.
             </p>
           </Section>
         </article>

@@ -137,7 +137,7 @@ function SignInPrompt({ what }: { what: string }) {
     <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center">
       <LogIn className="h-8 w-8 text-muted-foreground" />
       <p className="font-medium">Sign in to manage your {what}</p>
-      <p className="max-w-sm text-sm text-muted-foreground">Use an email and password, or the wallet button at the top to sign in with Freighter.</p>
+      <p className="max-w-sm text-sm text-muted-foreground">Use an email and password, or the wallet button at the top to sign in with Varial.</p>
       <Button asChild>
         <Link to="/auth">Sign in or create an account</Link>
       </Button>
@@ -325,7 +325,7 @@ function SecuritySection() {
       await signOut();
       wallet.disconnectWallet();
       toast.success("Account deleted. Your saved queries and dashboards were removed.");
-      navigate("/");
+      navigate("/app");
     } catch (e) {
       toast.error(`Could not delete the account: ${errText(e)}`);
     } finally {
@@ -430,7 +430,7 @@ function WalletSection() {
 
   return (
     <div className="space-y-6">
-      <Panel title="Freighter" description="BlocRA uses the Freighter browser wallet to sign you in and to publish reports on Stellar. It never asks for your secret key.">
+      <Panel title="Varial" description="BlocRA uses the Varial browser wallet to sign you in and to publish reports on Stellar. It never asks for your secret key.">
         {wallet.address ? (
           <>
             <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3 sm:flex-row sm:items-center">
@@ -464,11 +464,11 @@ function WalletSection() {
             <p className="text-sm text-muted-foreground">No wallet connected.</p>
             <div className="flex gap-2">
               <Button disabled={busy} onClick={() => run(() => wallet.connectWallet(), "Wallet connected")}>
-                {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Connect Freighter
+                {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Connect Varial
               </Button>
               <Button variant="outline" asChild>
-                <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">
-                  Get Freighter <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+                <a href="https://varialwallet.com/" target="_blank" rel="noreferrer">
+                  Get Varial <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
                 </a>
               </Button>
             </div>
@@ -476,7 +476,7 @@ function WalletSection() {
         )}
       </Panel>
       <Panel title="Report registry" description="Where “Publish on Stellar” records report files.">
-        <Row label="Network" description="Freighter must be on the same network to publish.">
+        <Row label="Network" description="Varial must be on the same network to publish.">
           <span className="rounded-md bg-muted px-2 py-1 text-sm font-medium capitalize">{STELLAR_NETWORK}</span>
         </Row>
         <Row label="Registry contract">
@@ -765,7 +765,7 @@ function HelpSection() {
         )}
         <Row label="Documentation">
           <Button variant="outline" asChild>
-            <Link to="/docs">Open the docs</Link>
+            <Link to="/book">Open the docs</Link>
           </Button>
         </Row>
       </Panel>

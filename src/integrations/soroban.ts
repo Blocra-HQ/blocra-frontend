@@ -1,5 +1,5 @@
-// Soroban contract calls: free simulated reads, and writes signed with Freighter.
-// Same build → Freighter signTransaction → submit flow as the stellar-insights
+// Soroban contract calls: free simulated reads, and writes signed with Varial.
+// Same build → Varial signTransaction → submit flow as the stellar-insights
 // payment helper this started from, plus simulate/prepare and polling.
 import { signTransaction } from "@stellar/freighter-api";
 import {
@@ -46,7 +46,7 @@ export async function readContract<T = unknown>(
 }
 
 /**
- * Builds a contract call from `signer`, has Freighter sign it, submits it and
+ * Builds a contract call from `signer`, has Varial sign it, submits it and
  * waits for the result. Returns the decoded return value and the tx hash.
  */
 export async function invokeContract<T = unknown>(

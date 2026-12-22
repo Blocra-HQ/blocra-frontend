@@ -40,16 +40,16 @@ export function openCommandPalette() {
 }
 
 export const PAGES = [
-  { name: "Dashboard", href: "/", icon: Home, keywords: "home network stats live ledger" },
-  { name: "Contract Analysis", href: "/contract-events-eda", icon: Activity, keywords: "contract events soroban eda analyze" },
-  { name: "Reports", href: "/reports", icon: FileBarChart, keywords: "traction report signed verifiable" },
-  { name: "Verify Report", href: "/verify-report", icon: ShieldCheck, keywords: "verify signature registry check" },
-  { name: "Query Editor", href: "/query", icon: Database, keywords: "sql query data" },
-  { name: "Dashboard Builder", href: "/builder", icon: Layout, keywords: "widgets charts build" },
-  { name: "Library", href: "/library", icon: Book, keywords: "saved queries dashboards" },
-  { name: "Profile", href: "/profile", icon: User, keywords: "account me" },
-  { name: "Settings", href: "/settings", icon: Settings, keywords: "preferences account password wallet rpc" },
-  { name: "Docs", href: "/docs", icon: BookOpen, keywords: "help documentation faq" },
+  { name: "Dashboard", href: "/app", icon: Home, keywords: "home network stats live ledger" },
+  { name: "Contract Analysis", href: "/app/contracts", icon: Activity, keywords: "contract events soroban eda analyze" },
+  { name: "Reports", href: "/app/reports", icon: FileBarChart, keywords: "traction report signed verifiable" },
+  { name: "Verify Report", href: "/verify", icon: ShieldCheck, keywords: "verify signature registry check" },
+  { name: "Query Editor", href: "/app/query", icon: Database, keywords: "sql query data" },
+  { name: "Dashboard Builder", href: "/app/builder", icon: Layout, keywords: "widgets charts build" },
+  { name: "Library", href: "/app/library", icon: Book, keywords: "saved queries dashboards" },
+  { name: "Profile", href: "/app/profile", icon: User, keywords: "account me" },
+  { name: "Settings", href: "/app/settings", icon: Settings, keywords: "preferences account password wallet rpc" },
+  { name: "Docs", href: "/book", icon: BookOpen, keywords: "help documentation faq" },
 ];
 
 /** A Soroban contract id or a Stellar asset (XLM / CODE:ISSUER). */
@@ -107,7 +107,7 @@ export function CommandPalette() {
                 <Activity className="mr-2 h-4 w-4" /> Analyze this contract
               </CommandItem>
             )}
-            <CommandItem value={`report ${subject.id}`} onSelect={() => go(`/reports?kind=${subject.kind}&subject=${encodeURIComponent(subject.id)}`)}>
+            <CommandItem value={`report ${subject.id}`} onSelect={() => go(`/app/reports?kind=${subject.kind}&subject=${encodeURIComponent(subject.id)}`)}>
               <FileBarChart className="mr-2 h-4 w-4" /> Traction report for this {subject.kind}
             </CommandItem>
           </CommandGroup>

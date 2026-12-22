@@ -43,10 +43,10 @@ export function PageTip({ id, title, children }: { id: string; title: string; ch
   return (
     <div
       role="note"
-      className="print:hidden flex items-start gap-3 rounded-xl border border-primary/15 bg-gradient-to-r from-sky-500/10 via-indigo-500/10 to-teal-500/10 p-3 sm:p-4 animate-pop-in"
+      className="print:hidden flex items-start gap-3 rounded-[var(--radius)] border bg-card p-3 sm:p-4 animate-pop-in"
     >
-      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-background/80 ring-1 ring-border">
-        <Lightbulb className="h-4 w-4 text-amber-500" />
+      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border text-muted-foreground">
+        <Lightbulb className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1 text-sm">
         <p className="font-medium">{title}</p>
@@ -55,7 +55,7 @@ export function PageTip({ id, title, children }: { id: string; title: string; ch
       <button
         type="button"
         onClick={() => dismissTip(id)}
-        className="rounded-md p-1 text-muted-foreground hover:bg-background/70 hover:text-foreground"
+        className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
         aria-label="Dismiss tip"
       >
         <X className="h-4 w-4" />
@@ -68,7 +68,7 @@ export function PageTip({ id, title, children }: { id: string; title: string; ch
 export function SectionTitle({ icon: Icon, children, action }: { icon?: React.ElementType; children: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2 text-base font-semibold sm:text-lg">
+      <h2 className="flex items-center gap-2 text-h2">
         {Icon && <Icon className="h-5 w-5 text-muted-foreground" />}
         {children}
       </h2>

@@ -141,7 +141,7 @@ export default function VerifyReport() {
           </label>
           {!result && !checking && (
             <p className="text-sm text-muted-foreground">
-              No report yet? <Link to="/reports" className="font-medium text-foreground underline underline-offset-4">Build one on Reports</Link>, download it, then drop it here.
+              No report yet? <Link to="/app/reports" className="font-medium text-foreground underline underline-offset-4">Build one on Reports</Link>, download it, then drop it here.
             </p>
           )}
           {checking && (
@@ -263,7 +263,7 @@ export default function VerifyReport() {
             <div className="flex flex-wrap gap-2 animate-fade-in">
               {r?.subject?.id && (
                 <Button asChild>
-                  <Link to={`/reports?subject=${encodeURIComponent(r.subject.id)}&kind=${r.subject.id.startsWith("C") ? "contract" : "asset"}`}>
+                  <Link to={`/app/reports?subject=${encodeURIComponent(r.subject.id)}&kind=${r.subject.id.startsWith("C") ? "contract" : "asset"}`}>
                     Build a fresh report for {r.subject.label ?? "this project"}
                   </Link>
                 </Button>
@@ -325,7 +325,7 @@ export default function VerifyReport() {
             <CardContent className="space-y-3 text-sm">
               <pre className="overflow-x-auto rounded-md bg-muted px-3 py-2 text-xs">blocra verify report.md</pre>
               <div className="flex flex-wrap gap-x-4 gap-y-1">
-                <Link to="/docs" className="text-sm underline underline-offset-4">How it works</Link>
+                <Link to="/book" className="text-sm underline underline-offset-4">How it works</Link>
                 <a href={REGISTRY_EXPLORER_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm underline underline-offset-4">
                   Registry contract <ExternalLink className="h-3 w-3" />
                 </a>

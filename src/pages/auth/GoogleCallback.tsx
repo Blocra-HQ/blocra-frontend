@@ -26,7 +26,7 @@ export default function GoogleCallback() {
           if (data.success && data.token) {
             localStorage.setItem('auth_token', data.token);
             logger.info('Google authentication successful');
-            navigate('/');
+            navigate('/app');
           } else {
             logger.warn('Google authentication failed', data);
             navigate('/auth?error=google_auth_failed');

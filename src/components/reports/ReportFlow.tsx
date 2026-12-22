@@ -8,10 +8,10 @@ import { cn } from "@/lib/utils";
 export type FlowStep = "build" | "download" | "publish" | "verify";
 
 const STEPS: { id: FlowStep; label: string; hint: string; icon: React.ElementType; to: string }[] = [
-  { id: "build", label: "Build", hint: "Pick a project and a time frame", icon: FileBarChart, to: "/reports" },
-  { id: "download", label: "Download", hint: "Signed .md or .json file", icon: Download, to: "/reports" },
-  { id: "publish", label: "Publish", hint: "Optional record on Stellar", icon: Upload, to: "/reports" },
-  { id: "verify", label: "Verify", hint: "Anyone checks the file", icon: ShieldCheck, to: "/verify-report" },
+  { id: "build", label: "Build", hint: "Pick a project and a time frame", icon: FileBarChart, to: "/app/reports" },
+  { id: "download", label: "Download", hint: "Signed .md or .json file", icon: Download, to: "/app/reports" },
+  { id: "publish", label: "Publish", hint: "Optional record on Stellar", icon: Upload, to: "/app/reports" },
+  { id: "verify", label: "Verify", hint: "Anyone checks the file", icon: ShieldCheck, to: "/verify" },
 ];
 
 /** `progress`: earlier steps show as done (on Reports); off on Verify, where

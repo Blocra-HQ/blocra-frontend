@@ -89,7 +89,7 @@ export default function LibraryPage() {
   const filteredLocal = localDashboards.filter((d) => d.file.name.toLowerCase().includes(searchQuery.toLowerCase()));
   const openQuery = (q: { query: string }) => {
     localStorage.setItem('loadQuery', q.query);
-    navigate('/query');
+    navigate('/app/query');
   };
   const when = (d?: string) => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
@@ -120,10 +120,10 @@ export default function LibraryPage() {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => navigate('/query')}>
+          <Button variant="outline" onClick={() => navigate('/app/query')}>
             <Plus className="mr-1.5 h-4 w-4" /> Query
           </Button>
-          <Button onClick={() => navigate('/builder')}>
+          <Button onClick={() => navigate('/app/builder')}>
             <Plus className="mr-1.5 h-4 w-4" /> Dashboard
           </Button>
         </div>
@@ -138,9 +138,9 @@ export default function LibraryPage() {
             </div>
             <div className="mx-auto mt-8 grid max-w-3xl gap-4 sm:grid-cols-3 stagger">
               {[
-                { icon: Database, title: '1. Write a query', body: 'Start from a sample in the Query Editor and run it.', to: '/query' },
-                { icon: Save, title: '2. Save it', body: 'Saved queries live in this browser and show up here.', to: '/query' },
-                { icon: Layout, title: '3. Build a dashboard', body: 'Turn queries into charts and KPIs, and save it.', to: '/builder' },
+                { icon: Database, title: '1. Write a query', body: 'Start from a sample in the Query Editor and run it.', to: '/app/query' },
+                { icon: Save, title: '2. Save it', body: 'Saved queries live in this browser and show up here.', to: '/app/query' },
+                { icon: Layout, title: '3. Build a dashboard', body: 'Turn queries into charts and KPIs, and save it.', to: '/app/builder' },
               ].map((s) => (
                 <button key={s.title} onClick={() => navigate(s.to)} className="lift rounded-xl border p-4 text-left">
                   <s.icon className="h-5 w-5 text-muted-foreground" />
@@ -165,7 +165,7 @@ export default function LibraryPage() {
               </h2>
               {filteredQueries.length === 0 ? (
                 <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                  {searchQuery ? 'No query matches that name.' : <>No saved queries. <button className="underline" onClick={() => navigate('/query')}>Write one</button>.</>}
+                  {searchQuery ? 'No query matches that name.' : <>No saved queries. <button className="underline" onClick={() => navigate('/app/query')}>Write one</button>.</>}
                 </p>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 stagger">
@@ -188,7 +188,7 @@ export default function LibraryPage() {
                           <Button size="sm" className="flex-1" onClick={() => openQuery(query)}>
                             <Play className="mr-1.5 h-3.5 w-3.5" /> Open
                           </Button>
-                          <Button size="sm" variant="outline" className="flex-1" onClick={() => navigate(`/builder?sql=${encodeURIComponent(query.query)}&title=${encodeURIComponent(query.name)}`)}>
+                          <Button size="sm" variant="outline" className="flex-1" onClick={() => navigate(`/app/builder?sql=${encodeURIComponent(query.query)}&title=${encodeURIComponent(query.name)}`)}>
                             <Layout className="mr-1.5 h-3.5 w-3.5" /> To dashboard
                           </Button>
                         </div>
@@ -208,14 +208,14 @@ export default function LibraryPage() {
               {dashboardsError && <p className="text-sm text-destructive">Could not load dashboards: {dashboardsError}</p>}
               {filteredDashboards.length === 0 && filteredLocal.length === 0 ? (
                 <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                  {searchQuery ? 'No dashboard matches that name.' : <>No saved dashboards. <button className="underline" onClick={() => navigate('/builder')}>Build one</button>.</>}
+                  {searchQuery ? 'No dashboard matches that name.' : <>No saved dashboards. <button className="underline" onClick={() => navigate('/app/builder')}>Build one</button>.</>}
                   {!signedIn && !searchQuery && <> Signed-out dashboards are kept in this browser; <button className="underline" onClick={() => navigate('/auth')}>sign in</button> to keep them in your account.</>}
                 </p>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 stagger">
                   {[
-                    ...filteredDashboards.map((d) => ({ key: `a${d.id}`, to: `/builder?id=${d.id}`, name: d.name as string, sub: d.description || `Updated ${when(d.updated_at)}`, where: 'Account', del: { kind: 'dashboard' as const, id: d.id, name: d.name } })),
-                    ...filteredLocal.map((d) => ({ key: d.id, to: `/builder?local=${d.id}`, name: d.file.name, sub: `${d.file.widgets.length} widgets · updated ${when(d.updated_at)}`, where: 'This browser', del: { kind: 'local' as const, id: d.id, name: d.file.name } })),
+                    ...filteredDashboards.map((d) => ({ key: `a${d.id}`, to: `/app/builder?id=${d.id}`, name: d.name as string, sub: d.description || `Updated ${when(d.updated_at)}`, where: 'Account', del: { kind: 'dashboard' as const, id: d.id, name: d.name } })),
+                    ...filteredLocal.map((d) => ({ key: d.id, to: `/app/builder?local=${d.id}`, name: d.file.name, sub: `${d.file.widgets.length} widgets · updated ${when(d.updated_at)}`, where: 'This browser', del: { kind: 'local' as const, id: d.id, name: d.file.name } })),
                   ].map((d) => (
                     <Card key={d.key} className="group overflow-hidden transition-colors hover:border-foreground/20">
                       <button className="block w-full text-left" onClick={() => navigate(d.to)}>

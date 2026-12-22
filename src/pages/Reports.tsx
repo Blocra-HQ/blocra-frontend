@@ -245,7 +245,7 @@ export default function Reports() {
       const msg = errText(e);
       setPublishError(
         /freighter|wallet|not installed|not connected/i.test(msg)
-          ? `${msg} — install and unlock the Freighter extension, then try again.`
+          ? `${msg} — install and unlock the Varial extension, then try again.`
           : msg,
       );
     } finally {
@@ -585,8 +585,8 @@ export default function Reports() {
               </div>
               <p className="text-xs text-muted-foreground">
                 {last
-                  ? `Publishing records the sha256 of the ${FORMAT_LABEL[last.format]} file you exported last; only that exact file matches the registry. Requires the Freighter wallet${address ? "" : " (you will be asked to connect)"}.`
-                  : "Export a file first; publishing records that exact file's hash on Stellar (in addition to BlocRA's signature). Requires the Freighter wallet."}
+                  ? `Publishing records the sha256 of the ${FORMAT_LABEL[last.format]} file you exported last; only that exact file matches the registry. Requires the Varial wallet${address ? "" : " (you will be asked to connect)"}.`
+                  : "Export a file first; publishing records that exact file's hash on Stellar (in addition to BlocRA's signature). Requires the Varial wallet."}
               </p>
               {aiState.error && <p className="text-xs text-destructive">{aiState.error}</p>}
               {publishError && <p className="text-xs text-destructive" data-testid="publish-error">Could not publish: {publishError}</p>}
@@ -596,7 +596,7 @@ export default function Reports() {
                   <a className="underline" href={`${EXPLORER_URL}/tx/${publishResult.txHash}`} target="_blank" rel="noreferrer">
                     view transaction
                   </a>{" "}
-                  · <Link className="underline" to="/verify-report">verify a copy</Link>
+                  · <Link className="underline" to="/verify">verify a copy</Link>
                 </p>
               )}
             </CardContent>
@@ -614,7 +614,7 @@ export default function Reports() {
                 </p>
               </div>
               <Button variant="outline" asChild className="shrink-0">
-                <Link to="/verify-report">
+                <Link to="/verify">
                   <ShieldCheck className="mr-2 h-4 w-4" /> Try Verify Report
                 </Link>
               </Button>
