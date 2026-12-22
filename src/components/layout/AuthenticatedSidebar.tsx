@@ -13,51 +13,51 @@ import { Activity, BadgeCheck, Book, BookOpen, Bot, ChevronRight, Code2, Databas
 const SECTIONS = [
   {
     label: "Overview",
-    items: [{ name: "Overview", href: "/app", icon: Home, color: "blue", exact: true }],
+    items: [{ name: "Overview", href: "/app", icon: Home, color: "blue", emoji: "🏠", exact: true }],
   },
   {
     label: "Projects",
     items: [
-      { name: "Projects", href: "/app/projects", icon: FolderKanban, color: "orange" },
-      { name: "Reports", href: "/app/reports", icon: FileBarChart, color: "indigo" },
+      { name: "Projects", href: "/app/projects", icon: FolderKanban, color: "orange", emoji: "📁" },
+      { name: "Reports", href: "/app/reports", icon: FileBarChart, color: "indigo", emoji: "📊" },
     ],
   },
   {
     label: "Network",
     items: [
-      { name: "Dashboard", href: "/app/network", icon: Gauge, color: "green" },
-      { name: "Agent Payments", href: "/app/agent-payments", icon: Bot, color: "purple" },
+      { name: "Dashboard", href: "/app/network", icon: Gauge, color: "green", emoji: "🌐" },
+      { name: "Agent Payments", href: "/app/agent-payments", icon: Bot, color: "purple", emoji: "🤖" },
     ],
   },
   {
     label: "Contracts",
-    items: [{ name: "Contract Analysis", href: "/app/contracts", icon: Activity, color: "teal" }],
+    items: [{ name: "Contract Analysis", href: "/app/contracts", icon: Activity, color: "teal", emoji: "🔍" }],
   },
   {
     label: "Verify",
     items: [
-      { name: "Verified Reports", href: "/verified", icon: BadgeCheck, color: "mint" },
-      { name: "Verify a file", href: "/verify", icon: ShieldCheck, color: "cyan" },
+      { name: "Verified Reports", href: "/verified", icon: BadgeCheck, color: "mint", emoji: "✅" },
+      { name: "Verify a file", href: "/verify", icon: ShieldCheck, color: "cyan", emoji: "🛡️" },
     ],
   },
   {
     label: "Build",
     items: [
-      { name: "Query Editor", href: "/app/query", icon: Database, color: "pink" },
-      { name: "Dashboard Builder", href: "/app/builder", icon: Layout, color: "yellow" },
-      { name: "Library", href: "/app/library", icon: Book, color: "red" },
+      { name: "Query Editor", href: "/app/query", icon: Database, color: "pink", emoji: "🗄️" },
+      { name: "Dashboard Builder", href: "/app/builder", icon: Layout, color: "yellow", emoji: "🧩" },
+      { name: "Library", href: "/app/library", icon: Book, color: "red", emoji: "📚" },
     ],
   },
   {
     label: "Learn",
     items: [
-      { name: "The Book", href: "/book", icon: BookOpen, color: "orange" },
-      { name: "API", href: "/book/api", icon: Code2, color: "indigo" },
+      { name: "The Book", href: "/book", icon: BookOpen, color: "orange", emoji: "📖" },
+      { name: "API", href: "/book/api", icon: Code2, color: "indigo", emoji: "🔌" },
     ],
   },
   {
     label: "Settings",
-    items: [{ name: "Settings", href: "/app/settings", icon: Settings, color: "gray" }],
+    items: [{ name: "Settings", href: "/app/settings", icon: Settings, color: "gray", emoji: "⚙️" }],
   },
 ] as const;
 
@@ -128,7 +128,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
             {pill && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 right-3 rounded-lg bg-white/[0.08] ring-1 ring-inset ring-white/[0.06] transition-all duration-300 ease-out"
+                className="pointer-events-none absolute left-3 right-3 rounded-lg bg-foreground/[0.08] ring-1 ring-inset ring-foreground/[0.06] transition-all duration-300 ease-out"
                 style={{ top: pill.top, height: pill.height }}
               />
             )}
@@ -153,10 +153,11 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
                         )}
                       >
                         <span
-                          className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[7px] shadow-sm transition-transform duration-200 group-hover:scale-105 group-active:scale-95"
-                          style={{ background: item.color === "gray" ? "hsl(240 2% 50%)" : `hsl(var(--${item.color}))` }}
+                          aria-hidden="true"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-foreground/[0.06] text-[17px] leading-none ring-1 ring-inset ring-foreground/[0.06] transition-transform duration-200 group-hover:scale-110 group-active:scale-95"
+                          style={{ fontFamily: '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif' }}
                         >
-                          <item.icon className="h-[15px] w-[15px] text-white" strokeWidth={2.25} />
+                          {item.emoji}
                         </span>
                         {item.name}
                       </Link>
@@ -167,7 +168,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
             ))}
           </nav>
 
-          <div className="border-t border-white/[0.06] p-3">
+          <div className="border-t border-foreground/[0.06] p-3">
             {signedIn ? (
               <button
                 type="button"
