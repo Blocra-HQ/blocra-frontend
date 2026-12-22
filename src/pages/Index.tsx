@@ -1,12 +1,14 @@
 import { useState, useEffect, useMemo, type ReactNode } from "react";
+import { StatTile } from "@/components/brand";
 import { Page, PageTip } from "@/components/layout/Page";
+import { AREA, BAR, C, GRID, LINE, X_CAT, X_TIME, Y_AXIS } from "@/lib/chartTheme";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AIChatBox } from "@/components/ai/AIChatBox";
 import { AIFloatingButton } from "@/components/ai/AIFloatingButton";
 import { useChain } from "@/contexts/ChainContext";
 import { Activity, TrendingUp, Users, Zap, DollarSign, BarChart3, AlertCircle, Info } from "lucide-react";
-import { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { buildApiUrl } from '@/config/api';
 import { usePreferences } from '@/contexts/PreferencesContext';
 import { clockTime } from '@/lib/displaySettings';
@@ -178,19 +180,24 @@ const Index = () => {
   const hasUtilization = historicalData.some(p => p.utilization !== null);
   const headAge = response ? Math.max(0, Date.now() / 1000 - response.timestamp) : null;
   const live = headAge !== null && headAge < 600;
-  const timeTooltip = (label: unknown) => `Time: ${label}`;
+  // Axis labels are short (14:05); the tooltip gives the full time and the ledger.
+  const timeTooltip = (label: unknown, payload?: ReadonlyArray<{ payload?: { timestamp?: number; block_number?: number } }>) => {
+    const p = payload?.[0]?.payload;
+    if (!p?.timestamp) return String(label);
+    return `${clockTime(p.timestamp)} · ${BlockWord} ${p.block_number?.toLocaleString() ?? ''}`.trim();
+  };
 
   return (
-    <Page title="Dashboard" subtitle={`Live ${currentChain.name} network activity`}>
+    <Page title="Network" subtitle={`Live ${currentChain.name} activity, from ledgers BlocRA stores`}>
         <PageTip id="dashboard" title="This is the live network">
-          Figures are for the latest {currentChain.type === 'stellar' ? 'ledger' : 'block'} and refresh on their own. Switch chain in the sidebar, or
-          press Ctrl K to search. Hover a chart to see exact values.
+          Figures are for the latest {currentChain.type === 'stellar' ? 'ledger' : 'block'} and refresh on their own. Press Ctrl K to search.
+          Hover a chart to see exact values.
         </PageTip>
         {/* Chain Info Banner */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 bg-card border rounded-lg shadow-sm">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 bg-card border rounded-[var(--radius)]">
           <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
             <div className="flex items-center gap-2">
-              <div className={`w-2 h-2 rounded-full flex-shrink-0 ${error ? 'bg-red-500' : 'bg-green-500 animate-pulse'}`}></div>
+              <div className={`w-2 h-2 rounded-full flex-shrink-0 ${error ? 'bg-danger' : 'bg-chart-1'}`}></div>
               <span className="font-semibold text-sm sm:text-base">{currentChain.name}</span>
             </div>
             <div className="text-xs sm:text-sm text-muted-foreground">
@@ -209,11 +216,11 @@ const Index = () => {
 
         {/* Error State */}
         {error && (
-          <div className="p-4 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-lg flex items-center gap-3">
-            <AlertCircle className="h-5 w-5 text-red-600" />
+          <div role="alert" className="p-4 bg-danger/10 border border-danger/40 rounded-[var(--radius)] flex items-center gap-3">
+            <AlertCircle className="h-5 w-5 text-danger" />
             <div>
-              <p className="text-red-800 dark:text-red-200 font-medium">Error loading stats</p>
-              <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+              <p className="font-medium">Couldn't load the latest stats</p>
+              <p className="text-sm text-muted-foreground">{error}</p>
             </div>
           </div>
         )}
@@ -225,9 +232,9 @@ const Index = () => {
               <Card key={i}>
                 <CardContent className="p-4 sm:p-6">
                   <div className="animate-pulse">
-                    <div className="h-3 sm:h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mb-2"></div>
-                    <div className="h-6 sm:h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/2 mb-2"></div>
-                    <div className="h-2 sm:h-3 bg-gray-200 dark:bg-gray-700 rounded w-2/3"></div>
+                    <div className="h-3 sm:h-4 bg-muted rounded w-3/4 mb-2"></div>
+                    <div className="h-6 sm:h-8 bg-muted rounded w-1/2 mb-2"></div>
+                    <div className="h-2 sm:h-3 bg-muted rounded w-2/3"></div>
                   </div>
                 </CardContent>
               </Card>
@@ -239,47 +246,22 @@ const Index = () => {
           <>
             {/* Key Metrics */}
             <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1 stagger">
-              <Card className="border-l-4 border-l-blue-500">
-                <CardContent className="p-3 sm:p-4">
-                  <p className="text-xs font-medium text-muted-foreground mb-1">Total Transactions</p>
-                  <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.transactions} /></p>
-                  <p className="text-xs text-muted-foreground">In latest {blockWord}</p>
-                </CardContent>
-              </Card>
-
-              <Card className="border-l-4 border-l-green-500">
-                <CardContent className="p-3 sm:p-4">
-                  <p className="text-xs font-medium text-muted-foreground mb-1">Active Users</p>
-                  <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.activeUsers} /></p>
-                  <p className="text-xs text-muted-foreground">{type === 'solana' ? 'Unique fee payers' : 'Unique senders'}</p>
-                </CardContent>
-              </Card>
-
-              <Card className="border-l-4 border-l-purple-500">
-                <CardContent className="p-3 sm:p-4">
-                  <p className="text-xs font-medium text-muted-foreground mb-1">{summary.workTitle}</p>
-                  <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.work} /></p>
-                  <p className="text-xs text-muted-foreground">
-                    {isStellar ? 'In the latest ledger' : type === 'starknet' ? 'L1 + L2 gas in the latest block' : `In the latest ${blockWord}`}
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card className="border-l-4 border-l-orange-500">
-                <CardContent className="p-3 sm:p-4">
-                  <p className="text-xs font-medium text-muted-foreground mb-1">Fees</p>
-                  <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.totalFees} /></p>
-                  <p className="text-xs text-muted-foreground">Paid in the latest {blockWord}</p>
-                </CardContent>
-              </Card>
-
-              <Card className="border-l-4 border-l-pink-500">
-                <CardContent className="p-3 sm:p-4">
-                  <p className="text-xs font-medium text-muted-foreground mb-1">Success rate</p>
-                  <p className="text-xl sm:text-2xl font-bold mb-1"><AnimatedNumber value={summary.successRate} /></p>
-                  <p className="text-xs text-muted-foreground">{summary.failedLine}</p>
-                </CardContent>
-              </Card>
+              <StatTile
+                label="Transactions"
+                value={summary.transactions}
+                hint={`In the latest ${blockWord}`}
+                spark={history.slice(-40).map((h) => (typeof h.stats?.total_transactions === 'number' ? h.stats.total_transactions : null))}
+                source="onchain"
+              />
+              <StatTile label="Active accounts" value={summary.activeUsers} hint={type === 'solana' ? 'Unique fee payers' : 'Unique senders'} source="onchain" />
+              <StatTile
+                label={summary.workTitle}
+                value={summary.work}
+                hint={isStellar ? 'In the latest ledger' : type === 'starknet' ? 'L1 + L2 gas in the latest block' : `In the latest ${blockWord}`}
+                source="onchain"
+              />
+              <StatTile label="Fees" value={summary.totalFees} hint={`Paid in the latest ${blockWord}`} source="onchain" />
+              <StatTile label="Success rate" value={summary.successRate} hint={summary.failedLine} source="computed" />
             </div>
 
             {summary.notes.length > 0 && (
@@ -303,7 +285,7 @@ const Index = () => {
               <Card>
                 <CardHeader className="p-3 sm:p-6">
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-blue-500 flex-shrink-0" />
+                    <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground flex-shrink-0" />
                     <span className="truncate">Transaction Volume</span>
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">Number of transactions per {blockWord}</p>
@@ -311,11 +293,11 @@ const Index = () => {
                 <CardContent className="p-3 sm:p-6 pt-0">
                   <ChartBox height={250} ready={hasHistory}>
                     <LineChart data={historicalData}>
-                      <XAxis dataKey="time" />
-                      <YAxis />
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="time" {...X_TIME} />
+                      <YAxis {...Y_AXIS} />
                       <Tooltip formatter={(value: any) => [`${value} txs`, 'Transactions']} labelFormatter={timeTooltip} />
-                      <Legend />
-                      <Line type="monotone" dataKey="transactions" stroke="#3b82f6" strokeWidth={2} name="Transactions" />
+                      <Line {...LINE} dataKey="transactions" stroke={C[1]} name="Transactions" />
                     </LineChart>
                   </ChartBox>
                 </CardContent>
@@ -324,7 +306,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <Zap className="h-5 w-5 text-purple-500" />
+                    <Zap className="h-5 w-5 text-muted-foreground" />
                     {workTitle} Trend
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">{labels.workDescription}</p>
@@ -332,11 +314,11 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={250} ready={hasHistory}>
                     <AreaChart data={historicalData}>
-                      <XAxis dataKey="time" />
-                      <YAxis />
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="time" {...X_TIME} />
+                      <YAxis {...Y_AXIS} />
                       <Tooltip formatter={(value: any) => [formatWorkChartValue(value, type), labels.workChart]} labelFormatter={timeTooltip} />
-                      <Legend />
-                      <Area type="monotone" dataKey="work" stroke="#8b5cf6" fill="#8b5cf6" fillOpacity={0.6} name={labels.workChart} />
+                      <Area {...AREA} dataKey="work" stroke={C[1]} fill={C[1]} name={labels.workChart} />
                     </AreaChart>
                   </ChartBox>
                 </CardContent>
@@ -348,7 +330,7 @@ const Index = () => {
               <Card>
                 <CardHeader className="p-3 sm:p-6">
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <BarChart3 className="h-4 w-4 sm:h-5 sm:w-5 text-green-500 flex-shrink-0" />
+                    <BarChart3 className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground flex-shrink-0" />
                     <span className="truncate">Fees per {BlockWord}</span>
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">Total fees paid in each {blockWord} ({unit})</p>
@@ -356,10 +338,11 @@ const Index = () => {
                 <CardContent className="p-3 sm:p-6 pt-0">
                   <ChartBox height={200} ready={hasHistory}>
                     <BarChart data={historicalData}>
-                      <XAxis dataKey="time" />
-                      <YAxis />
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="time" {...X_TIME} />
+                      <YAxis {...Y_AXIS} />
                       <Tooltip formatter={(value: any) => [formatAmount(value, unit, 4), 'Fees']} labelFormatter={timeTooltip} />
-                      <Bar dataKey="fees" fill="#10b981" name={`Fees (${unit})`} />
+                      <Bar {...BAR} dataKey="fees" fill={C[1]} name={`Fees (${unit})`} />
                     </BarChart>
                   </ChartBox>
                 </CardContent>
@@ -368,7 +351,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <Activity className="h-5 w-5 text-orange-500" />
+                    <Activity className="h-5 w-5 text-muted-foreground" />
                     {isStellar ? 'Operation Types' : type === 'cosmos' ? 'Message Types' : 'Transaction Types'}
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">
@@ -394,7 +377,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <Users className="h-5 w-5 text-blue-500" />
+                    <Users className="h-5 w-5 text-muted-foreground" />
                     Network Metrics
                   </CardTitle>
                 </CardHeader>
@@ -430,7 +413,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <DollarSign className="h-5 w-5 text-green-500" />
+                    <DollarSign className="h-5 w-5 text-muted-foreground" />
                     Fee Distribution
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">Observed {blockWord}s grouped by their total fees ({unit})</p>
@@ -438,10 +421,11 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={300} ready={feeDistributionData.length > 0} empty={hasHistory ? `Fees unavailable for these ${blockWord}s` : 'Collecting data...'}>
                     <BarChart data={feeDistributionData}>
-                      <XAxis dataKey="range" />
-                      <YAxis allowDecimals={false} label={{ value: `${BlockWord}s`, angle: -90, position: 'insideLeft' }} />
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="range" {...X_CAT} />
+                      <YAxis {...Y_AXIS} allowDecimals={false} label={{ value: `${BlockWord}s`, angle: -90, position: 'insideLeft' }} />
                       <Tooltip formatter={(value: any) => [`${value} ${blockWord}s`, 'Count']} />
-                      <Bar dataKey="count" fill="#10b981" name={`${BlockWord}s`} />
+                      <Bar {...BAR} dataKey="count" fill={C[1]} name={`${BlockWord}s`} />
                     </BarChart>
                   </ChartBox>
                 </CardContent>
@@ -450,7 +434,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <TrendingUp className="h-5 w-5 text-purple-500" />
+                    <TrendingUp className="h-5 w-5 text-muted-foreground" />
                     {workTitle} per {BlockWord}
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">{labels.workDescription}</p>
@@ -458,11 +442,11 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={300} ready={hasHistory}>
                     <AreaChart data={historicalData}>
-                      <XAxis dataKey="time" />
-                      <YAxis label={{ value: labels.workChart, angle: -90, position: 'insideLeft' }} />
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="time" {...X_TIME} />
+                      <YAxis {...Y_AXIS} label={{ value: labels.workChart, angle: -90, position: 'insideLeft' }} />
                       <Tooltip formatter={(value: any) => [formatWorkChartValue(value, type), labels.workChart]} labelFormatter={timeTooltip} />
-                      <Legend />
-                      <Area type="monotone" dataKey="work" stroke="#8b5cf6" fill="#8b5cf6" fillOpacity={0.6} name={labels.workChart} />
+                      <Area {...AREA} dataKey="work" stroke={C[1]} fill={C[1]} name={labels.workChart} />
                     </AreaChart>
                   </ChartBox>
                 </CardContent>
@@ -474,7 +458,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <Activity className="h-5 w-5 text-blue-500" />
+                    <Activity className="h-5 w-5 text-muted-foreground" />
                     Active Addresses Trend
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">Unique senders per {blockWord}</p>
@@ -482,10 +466,11 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={300} ready={hasHistory}>
                     <LineChart data={historicalData}>
-                      <XAxis dataKey="time" />
-                      <YAxis />
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="time" {...X_TIME} />
+                      <YAxis {...Y_AXIS} />
                       <Tooltip formatter={(value: any) => [`${value} addresses`, 'Unique Senders']} labelFormatter={timeTooltip} />
-                      <Line type="monotone" dataKey="addresses" stroke="#3b82f6" strokeWidth={2} dot={{ r: 4 }} name="Addresses" />
+                      <Line {...LINE} dataKey="addresses" stroke={C[1]} name="Addresses" />
                     </LineChart>
                   </ChartBox>
                 </CardContent>
@@ -494,7 +479,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <Zap className="h-5 w-5 text-yellow-500" />
+                    <Zap className="h-5 w-5 text-muted-foreground" />
                     Average Fee Trend
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">Average fee per transaction in each {blockWord} ({unit})</p>
@@ -502,10 +487,11 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={300} ready={hasHistory}>
                     <LineChart data={historicalData}>
-                      <XAxis dataKey="time" />
-                      <YAxis width={80} tickFormatter={(v: number) => Number(v.toPrecision(2)).toString()} />
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="time" {...X_TIME} />
+                      <YAxis {...Y_AXIS} width={80} tickFormatter={(v: number) => Number(v.toPrecision(2)).toString()} />
                       <Tooltip formatter={(value: any) => [formatAmount(value, unit, 6), 'Avg fee']} labelFormatter={timeTooltip} />
-                      <Line type="monotone" dataKey="avgFee" stroke="#eab308" strokeWidth={2} dot={{ r: 4 }} name={`Avg fee (${unit})`} />
+                      <Line {...LINE} dataKey="avgFee" stroke={C[1]} name={`Avg fee (${unit})`} />
                     </LineChart>
                   </ChartBox>
                 </CardContent>
@@ -514,7 +500,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <BarChart3 className="h-5 w-5 text-pink-500" />
+                    <BarChart3 className="h-5 w-5 text-muted-foreground" />
                     Transaction Status
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">Succeeded and {labels.failed.toLowerCase()} transactions in the latest {blockWord}</p>
@@ -545,7 +531,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <BarChart3 className="h-5 w-5 text-indigo-500" />
+                    <BarChart3 className="h-5 w-5 text-muted-foreground" />
                     {BlockWord} Size Trend
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">Transactions in each observed {blockWord}</p>
@@ -553,11 +539,11 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={300} ready={hasHistory}>
                     <AreaChart data={historicalData}>
-                      <XAxis dataKey="time" />
-                      <YAxis />
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="time" {...X_TIME} />
+                      <YAxis {...Y_AXIS} />
                       <Tooltip formatter={(value: any) => [`${value} txs`, `${BlockWord} size`]} labelFormatter={timeTooltip} />
-                      <Legend />
-                      <Area type="monotone" dataKey="transactions" stroke="#6366f1" fill="#6366f1" fillOpacity={0.6} name={`${BlockWord} size`} />
+                      <Area {...AREA} dataKey="transactions" stroke={C[1]} fill={C[1]} name={`${BlockWord} size`} />
                     </AreaChart>
                   </ChartBox>
                 </CardContent>
@@ -566,7 +552,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <Activity className="h-5 w-5 text-violet-500" />
+                    <Activity className="h-5 w-5 text-muted-foreground" />
                     Transaction Kinds
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">
@@ -576,10 +562,11 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={300} ready={kindRows.length > 0} empty={`Not reported for ${currentChain.name}`}>
                     <BarChart data={kindRows}>
-                      <XAxis dataKey="name" />
-                      <YAxis allowDecimals={false} />
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="name" {...X_CAT} />
+                      <YAxis {...Y_AXIS} allowDecimals={false} />
                       <Tooltip formatter={(value: any) => [`${value} txs`, 'Transactions']} />
-                      <Bar dataKey="value" fill="#8b5cf6" name="Transactions" />
+                      <Bar {...BAR} dataKey="value" fill={C[1]} name="Transactions" />
                     </BarChart>
                   </ChartBox>
                 </CardContent>
@@ -591,7 +578,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <Zap className="h-5 w-5 text-amber-500" />
+                    <Zap className="h-5 w-5 text-muted-foreground" />
                     TPS Trend
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">Transactions per second, from each {blockWord}'s size and the measured {blockWord} time</p>
@@ -599,10 +586,11 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={300} ready={historicalData.some(p => p.tps !== null)} empty={`Measuring ${blockWord} time...`}>
                     <LineChart data={historicalData}>
-                      <XAxis dataKey="time" />
-                      <YAxis />
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="time" {...X_TIME} />
+                      <YAxis {...Y_AXIS} />
                       <Tooltip formatter={(value: any) => [value == null ? DASH : `${Number(value).toFixed(2)} TPS`, 'TPS']} labelFormatter={timeTooltip} />
-                      <Line type="monotone" dataKey="tps" stroke="#f59e0b" strokeWidth={2} name="TPS" />
+                      <Line {...LINE} dataKey="tps" stroke={C[1]} name="TPS" />
                     </LineChart>
                   </ChartBox>
                 </CardContent>
@@ -611,7 +599,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <Zap className="h-5 w-5 text-red-500" />
+                    <Zap className="h-5 w-5 text-muted-foreground" />
                     {labels.BlockWord} Utilization
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">{labels.utilization}</p>
@@ -619,10 +607,11 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={300} ready={hasUtilization} empty={`Not reported for ${currentChain.name}`}>
                     <BarChart data={historicalData}>
-                      <XAxis dataKey="time" />
-                      <YAxis unit="%" />
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="time" {...X_TIME} />
+                      <YAxis {...Y_AXIS} unit="%" />
                       <Tooltip formatter={(value: any) => [value == null ? DASH : `${Number(value).toFixed(1)}%`, 'Utilization']} labelFormatter={timeTooltip} />
-                      <Bar dataKey="utilization" fill="#ef4444" name="Utilization" />
+                      <Bar {...BAR} dataKey="utilization" fill={C[1]} name="Utilization" />
                     </BarChart>
                   </ChartBox>
                 </CardContent>
@@ -631,7 +620,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <Activity className="h-5 w-5 text-emerald-500" />
+                    <Activity className="h-5 w-5 text-muted-foreground" />
                     Network Health
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">From the latest {blockWord}</p>
@@ -651,7 +640,7 @@ const Index = () => {
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground">Status</span>
-                    <span className={`text-lg font-semibold ${live ? 'text-green-600' : 'text-amber-600'}`}>{live ? 'Live' : 'Lagging'}</span>
+                    <span className={`text-lg font-semibold ${live ? 'text-muted-foreground' : 'text-muted-foreground'}`}>{live ? 'Live' : 'Lagging'}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -670,12 +659,13 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={300} ready={hasHistory}>
                     <LineChart data={historicalData}>
-                      <XAxis dataKey="time" />
-                      <YAxis />
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="time" {...X_TIME} />
+                      <YAxis {...Y_AXIS} />
                       <Tooltip labelFormatter={timeTooltip} />
-                      <Legend />
-                      <Line type="monotone" dataKey="succeeded" stroke="#10b981" strokeWidth={2} name="Succeeded" />
-                      <Line type="monotone" dataKey="failed" stroke="#ef4444" strokeWidth={2} name={labels.failed} />
+                      <Legend verticalAlign="top" align="left" iconType="plainline" height={28} />
+                      <Line {...LINE} dataKey="succeeded" stroke={C[1]} name="Succeeded" />
+                      <Line {...LINE} dataKey="failed" stroke={C.danger} name={labels.failed} />
                     </LineChart>
                   </ChartBox>
                 </CardContent>
@@ -684,7 +674,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <AlertCircle className="h-5 w-5 text-red-500" />
+                    <AlertCircle className="h-5 w-5 text-muted-foreground" />
                     {labels.failed} Transaction Rate
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">Share of each {blockWord}'s transactions that {labels.failed === 'Reverted' ? 'reverted' : 'failed'}</p>
@@ -692,11 +682,11 @@ const Index = () => {
                 <CardContent>
                   <ChartBox height={300} ready={hasHistory}>
                     <LineChart data={historicalData}>
-                      <XAxis dataKey="time" />
-                      <YAxis unit="%" />
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="time" {...X_TIME} />
+                      <YAxis {...Y_AXIS} unit="%" />
                       <Tooltip formatter={(value: any) => [value == null ? DASH : `${Number(value).toFixed(2)}%`, labels.failed]} labelFormatter={timeTooltip} />
-                      <Legend />
-                      <Line type="monotone" dataKey="failRate" stroke="#ef4444" strokeWidth={2} name={`${labels.failed} rate`} />
+                      <Line {...LINE} dataKey="failRate" stroke={C.danger} name={`${labels.failed} rate`} />
                     </LineChart>
                   </ChartBox>
                 </CardContent>
@@ -705,51 +695,25 @@ const Index = () => {
 
             {/* Insights */}
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-              <Card className="border-l-4 border-l-blue-500">
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-xs font-medium text-muted-foreground">Network Status</p>
-                    <Activity className="h-4 w-4 text-blue-500" />
-                  </div>
-                  <div className={`text-xl font-bold ${live ? 'text-green-600' : 'text-amber-600'}`}>{live ? 'Live' : 'Lagging'}</div>
-                  <p className="text-xs text-muted-foreground mt-1">Latest {blockWord} {formatAge(response?.timestamp, Date.now() / 1000)}</p>
-                </CardContent>
-              </Card>
-
-              <Card className="border-l-4 border-l-purple-500">
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-xs font-medium text-muted-foreground">TPS</p>
-                    <Zap className="h-4 w-4 text-purple-500" />
-                  </div>
-                  <div className="text-xl font-bold">{latestTps === null ? DASH : latestTps.toFixed(1)}</div>
-                  <p className="text-xs text-muted-foreground mt-1">Transactions per second</p>
-                </CardContent>
-              </Card>
-
-              <Card className="border-l-4 border-l-orange-500">
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-xs font-medium text-muted-foreground">{labels.BlockWord} Utilization</p>
-                    <BarChart3 className="h-4 w-4 text-orange-500" />
-                  </div>
-                  <div className="text-xl font-bold"><AnimatedNumber value={summary.utilization} /></div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {summary.utilization === DASH ? `Not reported for ${currentChain.name}` : labels.utilization}
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card className="border-l-4 border-l-green-500">
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-xs font-medium text-muted-foreground">{BlockWord} Time</p>
-                    <DollarSign className="h-4 w-4 text-green-500" />
-                  </div>
-                  <div className="text-xl font-bold">{latestBlockTime === null ? 'Measuring...' : formatSeconds(latestBlockTime)}</div>
-                  <p className="text-xs text-muted-foreground mt-1">Between observed {blockWord}s</p>
-                </CardContent>
-              </Card>
+              <StatTile
+                label="Data freshness"
+                value={live ? 'Live' : 'Behind'}
+                hint={`Latest ${blockWord} ${formatAge(response?.timestamp, Date.now() / 1000)}`}
+                className={live ? undefined : 'border-warning/50'}
+              />
+              <StatTile label="Throughput" value={latestTps === null ? null : latestTps.toFixed(1)} unit="tx/s" hint="Transactions per second" source="computed" />
+              <StatTile
+                label={`${labels.BlockWord} utilization`}
+                value={summary.utilization}
+                hint={summary.utilization === DASH ? `Not reported for ${currentChain.name}` : labels.utilization}
+                source="onchain"
+              />
+              <StatTile
+                label={`${BlockWord} time`}
+                value={latestBlockTime === null ? null : formatSeconds(latestBlockTime)}
+                hint={latestBlockTime === null ? 'Measuring…' : `Between observed ${blockWord}s`}
+                source="computed"
+              />
             </div>
           </>
         )}

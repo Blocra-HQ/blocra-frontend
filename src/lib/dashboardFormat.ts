@@ -57,6 +57,7 @@ export interface BlockchainStatsResponse {
 }
 
 import { clockTime, compactNumbers } from './displaySettings';
+import { SLICE_COLORS, OTHER_COLOR, C } from './chartTheme';
 
 export const DASH = '—';
 
@@ -229,9 +230,8 @@ export function feeUnit(stats: BlockchainStats | null | undefined, chain: Pick<C
 
 export interface Slice { name: string; value: number; color: string }
 
-const TYPE_COLORS = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899', '#84cc16'];
 
-/** Pie slices for tx_types, largest first; past seven types the rest are grouped as "Other". */
+/** Pie slices for tx_types, largest first; past four types the rest are grouped as "Other" (DESIGN.md §7). */
 export function txTypeSlices(stats: BlockchainStats): Slice[] {
   const merged = new Map<string, number>();
   for (const [raw, count] of Object.entries(stats.tx_types ?? {})) {
@@ -241,10 +241,10 @@ export function txTypeSlices(stats: BlockchainStats): Slice[] {
     merged.set(name, (merged.get(name) ?? 0) + n);
   }
   const sorted = [...merged.entries()].sort((a, b) => b[1] - a[1]);
-  const top = sorted.length > 8 ? sorted.slice(0, 7) : sorted;
-  const rest = sorted.length > 8 ? sorted.slice(7).reduce((sum, [, n]) => sum + n, 0) : 0;
-  const slices = top.map(([name, value], i) => ({ name, value, color: TYPE_COLORS[i % TYPE_COLORS.length] }));
-  if (rest > 0) slices.push({ name: 'Other', value: rest, color: '#94a3b8' });
+  const top = sorted.length > 5 ? sorted.slice(0, 4) : sorted;
+  const rest = sorted.length > 5 ? sorted.slice(4).reduce((sum, [, n]) => sum + n, 0) : 0;
+  const slices = top.map(([name, value], i) => ({ name, value, color: i < SLICE_COLORS.length ? SLICE_COLORS[i] : OTHER_COLOR }));
+  if (rest > 0) slices.push({ name: 'Other', value: rest, color: OTHER_COLOR });
   return slices;
 }
 
@@ -254,8 +254,8 @@ export function statusSlices(stats: BlockchainStats, type: ChainKind): Slice[] {
   const failed = toNumber(stats.failed_txs);
   if (ok === null || failed === null || ok + failed === 0) return [];
   return [
-    { name: 'Succeeded', value: ok, color: '#10b981' },
-    { name: chainLabels(type).failed, value: failed, color: '#ef4444' },
+    { name: 'Succeeded', value: ok, color: C[1] },
+    { name: chainLabels(type).failed, value: failed, color: C.danger },
   ].filter((s) => s.value > 0);
 }
 
@@ -355,7 +355,7 @@ export function historyPoint(
   const total = toNumber(s.total_transactions) ?? 0;
   const bt = blockTime(prev, data);
   return {
-    time: clockTime(data.timestamp),
+    time: clockTime(data.timestamp, false),
     timestamp: data.timestamp,
     block_number: data.block_number,
     transactions: total,
