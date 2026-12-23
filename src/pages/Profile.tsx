@@ -39,7 +39,7 @@ export default function Profile() {
   if (loading) {
     return (
       <Page title="Profile">
-        <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+        <div className="h-40 animate-pulse rounded-lg bg-foreground/[0.05]" />
       </Page>
     );
   }

@@ -73,7 +73,7 @@ function SchemaPanel({ schema, error, onInsert }: { schema: QuerySchema | null; 
     return <p className="text-xs text-destructive">Schema unavailable: {error}</p>;
   }
   if (!schema) {
-    return <div className="h-16 animate-pulse bg-muted rounded" />;
+    return <div className="h-16 animate-pulse bg-foreground/[0.05] rounded" />;
   }
   return (
     <div className="space-y-3">
@@ -677,7 +677,7 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
 
             {loading && !results.length ? (
               <div className="space-y-2 p-4">
-                {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-8 animate-pulse rounded bg-muted" style={{ animationDelay: `${i * 70}ms` }} />)}
+                {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-8 animate-pulse rounded bg-foreground/[0.05]" style={{ animationDelay: `${i * 70}ms` }} />)}
               </div>
             ) : !results.length ? (
               <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">

@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Page, PageTip } from '@/components/layout/Page';
-import { UserAvatar } from '@/components/UserAvatar';
-import { ArrowLeftRight, Layers, Boxes, Gauge, Ruler, Coins, Trophy, CalendarDays, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { TractionReportService } from '@/services/TractionReportService';
 import type { ReportSubject } from '@/lib/tractionReport';
 import { contractUse } from '@/lib/contractKind';
@@ -26,13 +25,15 @@ import { DatabaseService } from '@/services/DatabaseService';
 import { DependencyGraphService } from '@/services/DependencyGraphService';
 import { EventAnomalyService, type EventAnomaly } from '@/services/EventAnomalyService';
 import { DependencyGraph } from '@/components/DependencyGraph';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
-import { AREA, BAR, C, GRID, MARGIN, SLICE_COLORS, X_CAT, Y_AXIS } from '@/lib/chartTheme';
-import { Donut } from '@/components/charts/Visual';
+import { XAxis, YAxis, CartesianGrid, Tooltip, AreaChart, Area } from 'recharts';
+import { AREA, C, GRID, MARGIN, OTHER_COLOR, SLICE_COLORS, X_CAT, X_TIME, Y_AXIS } from '@/lib/chartTheme';
+import { Donut, Plot, Visual } from '@/components/charts/Visual';
 import { useChain } from '@/contexts/ChainContext';
 import { validateAddress, getAddressPlaceholder } from '@/services/AddressValidationService';
 import { universalEventFetcher } from '@/services/UniversalEventFetcher';
 import { contractStatsToWidgets, HANDOFF_KEY, type HandoffDashboard } from '@/lib/contractDashboard';
+
+const DASH_STR = '–';
 
 /** Calls BlocRA recorded for a Stellar contract in the last 24 hours (the
  * latest 500 in detail, plus the total), shaped like fetched transactions. */
@@ -897,7 +898,7 @@ export default function ContractEventsEDA() {
                 <CardContent>
                   {suggestions === null ? (
                     <div className="grid gap-2 sm:grid-cols-2">
-                      {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-muted" />)}
+                      {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-foreground/[0.05]" />)}
                     </div>
                   ) : suggestions.length === 0 ? (
                     <p className="py-6 text-center text-sm text-muted-foreground">No contract activity collected yet. Paste a contract id above.</p>
@@ -960,8 +961,8 @@ export default function ContractEventsEDA() {
 
         {loading && !stats && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 animate-fade-in">
-            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" style={{ animationDelay: `${i * 100}ms` }} />)}
-            <div className="h-72 animate-pulse rounded-xl bg-muted sm:col-span-2 lg:col-span-4" />
+            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-24 animate-pulse rounded-lg bg-foreground/[0.05]" style={{ animationDelay: `${i * 100}ms` }} />)}
+            <div className="h-72 animate-pulse rounded-lg bg-foreground/[0.05] sm:col-span-2 lg:col-span-4" />
           </div>
         )}
 
@@ -969,10 +970,7 @@ export default function ContractEventsEDA() {
         {stats && (
           <Card className="glass w-full mx-auto" id="contract-dashboard">
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center space-x-2">
-                <BarChart3 className="h-5 w-5" />
-                <span>{contracts.map(c => c.name || 'Contract').join(', ') || 'Analytics Dashboard'}</span>
-              </CardTitle>
+              <CardTitle className="text-[15px]">{contracts.map(c => c.name || 'Contract').join(', ') || 'Contract'}</CardTitle>
               <div className="flex items-center gap-2">
                 <Button onClick={createDashboardFromContract} disabled={!contractInfo} variant="outline" size="sm">
                   <Plus className="h-4 w-4 mr-2" />
@@ -985,419 +983,185 @@ export default function ContractEventsEDA() {
               </div>
             </CardHeader>
             <CardContent>
-              {/* Key metrics */}
               {(() => {
-                const unitWord = currentChain.type === 'stellar' ? 'Ledger' : 'Block';
-                const tiles: { label: string; value: string; icon: React.ElementType; hint?: string }[] = [
-                  { label: stats.sampleSize && currentChain.type === 'stellar' && stats.totalTransactions > stats.sampleSize ? 'Latest calls loaded' : 'Events', value: stats.totalEvents.toLocaleString(), icon: Activity },
-                  { label: currentChain.type === 'stellar' ? 'Calls (24 h)' : 'Transactions', value: stats.totalTransactions.toLocaleString(), icon: ArrowLeftRight },
-                  { label: 'Users', value: stats.uniqueUsers.toLocaleString(), icon: Users },
-                  { label: 'Events per tx', value: String(stats.avgEventsPerTx), icon: Layers },
-                  { label: `Events per ${unitWord.toLowerCase()}`, value: String(stats.avgEventsPerBlock), icon: Boxes },
-                  { label: `Tx per ${unitWord.toLowerCase()}`, value: String(stats.avgTxPerBlock), icon: Gauge },
-                  { label: `${unitWord} span`, value: stats.dateRange.span.toLocaleString(), icon: Ruler, hint: `${unitWord}s between the first and last loaded activity` },
-                  { label: 'Volume', value: String(stats.totalVolume), icon: Coins, hint: 'Token amount moved in loaded transfer events' },
+                const unitWord = currentChain.type === 'stellar' ? 'ledger' : 'block';
+                const sample = stats.sampleSize || stats.totalTransactions;
+                const failed = stats.errorRate ? Math.round(stats.totalTransactions * (stats.errorRate.rate / 100)) : null;
+                const succeeded = failed === null ? null : stats.totalTransactions - failed;
+                const fmt = (n: number | null | undefined) => (n === null || n === undefined ? DASH_STR : Number(n).toLocaleString());
+
+                // Activity over the loaded calls, bucketed to suit their span.
+                const times = events.map(e => new Date(e.timestamp).getTime()).filter(Number.isFinite);
+                const spanMs = times.length ? Math.max(...times) - Math.min(...times) : 0;
+                const step = spanMs <= 10 * 60e3 ? 10e3 : spanMs <= 3 * 3600e3 ? 60e3 : spanMs <= 2 * 86400e3 ? 3600e3 : 86400e3;
+                const stepWord = step === 10e3 ? '10 seconds' : step === 60e3 ? 'minute' : step === 3600e3 ? 'hour' : 'day';
+                const label = (ms: number) => {
+                  const d = new Date(ms);
+                  if (step === 86400e3) return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+                  return d.toLocaleTimeString([], step === 10e3 ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
+                };
+                const buckets = new Map<number, number>();
+                for (const ms of times) { const k = Math.floor(ms / step) * step; buckets.set(k, (buckets.get(k) ?? 0) + 1); }
+                const timeline: { time: string; calls: number }[] = [];
+                if (times.length) {
+                  const start = Math.floor(Math.min(...times) / step) * step;
+                  for (let k = start; k <= Math.max(...times); k += step) timeline.push({ time: label(k), calls: buckets.get(k) ?? 0 });
+                }
+
+                const mix = Object.entries(stats.eventTypes)
+                  .map(([name, value]) => ({ name, value: Number(value) }))
+                  .sort((x, y) => y.value - x.value);
+                const mixSlices = (mix.length > 5 ? [...mix.slice(0, 4), { name: 'Other', value: mix.slice(4).reduce((s, m) => s + m.value, 0) }] : mix)
+                  .map((m, i) => ({ ...m, color: m.name === 'Other' ? OTHER_COLOR : SLICE_COLORS[i % SLICE_COLORS.length] }));
+
+                const callers: { address: string; calls: number }[] = stats.topCallers ?? [];
+                const maxCalls = Math.max(1, ...callers.map(c => c.calls));
+                const repeat = stats.repeatUsers ?? 0;
+                const hasTransfers = !!stats.volumeOverTime?.length;
+
+                const tiles: { label: string; value: string; hint?: string }[] = [
+                  { label: currentChain.type === 'stellar' ? 'Calls, 24 h' : 'Transactions', value: fmt(stats.totalTransactions) },
+                  { label: 'Accounts', value: fmt(stats.uniqueUsers), hint: 'Different accounts that called the contract' },
+                  { label: 'Success rate', value: stats.errorRate ? `${(100 - stats.errorRate.rate).toFixed(1)}%` : DASH_STR },
+                  { label: `Calls per ${unitWord}`, value: String(stats.avgTxPerBlock), hint: `Over the ${unitWord}s in the loaded calls` },
+                  { label: 'Returning accounts', value: stats.uniqueUsers ? `${((repeat / stats.uniqueUsers) * 100).toFixed(1)}%` : DASH_STR, hint: 'Accounts with more than one call in the loaded calls' },
+                  { label: 'Functions', value: fmt(mix.length) },
                 ];
+
                 return (
-                  <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8 stagger">
-                    {tiles.map((s) => (
-                      <div key={s.label} className="glass rounded-lg p-3" title={s.hint}>
-                        <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground"><s.icon className="h-3.5 w-3.5" />{s.label}</p>
-                        <p className="mt-1.5 text-xl font-semibold tabular-nums">{s.value}</p>
-                      </div>
-                    ))}
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+                      {tiles.map((s) => (
+                        <div key={s.label} className="glass rounded-lg px-4 py-3" title={s.hint}>
+                          <p className="truncate text-[12px] text-muted-foreground">{s.label}</p>
+                          <p className="mt-1 text-[22px] font-semibold leading-tight tabular-nums">{s.value}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="grid gap-3 lg:grid-cols-3">
+                      <Visual title="Activity" description={`Calls per ${stepWord}, latest ${fmt(sample)} calls`} className="lg:col-span-2">
+                        <Plot height={220} ready={timeline.length > 1} empty="All loaded calls fall in one moment">
+                          <AreaChart data={timeline} margin={MARGIN}>
+                            <CartesianGrid {...GRID} />
+                            <XAxis dataKey="time" {...X_TIME} />
+                            <YAxis {...Y_AXIS} allowDecimals={false} />
+                            <Tooltip formatter={(value) => [`${value}`, 'Calls']} />
+                            <Area {...AREA} dataKey="calls" stroke={C.blue} fill={C.blue} />
+                          </AreaChart>
+                        </Plot>
+                      </Visual>
+                      <Visual title="Functions" description={`Share of the latest ${fmt(sample)} calls`}>
+                        <Donut stacked data={mixSlices} height={130} unit="calls" empty="No calls loaded" />
+                      </Visual>
+                    </div>
+
+                    <div className="grid gap-3 lg:grid-cols-3">
+                      <Visual title="Top callers" description={`Accounts with the most calls, latest ${fmt(sample)}`} className="lg:col-span-2">
+                        {callers.length ? (
+                          <table className="w-full table-fixed text-[13px]">
+                            <thead>
+                              <tr className="border-b border-border text-left text-[11px] text-muted-foreground">
+                                <th className="w-8 py-1.5 pr-2 text-right font-medium">#</th>
+                                <th className="py-1.5 pl-2 font-medium">Account</th>
+                                <th className="w-32 py-1.5 pl-4 text-right font-medium sm:w-56">Calls</th>
+                                <th className="w-14 py-1.5 text-right font-medium">Share</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {callers.map((c, i) => (
+                                <tr key={c.address} className="border-b border-border/60 last:border-0">
+                                  <td className="py-2 pr-2 text-right tabular-nums text-muted-foreground">{i + 1}</td>
+                                  <td className="truncate py-2 pl-2 font-mono text-[12px]" title={c.address}>{c.address.slice(0, 8)}…{c.address.slice(-6)}</td>
+                                  <td className="py-2 pl-4">
+                                    <span className="flex items-center justify-end gap-2.5">
+                                      <span className="hidden h-1.5 flex-1 rounded-[1px] bg-foreground/[0.06] sm:block" aria-hidden="true">
+                                        <span className="block h-full rounded-[1px] bg-[hsl(var(--blue))]" style={{ width: `${(c.calls / maxCalls) * 100}%` }} />
+                                      </span>
+                                      <span className="w-10 text-right tabular-nums">{fmt(c.calls)}</span>
+                                    </span>
+                                  </td>
+                                  <td className="py-2 text-right tabular-nums text-muted-foreground">{((c.calls / sample) * 100).toFixed(1)}%</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        ) : (
+                          <p className="py-8 text-center text-[12px] text-muted-foreground">No callers in the loaded calls</p>
+                        )}
+                      </Visual>
+                      <Visual title="Outcomes" description={`${currentChain.type === 'stellar' ? 'Calls' : 'Transactions'} in the last 24 hours`}>
+                        <Donut
+                          stacked
+                          height={130}
+                          unit="calls"
+                          empty="Not reported"
+                          data={succeeded === null || failed === null ? [] : [
+                            { name: 'Succeeded', value: succeeded, color: C.blue },
+                            { name: 'Failed', value: failed, color: C.orange },
+                          ].filter(s => s.value > 0)}
+                        />
+                      </Visual>
+                    </div>
+
+                    <div className="grid gap-3 lg:grid-cols-3">
+                      <Visual title="Accounts" description="New and returning, in the loaded calls">
+                        <dl className="space-y-2.5 text-[13px]">
+                          {[
+                            { k: 'Returning', v: repeat, c: C.blue },
+                            { k: 'One call only', v: Math.max(0, stats.uniqueUsers - repeat), c: OTHER_COLOR },
+                          ].map((r) => (
+                            <div key={r.k}>
+                              <div className="flex justify-between"><dt className="text-muted-foreground">{r.k}</dt><dd className="tabular-nums">{fmt(r.v)}</dd></div>
+                              <div className="mt-1 h-1.5 rounded-[1px] bg-foreground/[0.06]"><div className="h-full rounded-[1px]" style={{ width: `${stats.uniqueUsers ? (r.v / stats.uniqueUsers) * 100 : 0}%`, background: r.c }} /></div>
+                            </div>
+                          ))}
+                          <div className="flex justify-between border-t border-border pt-2.5"><dt className="text-muted-foreground">Total</dt><dd className="font-medium tabular-nums">{fmt(stats.uniqueUsers)}</dd></div>
+                        </dl>
+                      </Visual>
+                      {hasTransfers ? (
+                        <Visual title="Value moved" description={`Token units in transfer events, ${fmt(stats.transferCount ?? 0)} transfers`} className="lg:col-span-2">
+                          <Plot height={180} ready>
+                            <AreaChart data={stats.volumeOverTime} margin={MARGIN}>
+                              <CartesianGrid {...GRID} />
+                              <XAxis dataKey="name" {...X_CAT} />
+                              <YAxis {...Y_AXIS} />
+                              <Tooltip formatter={(value) => [Number(value).toLocaleString(undefined, { maximumFractionDigits: 4 }), 'Amount']} />
+                              <Area {...AREA} dataKey="value" stroke={C.blue} fill={C.blue} />
+                            </AreaChart>
+                          </Plot>
+                        </Visual>
+                      ) : (
+                        <Visual title="By day" description="Loaded calls per UTC day" className="lg:col-span-2">
+                          {stats.transactionAnalytics?.length ? (
+                            <table className="w-full text-[13px]">
+                              <thead>
+                                <tr className="border-b border-border text-[11px] text-muted-foreground">
+                                  <th className="py-1.5 text-left font-medium">Day</th>
+                                  <th className="py-1.5 text-right font-medium">Calls</th>
+                                  <th className="py-1.5 text-right font-medium">Value ({currentChain.nativeCurrency})</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {stats.transactionAnalytics.slice(0, 10).map((row: { day: string; tx_count: number; total_eth_volume: string }) => (
+                                  <tr key={row.day} className="border-b border-border/60 last:border-0">
+                                    <td className="py-2 tabular-nums">{row.day}</td>
+                                    <td className="py-2 text-right tabular-nums">{fmt(row.tx_count)}</td>
+                                    <td className="py-2 text-right tabular-nums text-muted-foreground">{Number(row.total_eth_volume) ? Number(row.total_eth_volume).toLocaleString(undefined, { maximumFractionDigits: 4 }) : DASH_STR}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          ) : (
+                            <p className="py-8 text-center text-[12px] text-muted-foreground">No daily figures</p>
+                          )}
+                          <p className="mt-2 text-[12px] text-muted-foreground">No token transfers in the loaded calls, so there is no value chart.</p>
+                        </Visual>
+                      )}
+                    </div>
                   </div>
                 );
               })()}
-
-              {/* Visual Charts Dashboard */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                {/* Event Distribution Pie Chart */}
-                {Object.keys(stats.eventTypes).length > 0 && (
-                  <Card className="p-6 h-full">
-                    <h4 className="font-semibold mb-4 flex items-center">
-                      <PieChart className="h-4 w-4 mr-2" />
-                      Event Distribution
-                    </h4>
-                    <div className="flex flex-col h-full">
-                      <Donut
-                        height={150}
-                        unit="events"
-                        data={Object.entries(stats.eventTypes).sort((x, y) => Number(y[1]) - Number(x[1])).map(([name, value], i) => ({ name, value: Number(value), color: SLICE_COLORS[i % SLICE_COLORS.length] }))}
-                      />
-
-                    </div>
-                  </Card>
-                )}
-
-                {/* Success Rate Gauge */}
-                <Card className="p-6 h-full">
-                  <h4 className="font-semibold mb-4">Success Rate</h4>
-                  <div className="text-center flex flex-col justify-center h-full space-y-4">
-                    <div className="relative w-36 h-36 mx-auto">
-                      <svg className="w-36 h-36 transform -rotate-90">
-                        <circle cx="72" cy="72" r="60" stroke="hsl(var(--foreground) / 0.07)" strokeWidth="8" fill="none" />
-                        <circle
-                          cx="72"
-                          cy="72"
-                          r="60"
-                          stroke={stats.errorRate ? 'hsl(var(--blue))' : 'hsl(var(--muted-foreground))'}
-                          strokeWidth="8"
-                          fill="none"
-                          strokeDasharray={`${stats.errorRate ? 2 * Math.PI * 60 * (100 - stats.errorRate.rate) / 100 : 0} ${2 * Math.PI * 60}`}
-                          strokeLinecap="butt"
-                        />
-                      </svg>
-                      <div className="absolute inset-0 flex flex-col items-center justify-center">
-                        <span className="text-2xl font-semibold tabular-nums">{stats.errorRate ? `${(100 - stats.errorRate.rate).toFixed(1)}%` : 'n/a'}</span>
-                        <span className="text-xs text-muted-foreground">Success</span>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-md bg-foreground/[0.04] p-2 text-center">
-                        <p className="text-lg font-semibold tabular-nums">{stats.errorRate ? stats.totalTransactions - Math.floor(stats.totalTransactions * (stats.errorRate.rate / 100)) : stats.totalTransactions}</p>
-                        <p className="text-xs text-muted-foreground">Successful</p>
-                      </div>
-                      <div className="rounded-md bg-foreground/[0.04] p-2 text-center">
-                        <p className="text-lg font-semibold tabular-nums">{stats.errorRate ? Math.floor(stats.totalTransactions * (stats.errorRate.rate / 100)) : 'n/a'}</p>
-                        <p className="text-xs text-muted-foreground">Failed</p>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-
-                {/* Activity Timeline */}
-                {events.length > 0 && (
-                  <Card className="p-6 h-full">
-                    <h4 className="font-semibold mb-4 flex items-center">
-                      <TrendingUp className="h-4 w-4 mr-2" />
-                      Activity Timeline
-                    </h4>
-                    <div className="h-full flex flex-col">
-                      <ResponsiveContainer width="100%" height={220}>
-                        <AreaChart margin={MARGIN} data={Object.values(events.slice(0, 500).reduce<Record<string, { time: string; events: number; t: number }>>((acc, e) => {
-                          const d = new Date(e.timestamp);
-                          d.setSeconds(0, 0);
-                          const k = String(d.getTime());
-                          acc[k] = acc[k] ?? { time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), events: 0, t: d.getTime() };
-                          acc[k].events += 1;
-                          return acc;
-                        }, {})).sort((x, y) => x.t - y.t)}>
-                          <CartesianGrid {...GRID} />
-                          <XAxis dataKey="time" {...X_CAT} />
-                          <YAxis {...Y_AXIS} allowDecimals={false} />
-                          <Tooltip formatter={(value) => [`${value}`, 'Events']} />
-                          <Area {...AREA} dataKey="events" stroke={C.blue} fill={C.blue} />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                      <div className="mt-4 grid grid-cols-3 gap-3">
-                        <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
-                          <p className="text-xl font-semibold tabular-nums">{Math.max(...events.map(e => e.block_number))}</p>
-                          <p className="text-sm text-muted-foreground">Latest Block</p>
-                        </div>
-                        <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
-                          <p className="text-xl font-semibold tabular-nums">{stats.avgEventsPerBlock}</p>
-                          <p className="text-sm text-muted-foreground">Avg/Block</p>
-                        </div>
-                        <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
-                          <p className="text-xl font-semibold tabular-nums">{events.length}</p>
-                          <p className="text-sm text-muted-foreground">Total Events</p>
-                        </div>
-                      </div>
-                    </div>
-                  </Card>
-                )}
-              </div>
-
-              {/* Performance Deep Dive */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                {/* User Retention Progress */}
-                <Card className="p-4 h-full">
-                  <h4 className="font-semibold mb-3 ">User Retention</h4>
-                  <div className="flex flex-col justify-between" style={{ height: 'calc(100% - 2rem)' }}>
-                    <div>
-                      <div className="flex justify-between mb-2">
-                        <span className="text-sm">Retention Rate</span>
-                        <span className="text-sm font-mono font-bold">{stats.uniqueUsers > 0 ? ((stats.repeatUsers / stats.uniqueUsers) * 100).toFixed(1) : '0.0'}%</span>
-                      </div>
-                      <div className="h-1.5 w-full rounded-[1px] bg-foreground/[0.06]">
-                        <div
-                          className="h-1.5 rounded-[1px] bg-[hsl(var(--blue))] transition-all duration-500"
-                          style={{ width: `${stats.uniqueUsers > 0 ? (stats.repeatUsers / stats.uniqueUsers) * 100 : 0}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3 my-3">
-                      <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
-                        <p className="text-xl font-semibold tabular-nums">{stats.repeatUsers ?? 0}</p>
-                        <p className="text-xs text-muted-foreground">Repeat Users</p>
-                      </div>
-                      <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
-                        <p className="text-xl font-semibold tabular-nums">{stats.uniqueUsers}</p>
-                        <p className="text-xs text-muted-foreground">Total Users</p>
-                      </div>
-                    </div>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between p-2 bg-muted rounded">
-                        <span>New Users:</span>
-                        <span className="font-mono">{stats.uniqueUsers - (stats.repeatUsers ?? 0)}</span>
-                      </div>
-                      <div className="flex justify-between p-2 bg-muted rounded">
-                        <span>Loyalty Score:</span>
-                        <span className="font-mono">{stats.uniqueUsers > 0 ? (((stats.repeatUsers ?? 0) / stats.uniqueUsers) * 100).toFixed(0) : 0}/100</span>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-
-                {/* Top Callers Chart */}
-                <Card className="p-4 h-full">
-                  <h4 className="mb-4 flex items-center gap-2 font-semibold"><Users className="h-4 w-4 text-muted-foreground" /> Top callers</h4>
-                  <div className="flex flex-col h-full">
-                    {stats.topCallers && stats.topCallers.length > 0 ? (
-                      <div className="space-y-3">
-                        {stats.topCallers.map((caller: any, index: number) => {
-                          const percentage = ((caller.calls / (stats.sampleSize || stats.totalTransactions)) * 100).toFixed(1);
-                          
-                          return (
-                            <div key={index} className="flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/50">
-                              <div className="flex flex-1 items-center gap-3">
-                                <span className={`w-5 text-center text-sm font-semibold tabular-nums text-muted-foreground`}>{index + 1}</span>
-                                <UserAvatar seed={caller.address} size="sm" />
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-mono font-semibold truncate">{caller.address.substring(0, 10)}...{caller.address.substring(caller.address.length - 8)}</p>
-                                  <p className="text-xs text-muted-foreground">{percentage}% of total calls</p>
-                                </div>
-                              </div>
-                              <div className="text-right">
-                                <p className="text-lg font-bold tabular-nums">{caller.calls.toLocaleString()}</p>
-                                <p className="text-xs text-muted-foreground">calls</p>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <ResponsiveContainer width="100%" height={240}>
-                        <BarChart data={stats.topCallers || []} margin={MARGIN}>
-                          <CartesianGrid {...GRID} />
-                          <XAxis dataKey="name" {...X_CAT} />
-                          <YAxis {...Y_AXIS} allowDecimals={false} />
-                          <Tooltip formatter={(value, name, props) => [`${value} calls`, `${props.payload.address}`]} />
-                          <Bar {...BAR} dataKey="calls" fill={C.blue} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    )}
-                    <div className="mt-4 text-sm text-center text-muted-foreground">
-                      <p>Based on {(stats.sampleSize || stats.totalTransactions).toLocaleString()} loaded transactions</p>
-                    </div>
-                  </div>
-                </Card>
-              </div>
-
-
-              {/* Value & Interactions Visuals - Full Width */}
-              <div className="grid grid-cols-1 gap-4 mb-6">
-                {/* Value Flow Over Time */}
-                <Card className="p-6">
-                  <h4 className="mb-4 flex items-center gap-2 font-semibold"><TrendingUp className="h-4 w-4 text-muted-foreground" /> Value flow over time</h4>
-                  {stats.volumeOverTime && stats.volumeOverTime.length > 0 ? (
-                    <>
-                      <ResponsiveContainer width="100%" height={220}>
-                        <AreaChart data={stats.volumeOverTime} margin={MARGIN}>
-                          <CartesianGrid {...GRID} />
-                          <XAxis dataKey="name" {...X_CAT} />
-                          <YAxis {...Y_AXIS} />
-                          <Tooltip formatter={(value, name) => name === 'value' ? [`${Number(value).toFixed(4)}`, 'Amount (token units)'] : [`${value}`, 'Transactions']} />
-                          <Area {...AREA} dataKey="value" stroke={C.blue} fill={C.blue} />
-                          <Area {...AREA} dataKey="transactions" stroke={C.orange} fill={C.orange} fillOpacity={0.05} />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                      <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
-                        <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
-                          <p className="text-xl font-bold">{stats.totalVolume}</p>
-                          <p className="text-xs text-muted-foreground">Amount transferred (token units)</p>
-                        </div>
-                        <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
-                          <p className="text-xl font-bold">{stats.transferCount ?? 0}</p>
-                          <p className="text-xs text-muted-foreground">Transfers</p>
-                        </div>
-                        <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
-                          <p className="text-xl font-bold">{stats.transferCount ? (Number(stats.totalVolume) / stats.transferCount).toFixed(6) : 'n/a'}</p>
-                          <p className="text-xs text-muted-foreground">Avg per transfer</p>
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="flex items-center justify-center h-64">
-                      <div className="text-center">
-                        <div className="flex flex-col items-center space-y-4">
-                          <p className="text-muted-foreground">No Transfer events in the loaded sample</p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </Card>
-
-              </div>
-
-              {/* Most Active Wallets - Full Width */}
-              <div className="grid grid-cols-1 gap-4 mb-6">
-                <Card className="p-6">
-                  <h4 className="mb-4 flex items-center gap-2 font-semibold"><Trophy className="h-4 w-4 text-muted-foreground" /> Most active wallets</h4>
-                  {stats.topCallers && stats.topCallers.length > 0 ? (
-                    <ResponsiveContainer width="100%" height={220}>
-                      <BarChart data={stats.topCallers.slice(0, 5)} margin={MARGIN}>
-                        <CartesianGrid {...GRID} />
-                        <XAxis dataKey="name" {...X_CAT} />
-                        <YAxis {...Y_AXIS} allowDecimals={false} />
-                        <Tooltip formatter={(value, name, props) => [`${value} calls`, `${props.payload.address}`]} />
-                        <Bar {...BAR} dataKey="calls" fill={C.blue} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <div className="flex items-center justify-center h-64">
-                      <div className="text-center">
-                        <div className="animate-pulse flex flex-col items-center space-y-4">
-                          <div className="w-16 h-16 bg-foreground/[0.05] rounded-full"></div>
-                          <p className="text-muted-foreground">No caller data available from RPC</p>
-                          <p className="text-sm text-muted-foreground">This contract may not emit caller information</p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  <div className="mt-3 text-center text-sm text-muted-foreground">
-                    <p>Based on {(stats.sampleSize || stats.totalTransactions).toLocaleString()} loaded transactions</p>
-                  </div>
-                </Card>
-              </div>
-
-              {/* Transaction Analytics Table - Dune Style */}
-              {stats.transactionAnalytics && stats.transactionAnalytics.length > 0 && (
-                <Card className="p-6">
-                  <h4 className="font-semibold mb-4 flex items-center">
-                    Transaction analytics by day
-                  </h4>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b-2 border-border ">
-                          <th className="text-left p-3 font-semibold">Day</th>
-                          <th className="text-right p-3 font-semibold">TX Count</th>
-                          <th className="text-right p-3 font-semibold">Outgoing TXs</th>
-                          <th className="text-right p-3 font-semibold">Incoming TXs</th>
-                          <th className="text-right p-3 font-semibold">Value ({currentChain.nativeCurrency})</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {stats.transactionAnalytics.slice(0, 10).map((row: any, index: number) => (
-                          <tr 
-                            key={row.day} 
-                            className={`border-b border-border  hover:bg-muted  transition-colors ${
-                              index % 2 === 0 ? 'bg-muted/50 ' : ''
-                            }`}
-                          >
-                            <td className="p-3 font-mono text-xs">{row.day}</td>
-                            <td className="p-3 text-right font-medium tabular-nums">
-                              {row.tx_count}
-                            </td>
-                            <td className="p-3 text-right tabular-nums text-sys-red">
-                              {row.outgoing_txs}
-                            </td>
-                            <td className="p-3 text-right tabular-nums">
-                              {row.incoming_txs}
-                            </td>
-                            <td className="p-3 text-right font-mono font-semibold">
-                              {row.total_eth_volume}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                      <tfoot>
-                        <tr className="border-t-2 border-border font-bold bg-muted ">
-                          <td className="p-3">TOTAL</td>
-                          <td className="p-3 text-right tabular-nums">
-                            {stats.transactionAnalytics.reduce((sum: number, row: any) => sum + row.tx_count, 0)}
-                          </td>
-                          <td className="p-3 text-right tabular-nums text-sys-red">
-                            {stats.transactionAnalytics.reduce((sum: number, row: any) => sum + row.outgoing_txs, 0)}
-                          </td>
-                          <td className="p-3 text-right tabular-nums">
-                            {stats.transactionAnalytics.reduce((sum: number, row: any) => sum + row.incoming_txs, 0)}
-                          </td>
-                          <td className="p-3 text-right font-mono font-semibold">
-                            {stats.transactionAnalytics.reduce((sum: number, row: any) => sum + parseFloat(row.total_eth_volume), 0).toFixed(8)}
-                          </td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                  <div className="mt-4 text-sm text-muted-foreground text-center">
-                    <p>Showing latest {Math.min(10, stats.transactionAnalytics.length)} days of transaction activity</p>
-                  </div>
-                </Card>
-              )}
-
-              {/* Contract Health Indicators */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card className="p-4">
-                  <h4 className="font-semibold mb-2">Contract Activity</h4>
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span>Status:</span>
-                      <Badge variant={stats.isActive ? 'default' : 'secondary'}>
-                        {stats.isActive ? 'Active' : 'Low Activity'}
-                      </Badge>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Has Transfers:</span>
-                      <Badge variant={stats.hasTransfers ? 'default' : 'outline'}>
-                        {stats.hasTransfers ? 'Yes' : 'No'}
-                      </Badge>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Has Approvals:</span>
-                      <Badge variant={stats.hasApprovals ? 'default' : 'outline'}>
-                        {stats.hasApprovals ? 'Yes' : 'No'}
-                      </Badge>
-                    </div>
-                  </div>
-                </Card>
-
-                <Card className="p-4">
-                  <h4 className="font-semibold mb-2">Usage Patterns</h4>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span>Total TX:</span>
-                      <span className="font-mono">{stats.totalTransactions}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Events:</span>
-                      <span className="font-mono">{stats.totalCalls}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Avg TX/Block:</span>
-                      <span className="font-mono">{stats.avgTxPerBlock}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Active Users:</span>
-                      <span className="font-mono">{stats.uniqueUsers}</span>
-                    </div>
-                  </div>
-                </Card>
-
-                <Card className="p-4">
-                  <h4 className="font-semibold mb-2">Event Distribution</h4>
-                  <div className="space-y-1">
-                    {Object.entries(stats.eventTypes).slice(0, 4).map(([type, count]: [string, any]) => (
-                      <div key={type} className="flex justify-between text-sm">
-                        <span>{type}:</span>
-                        <span className="font-mono">{count}</span>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-              </div>
             </CardContent>
           </Card>
         )}
@@ -1408,9 +1172,9 @@ export default function ContractEventsEDA() {
 
         {/* PERFORMANCE DEEP DIVE SECTION */}
         {stats && (
-          <div className="space-y-6">
+          <div className="space-y-3">
             {/* Dependency Graph */}
-            {dependencyGraph && (
+            {dependencyGraph && dependencyGraph.nodes.length > 1 && (
               <div className="max-w-6xl mx-auto">
                 <DependencyGraph
                   nodes={dependencyGraph.nodes}
@@ -1422,65 +1186,47 @@ export default function ContractEventsEDA() {
 
             {/* Unusual activity: deterministic outliers in the loaded events */}
             {anomalies.length > 0 && (
-              <div className="max-w-6xl mx-auto">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center space-x-2">
-                      <Activity className="h-5 w-5 text-muted-foreground" />
-                      <span>Unusual Activity</span>
-                    </CardTitle>
-                    <p className="text-xs text-muted-foreground">
-                      Statistical outliers in the {events.length} events loaded above, compared with their own median.
-                    </p>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {anomalies.map((anomaly) => (
-                      <Card key={anomaly.type} className="p-3">
-                        <div className="flex items-center justify-between mb-2">
-                          <Badge className={anomaly.severity === 'high' ? 'bg-sys-red' : 'bg-sys-yellow'}>
-                            {anomaly.severity.toUpperCase()}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">{anomaly.method}</span>
-                        </div>
-                        <p className="text-sm">{anomaly.description}</p>
-                        {anomaly.blocks.length > 0 && (
-                          <p className="text-xs text-muted-foreground mt-1 font-mono">
-                            Blocks: {anomaly.blocks.slice(0, 10).join(', ')}{anomaly.blocks.length > 10 ? ` +${anomaly.blocks.length - 10} more` : ''}
-                          </p>
-                        )}
-                      </Card>
-                    ))}
-                  </CardContent>
-                </Card>
-              </div>
+              <Visual title="Unusual activity" description={`Outliers in the ${events.length} loaded events, against their own median`}>
+                <ul className="divide-y divide-border/60">
+                  {anomalies.map((anomaly) => (
+                    <li key={anomaly.type} className="py-2.5 first:pt-0 last:pb-0">
+                      <p className="flex items-start gap-2 text-[13px]">
+                        <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${anomaly.severity === 'high' ? 'bg-sys-red' : 'bg-sys-orange'}`} aria-hidden="true" />
+                        <span>
+                          <span className="sr-only">{anomaly.severity} severity: </span>
+                          {anomaly.description}
+                          <span className="mt-0.5 block text-[12px] text-muted-foreground">
+                            {anomaly.method}
+                            {anomaly.blocks.length > 0 && <> · {currentChain.type === 'stellar' ? 'ledgers' : 'blocks'} {anomaly.blocks.slice(0, 6).join(', ')}{anomaly.blocks.length > 6 ? ` +${anomaly.blocks.length - 6} more` : ''}</>}
+                          </span>
+                        </span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </Visual>
             )}
 
             {/* REPORTS: Stellar contracts get the verifiable traction report;
                 other chains keep the summary of the loaded events. */}
             {currentChain.type === 'stellar' ? (
-            <Card className="glass max-w-6xl mx-auto">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <FileText className="h-5 w-5 text-primary" />
-                  <span>Traction Report</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-center space-y-4">
-                <p className="text-muted-foreground">
-                  A verifiable report of this contract's usage — active and returning accounts, failure rate,
-                  concentration and bot share, function breakdown and ecosystem rank — exportable as PDF or Markdown and
-                  publishable on-chain.
+            <section className="glass flex flex-col gap-3 rounded-lg p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <h3 className="text-[13px] font-semibold">Traction report</h3>
+                <p className="mt-0.5 text-[12px] text-muted-foreground">
+                  Active and returning accounts, failure rate, concentration, bot share and rank, signed by BlocRA so anyone can verify it.
                 </p>
-                <Button
-                  onClick={() => navigate(`/app/reports?subject=${encodeURIComponent(contracts[0]?.address?.trim() || '')}&days=7`)}
-                  disabled={!contracts[0]?.address?.trim()}
-                  data-testid="open-traction-report"
-                >
-                  <FileText className="h-4 w-4 mr-2" />
-                  Open traction report
-                </Button>
-              </CardContent>
-            </Card>
+              </div>
+              <Button
+                size="sm"
+                className="shrink-0"
+                onClick={() => navigate(`/app/reports?subject=${encodeURIComponent(contracts[0]?.address?.trim() || '')}&days=7`)}
+                disabled={!contracts[0]?.address?.trim()}
+                data-testid="open-traction-report"
+              >
+                Open traction report
+              </Button>
+            </section>
             ) : (
             <Card className="glass max-w-6xl mx-auto">
               <CardHeader>
@@ -1498,7 +1244,7 @@ export default function ContractEventsEDA() {
                   <Button
                     onClick={generateAIReport}
                     disabled={generatingReport || !events.length}
-                    className="bg-gradient-to-r from-sys-purple to-sys-blue"
+                   
                   >
                     <FileText className="h-4 w-4 mr-2" />
                     {generatingReport ? 'Writing summary...' : 'Generate event summary'}
@@ -1509,11 +1255,11 @@ export default function ContractEventsEDA() {
                   <div className="border-t pt-4">
                     <p className="mb-4 flex items-center gap-1.5 text-sm text-sys-green"><CheckCircle2 className="h-4 w-4" /> Summary ready.</p>
                     <div className="flex justify-center space-x-4">
-                      <Button onClick={() => downloadReport('PDF')} className="bg-gradient-to-r from-sys-red to-sys-pink">
+                      <Button onClick={() => downloadReport('PDF')}>
                         <Download className="h-4 w-4 mr-2" />
                         Download PDF
                       </Button>
-                      <Button onClick={() => downloadReport('DOCX')} className="bg-gradient-to-r from-sys-blue to-sys-indigo">
+                      <Button variant="outline" onClick={() => downloadReport('DOCX')}>
                         <Download className="h-4 w-4 mr-2" />
                         Download DOCX
                       </Button>

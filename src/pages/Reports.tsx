@@ -636,10 +636,10 @@ export default function Reports() {
               </p>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-20 animate-pulse rounded-lg bg-muted" style={{ animationDelay: `${i * 100}ms` }} />
+                  <div key={i} className="h-20 animate-pulse rounded-lg bg-foreground/[0.05]" style={{ animationDelay: `${i * 100}ms` }} />
                 ))}
               </div>
-              <div className="h-48 animate-pulse rounded-lg bg-muted" />
+              <div className="h-48 animate-pulse rounded-lg bg-foreground/[0.05]" />
             </CardContent>
           </Card>
         )}

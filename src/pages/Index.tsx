@@ -227,9 +227,9 @@ const Index = () => {
               <Card key={i}>
                 <CardContent className="p-4 sm:p-6">
                   <div className="animate-pulse">
-                    <div className="h-3 sm:h-4 bg-muted rounded w-3/4 mb-2"></div>
-                    <div className="h-6 sm:h-8 bg-muted rounded w-1/2 mb-2"></div>
-                    <div className="h-2 sm:h-3 bg-muted rounded w-2/3"></div>
+                    <div className="h-3 sm:h-4 bg-foreground/[0.06] rounded w-3/4 mb-2"></div>
+                    <div className="h-6 sm:h-8 bg-foreground/[0.06] rounded w-1/2 mb-2"></div>
+                    <div className="h-2 sm:h-3 bg-foreground/[0.06] rounded w-2/3"></div>
                   </div>
                 </CardContent>
               </Card>
