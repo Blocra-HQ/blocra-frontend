@@ -61,17 +61,11 @@ const SECTIONS = [
   },
 ] as const;
 
-/** Shown only to admins (role from the server's ADMIN_EMAILS). */
-const ADMIN_SECTION = {
-  label: "Admin",
-  items: [{ name: "Admin", href: "/app/admin", icon: Gauge, color: "red", emoji: "🧭" }],
-} as const;
-
 export function AuthenticatedSidebar({ className }: { className?: string }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isAdmin } = useAuth();
-  const sections = isAdmin ? [...SECTIONS, ADMIN_SECTION] : SECTIONS;
+  const { user } = useAuth();
+  const sections = SECTIONS;
   const { address } = useStellarWallet();
   const { prefs } = usePreferences();
   const { isOpen, closeSidebar } = useSidebar();
