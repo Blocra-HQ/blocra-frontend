@@ -103,7 +103,7 @@ const Index = () => {
     const fetchStats = async () => {
       // The backend falls back through several RPCs; don't wait forever on a stalled one.
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 60000);
+      const timer = setTimeout(() => controller.abort(), 30000);
       try {
         setError(null);
         setLoading(true);
@@ -124,7 +124,7 @@ const Index = () => {
         logger.error('Failed to fetch blockchain stats', err);
         const timedOut = err instanceof DOMException && err.name === 'AbortError';
         setError(timedOut
-          ? `${MULTICHAIN ? `${chain.name} stats` : 'Network stats'} took longer than 60 seconds; its RPC endpoints may be slow. ${pollMs ? `Retrying in ${pollMs / 1000} seconds.` : 'Auto refresh is off (Settings).'}`
+          ? `The newest ${MULTICHAIN ? `${chain.name} block` : 'ledger'} took over 30 seconds to load. ${pollMs ? `Trying again in ${pollMs / 1000} seconds.` : 'Auto refresh is off (Settings).'}`
           : err instanceof Error ? err.message : 'Failed to fetch stats');
       } finally {
         clearTimeout(timer);
@@ -204,15 +204,21 @@ const Index = () => {
         </div>
 
         {/* Error State */}
-        {error && (
-          <div role="alert" className="p-4 bg-danger/10 border border-danger/40 rounded-[var(--radius)] flex items-center gap-3">
-            <AlertCircle className="h-5 w-5 text-danger" />
+        {error && (stats ? (
+          // Data is on screen already: a quiet line, not an alarm.
+          <p role="status" className="flex items-center gap-2 text-[12px] text-muted-foreground">
+            <AlertCircle className="h-3.5 w-3.5 text-warning" />
+            Showing the last ledger loaded. {error}
+          </p>
+        ) : (
+          <div role="alert" className="glass flex items-center gap-3 rounded-lg p-4">
+            <AlertCircle className="h-4 w-4 shrink-0 text-danger" />
             <div>
-              <p className="font-medium">Couldn't load the latest stats</p>
-              <p className="text-sm text-muted-foreground">{error}</p>
+              <p className="text-[13px] font-medium">Couldn't load the network</p>
+              <p className="text-[12px] text-muted-foreground">{error}</p>
             </div>
           </div>
-        )}
+        ))}
 
         {/* Loading State */}
         {loading && !stats && (
@@ -351,7 +357,7 @@ const Index = () => {
                   <LineChart data={historicalData} margin={MARGIN}>
                     <CartesianGrid {...GRID} />
                     <XAxis dataKey="time" {...X_TIME} />
-                    <YAxis {...Y_AXIS} width={48} />
+                    <YAxis {...Y_AXIS} width={58} />
                     <Tooltip formatter={(value: any) => [formatAmount(value, unit, 6), 'Average fee']} labelFormatter={timeTooltip} />
                     <Line {...LINE} dataKey="avgFee" stroke={C.blue} name="Average fee" />
                   </LineChart>

@@ -129,12 +129,6 @@ interface SavedDashboardSummary {
   updated_at: string;
 }
 
-const tooltipStyle = {
-  backgroundColor: 'hsl(var(--background))',
-  border: '1px solid hsl(var(--border))',
-  borderRadius: '8px',
-};
-
 /** Grid layout: 12 columns; a widget's width in columns comes from its saved
  * pixel width (100 px per column), snapped to the sizes the menu offers. */
 const SPANS = [3, 4, 6, 8, 12] as const;
@@ -595,7 +589,7 @@ const DashboardBuilder = (): JSX.Element => {
               <CartesianGrid {...GRID} />
               <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(v: string) => (v.length > 12 ? `${v.slice(0, 10)}…` : v)} />
               <YAxis {...Y_AXIS} />
-              <Tooltip contentStyle={tooltipStyle} />
+              <Tooltip />
               <Bar dataKey="value" name={valueName} fill={C.blue} radius={[2, 2, 0, 0]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
@@ -607,7 +601,7 @@ const DashboardBuilder = (): JSX.Element => {
               <CartesianGrid {...GRID} />
               <XAxis {...X_CAT} dataKey="label" />
               <YAxis {...Y_AXIS} />
-              <Tooltip contentStyle={tooltipStyle} />
+              <Tooltip />
               <Line type="linear" dataKey="value" name={valueName} stroke={C.blue} strokeWidth={1.75} dot={view.points.length <= 30} />
             </LineChart>
           </ResponsiveContainer>
@@ -637,7 +631,7 @@ const DashboardBuilder = (): JSX.Element => {
                   <Cell key={i} fill={slices[i].label === 'Other' ? OTHER_COLOR : PALETTE_10[i % PALETTE_10.length]} />
                 ))}
               </Pie>
-              <Tooltip contentStyle={tooltipStyle} />
+              <Tooltip />
               <Legend
                 layout="vertical"
                 align="right"

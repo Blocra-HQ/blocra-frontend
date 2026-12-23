@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Check, Copy, AlertTriangle, ExternalLink, ShieldCheck } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { compactNumber } from "@/lib/chartTheme";
 import {
   type TractionReport,
   DASH,
@@ -52,13 +53,13 @@ function DailyChart({ title, data, dataKey }: { title: string; data: TractionRep
         <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -12 }}>
           <CartesianGrid vertical={false} stroke="#eceef2" />
           <XAxis dataKey="day" tick={{ fontSize: 10, fill: "#71717a" }} tickLine={false} axisLine={{ stroke: "#d4d4d8" }} />
-          <YAxis tick={{ fontSize: 10, fill: "#71717a" }} tickLine={false} axisLine={false} allowDecimals={false} />
+          <YAxis tick={{ fontSize: 10, fill: "#71717a" }} tickLine={false} axisLine={false} allowDecimals={false} tickCount={4} tickFormatter={compactNumber} width={36} />
           <Tooltip
             cursor={{ fill: "rgba(0,0,0,0.04)" }}
             formatter={(v: number) => [fmtInt(v), title]}
             contentStyle={{ fontSize: 12 }}
           />
-          <Bar dataKey={dataKey} fill="#3b6fd8" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+          <Bar dataKey={dataKey} fill="#3b6fd8" radius={[2, 2, 0, 0]} maxBarSize={28} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>

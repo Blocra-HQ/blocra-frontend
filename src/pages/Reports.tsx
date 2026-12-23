@@ -8,7 +8,7 @@
 // The PDF is a rendering for people and says so.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, Bot, Download, FileBarChart, Loader2, Printer, ShieldCheck, Trophy, Users, Activity, Sparkles } from "lucide-react";
+import { AlertTriangle, Bot, Download, FileBarChart, Loader2, Printer, ShieldCheck } from "lucide-react";
 import { Page, PageTip } from "@/components/layout/Page";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { Button } from "@/components/ui/button";
@@ -352,8 +352,7 @@ export default function Reports() {
       <div className="grid gap-6 lg:grid-cols-[24rem_minmax(0,1fr)] print:block">
         <Card className="print:hidden lg:sticky lg:top-20 lg:self-start">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileBarChart className="h-5 w-5" /> Build a report
+            <CardTitle className="text-[15px]">Build a report
             </CardTitle>
             <CardDescription>
               Usage of a smart contract or asset, computed and signed by BlocRA from mainnet ledgers.
@@ -470,9 +469,7 @@ export default function Reports() {
             <Card className="print:hidden animate-fade-up">
               <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
                 <div>
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <Trophy className="h-5 w-5 text-sys-orange" /> Most active {kind === "contract" ? "contracts" : "assets"}
-                  </CardTitle>
+                  <CardTitle className="text-[15px]">Most active {kind === "contract" ? "contracts" : "assets"}</CardTitle>
                   <CardDescription>{periodLabel(period)} · by active accounts · click one to build its report</CardDescription>
                 </div>
               </CardHeader>
@@ -480,7 +477,7 @@ export default function Reports() {
                 {subjectsState.loading ? (
                   <div className="space-y-2">
                     {Array.from({ length: 6 }).map((_, i) => (
-                      <div key={i} className="h-11 animate-pulse rounded-lg bg-muted" style={{ animationDelay: `${i * 80}ms` }} />
+                      <div key={i} className="h-10 animate-pulse rounded bg-foreground/[0.05]" style={{ animationDelay: `${i * 80}ms` }} />
                     ))}
                   </div>
                 ) : subjectsState.error ? (
@@ -488,58 +485,67 @@ export default function Reports() {
                 ) : subjects.length === 0 ? (
                   <p className="py-8 text-center text-sm text-muted-foreground">No activity recorded for this time frame yet.</p>
                 ) : (
-                  <>
-                  <div className="mb-1.5 flex items-center gap-3 px-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                    <span className="w-6 text-center">#</span>
-                    <span className="flex-1">{kind === "contract" ? "Contract" : "Asset"}</span>
-                    <span className="hidden sm:block">{kind === "contract" ? "Calls" : "Payments"}</span>
-                    <span className="w-16 text-right sm:w-24">Accounts</span>
-                  </div>
-                  <ol className="space-y-1.5 stagger" data-testid="subject-list">
-                    {subjects.map((s, i) => (
-                      <li key={s.id}>
-                        <button
+                  <table className="w-full table-fixed text-[13px]" data-testid="subject-list">
+                    <thead>
+                      <tr className="border-b border-border text-left text-[11px] font-medium text-muted-foreground">
+                        <th className="w-8 py-2 pr-2 text-right font-medium">#</th>
+                        <th className="py-2 pl-3 font-medium">{kind === "contract" ? "Contract" : "Asset"}</th>
+                        <th className="hidden w-24 py-2 text-right font-medium sm:table-cell">{kind === "contract" ? "Calls" : "Payments"}</th>
+                        <th className="w-28 py-2 pl-4 text-right font-medium sm:w-44">Accounts</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {subjects.map((s, i) => (
+                        <tr
+                          key={s.id}
+                          tabIndex={0}
+                          role="button"
+                          title={s.id}
+                          aria-label={`Build the report for ${s.label}`}
                           onClick={() => {
                             setSubjectId(s.id);
                             generate(s.id, period, relayersText);
                           }}
-                          title={s.id}
-                          className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-lg border px-3 py-2.5 text-left text-sm transition-colors hover:border-primary/40 hover:bg-muted/50 ${
-                            subjectId === s.id ? "border-primary bg-primary/5" : ""
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setSubjectId(s.id);
+                              generate(s.id, period, relayersText);
+                            }
+                          }}
+                          className={`cursor-pointer border-b border-border/60 outline-none transition-colors last:border-0 hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.06] ${
+                            subjectId === s.id ? "bg-primary/[0.07]" : ""
                           }`}
                         >
-                          <span
-                            className="absolute inset-y-0 left-0 bg-gradient-to-r from-sys-blue/10 to-sys-teal/10 transition-all duration-500"
-                            style={{ width: `${(s.active_accounts / maxAccounts) * 100}%` }}
-                            aria-hidden="true"
-                          />
-                          <span className={`relative w-5 text-center font-semibold tabular-nums sm:w-6 ${i < 3 ? "text-sys-orange" : "text-muted-foreground"}`}>{i + 1}</span>
-                          <span className="relative min-w-0 flex-1">
-                            <span className="flex items-center gap-2">
+                          <td className="py-2.5 pr-2 text-right align-top tabular-nums text-muted-foreground">{i + 1}</td>
+                          <td className="min-w-0 py-2.5 pl-3">
+                            <span className="flex min-w-0 items-baseline gap-2">
                               <span className="truncate font-medium">{s.label}</span>
                               {contractUse(s.functions) && (
-                                <span className="shrink-0 rounded-full bg-background/80 px-2 py-0.5 text-[10px] font-medium text-muted-foreground ring-1 ring-border">{contractUse(s.functions)}</span>
+                                <span className="hidden shrink-0 text-[11px] text-muted-foreground md:inline">{contractUse(s.functions)}</span>
                               )}
                             </span>
                             {!!s.functions?.length && (
-                              <span className="block truncate font-mono text-[11px] text-muted-foreground">{s.functions.join(' · ')}</span>
+                              <span className="block truncate text-[12px] text-muted-foreground">{s.functions.join(", ")}</span>
                             )}
-                          </span>
-                          <span className="relative hidden items-center gap-1 text-xs text-muted-foreground sm:flex">
-                            <Activity className="h-3.5 w-3.5" /> {fmtInt(s.calls)}
-                          </span>
-                          <span className="relative flex w-16 items-center justify-end gap-1 text-xs tabular-nums sm:w-24">
-                            <Users className="h-3.5 w-3.5 text-muted-foreground" /> {fmtInt(s.active_accounts)}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                  </>
+                          </td>
+                          <td className="hidden py-2.5 text-right align-top tabular-nums text-muted-foreground sm:table-cell">{fmtInt(s.calls)}</td>
+                          <td className="py-2.5 pl-4 align-top">
+                            <span className="flex items-center justify-end gap-2.5">
+                              <span className="hidden h-1.5 flex-1 overflow-hidden rounded-[1px] bg-foreground/[0.06] sm:block" aria-hidden="true">
+                                <span className="block h-full bg-[hsl(var(--blue))]" style={{ width: `${(s.active_accounts / maxAccounts) * 100}%` }} />
+                              </span>
+                              <span className="w-12 text-right tabular-nums">{fmtInt(s.active_accounts)}</span>
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 )}
                 {top && (
-                  <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-                    <Sparkles className="h-3.5 w-3.5" /> Accounts: different accounts that used each {kind} in the period. Click a row to build its report.
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Accounts: different accounts that used each {kind} in the period. Click a row to build its report.
                   </p>
                 )}
               </CardContent>

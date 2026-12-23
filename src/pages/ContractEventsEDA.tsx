@@ -988,25 +988,22 @@ export default function ContractEventsEDA() {
               {/* Key metrics */}
               {(() => {
                 const unitWord = currentChain.type === 'stellar' ? 'Ledger' : 'Block';
-                const tiles: { label: string; value: string; icon: React.ElementType; tint: string; hint?: string }[] = [
-                  { label: stats.sampleSize && currentChain.type === 'stellar' && stats.totalTransactions > stats.sampleSize ? 'Latest calls loaded' : 'Events', value: stats.totalEvents.toLocaleString(), icon: Activity, tint: 'text-sys-blue bg-sys-blue/10' },
-                  { label: currentChain.type === 'stellar' ? 'Calls (24 h)' : 'Transactions', value: stats.totalTransactions.toLocaleString(), icon: ArrowLeftRight, tint: 'text-sys-green bg-sys-green/10' },
-                  { label: 'Users', value: stats.uniqueUsers.toLocaleString(), icon: Users, tint: 'text-sys-orange bg-sys-orange/10' },
-                  { label: 'Events per tx', value: String(stats.avgEventsPerTx), icon: Layers, tint: 'text-sys-purple bg-sys-purple/10' },
-                  { label: `Events per ${unitWord.toLowerCase()}`, value: String(stats.avgEventsPerBlock), icon: Boxes, tint: 'text-sys-cyan bg-sys-cyan/10' },
-                  { label: `Tx per ${unitWord.toLowerCase()}`, value: String(stats.avgTxPerBlock), icon: Gauge, tint: 'text-sys-pink bg-sys-pink/10' },
-                  { label: `${unitWord} span`, value: stats.dateRange.span.toLocaleString(), icon: Ruler, tint: 'text-sys-yellow bg-sys-yellow/10', hint: `${unitWord}s between the first and last loaded activity` },
-                  { label: 'Volume', value: String(stats.totalVolume), icon: Coins, tint: 'text-sys-pink bg-sys-pink/10', hint: 'Token amount moved in loaded transfer events' },
+                const tiles: { label: string; value: string; icon: React.ElementType; hint?: string }[] = [
+                  { label: stats.sampleSize && currentChain.type === 'stellar' && stats.totalTransactions > stats.sampleSize ? 'Latest calls loaded' : 'Events', value: stats.totalEvents.toLocaleString(), icon: Activity },
+                  { label: currentChain.type === 'stellar' ? 'Calls (24 h)' : 'Transactions', value: stats.totalTransactions.toLocaleString(), icon: ArrowLeftRight },
+                  { label: 'Users', value: stats.uniqueUsers.toLocaleString(), icon: Users },
+                  { label: 'Events per tx', value: String(stats.avgEventsPerTx), icon: Layers },
+                  { label: `Events per ${unitWord.toLowerCase()}`, value: String(stats.avgEventsPerBlock), icon: Boxes },
+                  { label: `Tx per ${unitWord.toLowerCase()}`, value: String(stats.avgTxPerBlock), icon: Gauge },
+                  { label: `${unitWord} span`, value: stats.dateRange.span.toLocaleString(), icon: Ruler, hint: `${unitWord}s between the first and last loaded activity` },
+                  { label: 'Volume', value: String(stats.totalVolume), icon: Coins, hint: 'Token amount moved in loaded transfer events' },
                 ];
                 return (
                   <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8 stagger">
                     {tiles.map((s) => (
-                      <div key={s.label} className="rounded-xl border bg-card p-3" title={s.hint}>
-                        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${s.tint}`}>
-                          <s.icon className="h-4 w-4" />
-                        </span>
-                        <p className="mt-2 text-xl font-bold tabular-nums">{s.value}</p>
-                        <p className="text-xs text-muted-foreground">{s.label}</p>
+                      <div key={s.label} className="glass rounded-lg p-3" title={s.hint}>
+                        <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground"><s.icon className="h-3.5 w-3.5" />{s.label}</p>
+                        <p className="mt-1.5 text-xl font-semibold tabular-nums">{s.value}</p>
                       </div>
                     ))}
                   </div>
@@ -1039,30 +1036,30 @@ export default function ContractEventsEDA() {
                   <div className="text-center flex flex-col justify-center h-full space-y-4">
                     <div className="relative w-36 h-36 mx-auto">
                       <svg className="w-36 h-36 transform -rotate-90">
-                        <circle cx="72" cy="72" r="60" stroke="hsl(var(--muted))" strokeWidth="12" fill="none" />
+                        <circle cx="72" cy="72" r="60" stroke="hsl(var(--foreground) / 0.07)" strokeWidth="8" fill="none" />
                         <circle
                           cx="72"
                           cy="72"
                           r="60"
-                          stroke={stats.errorRate ? ((100 - stats.errorRate.rate) > 95 ? 'hsl(var(--green))' : 'hsl(var(--orange))') : 'hsl(var(--muted-foreground))'}
-                          strokeWidth="12"
+                          stroke={stats.errorRate ? 'hsl(var(--blue))' : 'hsl(var(--muted-foreground))'}
+                          strokeWidth="8"
                           fill="none"
                           strokeDasharray={`${stats.errorRate ? 2 * Math.PI * 60 * (100 - stats.errorRate.rate) / 100 : 0} ${2 * Math.PI * 60}`}
-                          strokeLinecap="round"
+                          strokeLinecap="butt"
                         />
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center">
-                        <span className="text-3xl font-bold">{stats.errorRate ? `${(100 - stats.errorRate.rate).toFixed(1)}%` : 'n/a'}</span>
+                        <span className="text-2xl font-semibold tabular-nums">{stats.errorRate ? `${(100 - stats.errorRate.rate).toFixed(1)}%` : 'n/a'}</span>
                         <span className="text-xs text-muted-foreground">Success</span>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="p-2 bg-sys-green/10 rounded text-center">
-                        <p className="text-lg font-bold text-sys-green">{stats.errorRate ? stats.totalTransactions - Math.floor(stats.totalTransactions * (stats.errorRate.rate / 100)) : stats.totalTransactions}</p>
+                      <div className="rounded-md bg-foreground/[0.04] p-2 text-center">
+                        <p className="text-lg font-semibold tabular-nums">{stats.errorRate ? stats.totalTransactions - Math.floor(stats.totalTransactions * (stats.errorRate.rate / 100)) : stats.totalTransactions}</p>
                         <p className="text-xs text-muted-foreground">Successful</p>
                       </div>
-                      <div className="p-2 bg-sys-red/10 rounded text-center">
-                        <p className="text-lg font-bold text-sys-red">{stats.errorRate ? Math.floor(stats.totalTransactions * (stats.errorRate.rate / 100)) : 'n/a'}</p>
+                      <div className="rounded-md bg-foreground/[0.04] p-2 text-center">
+                        <p className="text-lg font-semibold tabular-nums">{stats.errorRate ? Math.floor(stats.totalTransactions * (stats.errorRate.rate / 100)) : 'n/a'}</p>
                         <p className="text-xs text-muted-foreground">Failed</p>
                       </div>
                     </div>
@@ -1094,16 +1091,16 @@ export default function ContractEventsEDA() {
                         </AreaChart>
                       </ResponsiveContainer>
                       <div className="mt-4 grid grid-cols-3 gap-3">
-                        <div className="p-3 bg-sys-blue/10 rounded-lg text-center">
-                          <p className="text-xl font-bold text-sys-blue">{Math.max(...events.map(e => e.block_number))}</p>
+                        <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
+                          <p className="text-xl font-semibold tabular-nums">{Math.max(...events.map(e => e.block_number))}</p>
                           <p className="text-sm text-muted-foreground">Latest Block</p>
                         </div>
-                        <div className="p-3 bg-sys-green/10 rounded-lg text-center">
-                          <p className="text-xl font-bold text-sys-green">{stats.avgEventsPerBlock}</p>
+                        <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
+                          <p className="text-xl font-semibold tabular-nums">{stats.avgEventsPerBlock}</p>
                           <p className="text-sm text-muted-foreground">Avg/Block</p>
                         </div>
-                        <div className="p-3 bg-sys-purple/10 rounded-lg text-center">
-                          <p className="text-xl font-bold text-sys-purple">{events.length}</p>
+                        <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
+                          <p className="text-xl font-semibold tabular-nums">{events.length}</p>
                           <p className="text-sm text-muted-foreground">Total Events</p>
                         </div>
                       </div>
@@ -1116,27 +1113,27 @@ export default function ContractEventsEDA() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                 {/* User Retention Progress */}
                 <Card className="p-4 h-full">
-                  <h4 className="font-semibold mb-3 text-sys-purple ">User Retention</h4>
+                  <h4 className="font-semibold mb-3 ">User Retention</h4>
                   <div className="flex flex-col justify-between" style={{ height: 'calc(100% - 2rem)' }}>
                     <div>
                       <div className="flex justify-between mb-2">
                         <span className="text-sm">Retention Rate</span>
                         <span className="text-sm font-mono font-bold">{stats.uniqueUsers > 0 ? ((stats.repeatUsers / stats.uniqueUsers) * 100).toFixed(1) : '0.0'}%</span>
                       </div>
-                      <div className="w-full bg-muted rounded-full h-3">
+                      <div className="h-1.5 w-full rounded-[1px] bg-foreground/[0.06]">
                         <div
-                          className="bg-gradient-to-r from-sys-purple to-sys-purple h-3 rounded-full transition-all duration-500"
+                          className="h-1.5 rounded-[1px] bg-[hsl(var(--blue))] transition-all duration-500"
                           style={{ width: `${stats.uniqueUsers > 0 ? (stats.repeatUsers / stats.uniqueUsers) * 100 : 0}%` }}
                         ></div>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3 my-3">
-                      <div className="p-3 bg-sys-purple/10 rounded-lg text-center">
-                        <p className="text-xl font-bold text-sys-purple">{stats.repeatUsers ?? 0}</p>
+                      <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
+                        <p className="text-xl font-semibold tabular-nums">{stats.repeatUsers ?? 0}</p>
                         <p className="text-xs text-muted-foreground">Repeat Users</p>
                       </div>
-                      <div className="p-3 bg-sys-orange/10 rounded-lg text-center">
-                        <p className="text-xl font-bold text-sys-orange">{stats.uniqueUsers}</p>
+                      <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
+                        <p className="text-xl font-semibold tabular-nums">{stats.uniqueUsers}</p>
                         <p className="text-xs text-muted-foreground">Total Users</p>
                       </div>
                     </div>
@@ -1165,7 +1162,7 @@ export default function ContractEventsEDA() {
                           return (
                             <div key={index} className="flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/50">
                               <div className="flex flex-1 items-center gap-3">
-                                <span className={`w-5 text-center text-sm font-semibold tabular-nums ${index < 3 ? 'text-sys-orange' : 'text-muted-foreground'}`}>{index + 1}</span>
+                                <span className={`w-5 text-center text-sm font-semibold tabular-nums text-muted-foreground`}>{index + 1}</span>
                                 <UserAvatar seed={caller.address} size="sm" />
                                 <div className="flex-1 min-w-0">
                                   <p className="text-sm font-mono font-semibold truncate">{caller.address.substring(0, 10)}...{caller.address.substring(caller.address.length - 8)}</p>
@@ -1217,15 +1214,15 @@ export default function ContractEventsEDA() {
                         </AreaChart>
                       </ResponsiveContainer>
                       <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
-                        <div className="p-3 bg-sys-indigo/10 rounded text-center">
+                        <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
                           <p className="text-xl font-bold">{stats.totalVolume}</p>
                           <p className="text-xs text-muted-foreground">Amount transferred (token units)</p>
                         </div>
-                        <div className="p-3 bg-sys-green/10 rounded text-center">
+                        <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
                           <p className="text-xl font-bold">{stats.transferCount ?? 0}</p>
                           <p className="text-xs text-muted-foreground">Transfers</p>
                         </div>
-                        <div className="p-3 bg-sys-purple/10 rounded text-center">
+                        <div className="rounded-md bg-foreground/[0.04] p-3 text-center">
                           <p className="text-xl font-bold">{stats.transferCount ? (Number(stats.totalVolume) / stats.transferCount).toFixed(6) : 'n/a'}</p>
                           <p className="text-xs text-muted-foreground">Avg per transfer</p>
                         </div>
@@ -1262,7 +1259,7 @@ export default function ContractEventsEDA() {
                     <div className="flex items-center justify-center h-64">
                       <div className="text-center">
                         <div className="animate-pulse flex flex-col items-center space-y-4">
-                          <div className="w-16 h-16 bg-sys-pink/10 rounded-full"></div>
+                          <div className="w-16 h-16 bg-foreground/[0.05] rounded-full"></div>
                           <p className="text-muted-foreground">No caller data available from RPC</p>
                           <p className="text-sm text-muted-foreground">This contract may not emit caller information</p>
                         </div>
@@ -1278,9 +1275,8 @@ export default function ContractEventsEDA() {
               {/* Transaction Analytics Table - Dune Style */}
               {stats.transactionAnalytics && stats.transactionAnalytics.length > 0 && (
                 <Card className="p-6">
-                  <h4 className="font-semibold mb-4 text-sys-indigo flex items-center">
-                    <Activity className="h-5 w-5 mr-2" />
-                    <CalendarDays className="h-4 w-4 text-muted-foreground" /> Transaction analytics by day
+                  <h4 className="font-semibold mb-4 flex items-center">
+                    Transaction analytics by day
                   </h4>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
@@ -1302,13 +1298,13 @@ export default function ContractEventsEDA() {
                             }`}
                           >
                             <td className="p-3 font-mono text-xs">{row.day}</td>
-                            <td className="p-3 text-right font-mono font-bold text-sys-blue ">
+                            <td className="p-3 text-right font-medium tabular-nums">
                               {row.tx_count}
                             </td>
-                            <td className="p-3 text-right font-mono text-sys-red ">
+                            <td className="p-3 text-right tabular-nums text-sys-red">
                               {row.outgoing_txs}
                             </td>
-                            <td className="p-3 text-right font-mono text-sys-green ">
+                            <td className="p-3 text-right tabular-nums">
                               {row.incoming_txs}
                             </td>
                             <td className="p-3 text-right font-mono font-semibold">
@@ -1320,13 +1316,13 @@ export default function ContractEventsEDA() {
                       <tfoot>
                         <tr className="border-t-2 border-border font-bold bg-muted ">
                           <td className="p-3">TOTAL</td>
-                          <td className="p-3 text-right font-mono text-sys-blue ">
+                          <td className="p-3 text-right tabular-nums">
                             {stats.transactionAnalytics.reduce((sum: number, row: any) => sum + row.tx_count, 0)}
                           </td>
-                          <td className="p-3 text-right font-mono text-sys-red ">
+                          <td className="p-3 text-right tabular-nums text-sys-red">
                             {stats.transactionAnalytics.reduce((sum: number, row: any) => sum + row.outgoing_txs, 0)}
                           </td>
-                          <td className="p-3 text-right font-mono text-sys-green ">
+                          <td className="p-3 text-right tabular-nums">
                             {stats.transactionAnalytics.reduce((sum: number, row: any) => sum + row.incoming_txs, 0)}
                           </td>
                           <td className="p-3 text-right font-mono font-semibold">
@@ -1430,7 +1426,7 @@ export default function ContractEventsEDA() {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center space-x-2">
-                      <Activity className="h-5 w-5 text-sys-red" />
+                      <Activity className="h-5 w-5 text-muted-foreground" />
                       <span>Unusual Activity</span>
                     </CardTitle>
                     <p className="text-xs text-muted-foreground">
@@ -1489,7 +1485,7 @@ export default function ContractEventsEDA() {
             <Card className="glass max-w-6xl mx-auto">
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
-                  <Bot className="h-5 w-5 text-sys-purple" />
+                  <Bot className="h-5 w-5 text-muted-foreground" />
                   <span>Event Summary</span>
                 </CardTitle>
               </CardHeader>

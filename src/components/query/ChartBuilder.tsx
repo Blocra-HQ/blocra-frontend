@@ -19,7 +19,7 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
   const [xAxis, setXAxis] = useState('');
   const [yAxis, setYAxis] = useState('');
   const [title, setTitle] = useState('');
-  const [color, setColor] = useState('#0A84FF');
+  const [color, setColor] = useState<string>(C.blue);
   const [showAllData, setShowAllData] = useState(false);
 
   // Pick sensible axes for new results: the first text column as X and the
@@ -67,14 +67,7 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
                 height={80}
               />
               <YAxis {...Y_AXIS} />
-              <Tooltip 
-                contentStyle={{
-                  backgroundColor: "hsl(var(--background))",
-                  border: "1px solid hsl(var(--border))",
-                  borderRadius: "8px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
-                }}
-              />
+              <Tooltip />
               <Bar dataKey={yAxis} fill={color} radius={[2, 2, 0, 0]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
@@ -91,14 +84,7 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
                 height={80}
               />
               <YAxis {...Y_AXIS} />
-              <Tooltip 
-                contentStyle={{
-                  backgroundColor: "hsl(var(--background))",
-                  border: "1px solid hsl(var(--border))",
-                  borderRadius: "8px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
-                }}
-              />
+              <Tooltip />
               <Line 
                 type="linear" 
                 dataKey={yAxis} 
@@ -129,20 +115,13 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
                 height={80}
               />
               <YAxis {...Y_AXIS} />
-              <Tooltip 
-                contentStyle={{
-                  backgroundColor: "hsl(var(--background))",
-                  border: "1px solid hsl(var(--border))",
-                  borderRadius: "8px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
-                }}
-              />
+              <Tooltip />
               <Area 
                 type="linear" 
                 dataKey={yAxis} 
                 stroke={color} 
                 fill={color}
-                fillOpacity={0.3}
+                fillOpacity={0.1}
                 strokeWidth={3}
               />
             </AreaChart>
@@ -159,14 +138,7 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
               <YAxis {...Y_AXIS} 
                 dataKey={yAxis} 
               />
-              <Tooltip 
-                contentStyle={{
-                  backgroundColor: "hsl(var(--background))",
-                  border: "1px solid hsl(var(--border))",
-                  borderRadius: "8px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
-                }}
-              />
+              <Tooltip />
               <Scatter fill={color} />
             </ScatterChart>
           </ResponsiveContainer>
@@ -174,17 +146,10 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
       case 'counter': {
         const counterValue = chartData.reduce((sum, item) => sum + (Number(item[yAxis]) || 0), 0);
         return (
-          <div className="h-96 flex flex-col items-center justify-center">
-            <div className="text-center p-8 border-2 border-dashed border-border rounded-lg w-full max-w-md">
-              <Hash className="w-16 h-16 mx-auto mb-4 opacity-50" style={{ color }} />
-              <h3 className="text-2xl font-bold mb-2">{title || yAxis}</h3>
-              <div className="text-6xl font-bold mb-4" style={{ color }}>
-                {counterValue.toLocaleString()}
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Total from {chartData.length} records
-              </p>
-            </div>
+          <div className="flex h-64 flex-col items-center justify-center text-center">
+            <div className="text-5xl font-semibold tabular-nums tracking-tight">{counterValue.toLocaleString()}</div>
+            <div className="mt-2 text-[13px] text-muted-foreground">{title || yAxis}</div>
+            <div className="mt-0.5 text-[12px] text-muted-foreground/70">Sum of {chartData.length.toLocaleString()} rows</div>
           </div>
         );
       }
@@ -200,14 +165,7 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
                 height={80}
               />
               <YAxis {...Y_AXIS} />
-              <Tooltip 
-                contentStyle={{
-                  backgroundColor: "hsl(var(--background))",
-                  border: "1px solid hsl(var(--border))",
-                  borderRadius: "8px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
-                }}
-              />
+              <Tooltip />
               <Bar dataKey={yAxis} fill={color} radius={[2, 2, 0, 0]} maxBarSize={28} />
               <Line type="linear" dataKey={yAxis} stroke={C.orange} strokeWidth={1.75} dot={false} />
             </ComposedChart>
@@ -395,11 +353,20 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
 
           <div>
             <Label>Color</Label>
-            <Input
-              type="color"
-              value={color}
-              onChange={(e) => setColor(e.target.value)}
-            />
+            <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Series colour">
+              {PALETTE_10.slice(0, 6).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={color === c}
+                  aria-label={c.replace(/hsl\(var\(--(\w+)\)\)/, "$1")}
+                  onClick={() => setColor(c)}
+                  className={`h-6 w-6 rounded-md ring-offset-2 ring-offset-background transition-shadow ${color === c ? "ring-2 ring-foreground/60" : ""}`}
+                  style={{ background: c }}
+                />
+              ))}
+            </div>
           </div>
           
           <div className="flex items-center space-x-2">
