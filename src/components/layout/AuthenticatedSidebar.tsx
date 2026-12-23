@@ -7,57 +7,44 @@ import { useSidebar } from "@/contexts/SidebarContext";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { useStellarWallet } from "@/contexts/StellarWalletContext";
 import { UserAvatar } from "@/components/UserAvatar";
-import { Activity, BadgeCheck, Book, BookOpen, Bot, ChevronRight, Code2, Database, FileBarChart, FolderKanban, Gauge, Home, Layout, LogIn, Settings, ShieldCheck, X } from "lucide-react";
+import { Activity, BadgeCheck, Book, BookOpen, Bot, Code2, Database, FileBarChart, FolderKanban, Gauge, Home, Layout, LogIn, Settings, ShieldCheck, X } from "lucide-react";
 
 // DESIGN.md §8. Every item is a real page; nothing is decorative.
+// Four groups and compact rows so the whole list fits without scrolling;
+// Settings sits beside the account at the bottom.
 const SECTIONS = [
   {
-    label: "Overview",
-    items: [{ name: "Overview", href: "/app", icon: Home, color: "blue", emoji: "🏠", exact: true }],
-  },
-  {
-    label: "Projects",
+    label: "Workspace",
     items: [
-      { name: "Projects", href: "/app/projects", icon: FolderKanban, color: "orange", emoji: "📁" },
-      { name: "Reports", href: "/app/reports", icon: FileBarChart, color: "indigo", emoji: "📊" },
+      { name: "Overview", href: "/app", icon: Home, exact: true },
+      { name: "Projects", href: "/app/projects", icon: FolderKanban },
+      { name: "Reports", href: "/app/reports", icon: FileBarChart },
     ],
   },
   {
-    label: "Network",
+    label: "Explore",
     items: [
-      { name: "Dashboard", href: "/app/network", icon: Gauge, color: "green", emoji: "🌐" },
-      { name: "Agent Payments", href: "/app/agent-payments", icon: Bot, color: "purple", emoji: "🤖" },
-    ],
-  },
-  {
-    label: "Contracts",
-    items: [{ name: "Contract Analysis", href: "/app/contracts", icon: Activity, color: "teal", emoji: "🔍" }],
-  },
-  {
-    label: "Verify",
-    items: [
-      { name: "Verified Reports", href: "/verified", icon: BadgeCheck, color: "mint", emoji: "✅" },
-      { name: "Verify a file", href: "/verify", icon: ShieldCheck, color: "cyan", emoji: "🛡️" },
+      { name: "Network", href: "/app/network", icon: Gauge },
+      { name: "Contracts", href: "/app/contracts", icon: Activity },
+      { name: "Agent Payments", href: "/app/agent-payments", icon: Bot },
     ],
   },
   {
     label: "Build",
     items: [
-      { name: "Query Editor", href: "/app/query", icon: Database, color: "pink", emoji: "🗄️" },
-      { name: "Dashboard Builder", href: "/app/builder", icon: Layout, color: "yellow", emoji: "🧩" },
-      { name: "Library", href: "/app/library", icon: Book, color: "red", emoji: "📚" },
+      { name: "Query Editor", href: "/app/query", icon: Database },
+      { name: "Dashboard Builder", href: "/app/builder", icon: Layout },
+      { name: "Library", href: "/app/library", icon: Book },
     ],
   },
   {
-    label: "Learn",
+    label: "Verify and learn",
     items: [
-      { name: "The Book", href: "/book", icon: BookOpen, color: "orange", emoji: "📖" },
-      { name: "API", href: "/book/api", icon: Code2, color: "indigo", emoji: "🔌" },
+      { name: "Verified Reports", href: "/verified", icon: BadgeCheck },
+      { name: "Verify a file", href: "/verify", icon: ShieldCheck },
+      { name: "The Book", href: "/book", icon: BookOpen },
+      { name: "API", href: "/book/api", icon: Code2 },
     ],
-  },
-  {
-    label: "Settings",
-    items: [{ name: "Settings", href: "/app/settings", icon: Settings, color: "gray", emoji: "⚙️" }],
   },
 ] as const;
 
@@ -115,17 +102,17 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
         aria-label="Main navigation"
       >
         <div className="flex h-full flex-col">
-          <div className="flex h-16 items-center justify-between gap-3 px-4">
+          <div className="flex h-14 items-center justify-between gap-3 px-4">
             <Link to="/app" onClick={closeSidebar} className="flex items-center gap-3">
-              <img src="/logo.svg" alt="" className="h-9 w-9" />
-              <span className="text-lg font-semibold tracking-tight">BlocRA</span>
+              <img src="/logo.svg" alt="" className="h-8 w-8" />
+              <span className="text-base font-semibold tracking-tight">BlocRA</span>
             </Link>
             <Button variant="ghost" size="icon" onClick={closeSidebar} className="lg:hidden" aria-label="Close menu">
               <X className="h-5 w-5" />
             </Button>
           </div>
 
-          <nav ref={navRef} className="relative flex-1 space-y-4 overflow-y-auto px-3 py-4">
+          <nav ref={navRef} className="no-scrollbar relative flex-1 space-y-3.5 overflow-y-auto px-3 py-2">
             {pill && (
               <span
                 aria-hidden="true"
@@ -135,8 +122,8 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
             )}
             {sections.map((section) => (
               <div key={section.label}>
-                {!(section.items.length === 1 && section.items[0].name === section.label) && (
-                  <p className="mb-1 px-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">{section.label}</p>
+                {(
+                  <p className="mb-0.5 px-2.5 text-[11px] font-semibold text-muted-foreground/80">{section.label}</p>
                 )}
                 <div className="space-y-0.5">
                   {section.items.map((item) => {
@@ -149,17 +136,15 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
                         data-tour={`nav-${item.href}`}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "group relative flex items-center gap-2.5 rounded-lg px-2 py-1 text-[13.5px] font-medium transition-colors duration-200",
+                          "group relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors duration-200",
                           active ? "text-foreground" : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
                         )}
                       >
-                        <span
+                        <item.icon
                           aria-hidden="true"
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-foreground/[0.06] text-[17px] leading-none ring-1 ring-inset ring-foreground/[0.06] transition-transform duration-200 group-hover:scale-110 group-active:scale-95"
-                          style={{ fontFamily: '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif' }}
-                        >
-                          {item.emoji}
-                        </span>
+                          strokeWidth={1.75}
+                          className={cn("h-[17px] w-[17px] shrink-0 transition-colors", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")}
+                        />
                         {item.name}
                       </Link>
                     );
@@ -169,25 +154,40 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
             ))}
           </nav>
 
-          <div className="border-t border-foreground/[0.06] p-3">
+          <div className="flex items-center gap-1 border-t border-foreground/[0.06] p-2">
             {signedIn ? (
+              <>
               <button
                 type="button"
                 onClick={() => {
                   navigate("/app/profile");
                   closeSidebar();
                 }}
-                className="group flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-muted"
+                className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-muted"
               >
-                <UserAvatar seed={prefs.avatarSeed || user?.avatarSeed || address || "user"} picture={user?.profile_picture} size="md" />
+                <UserAvatar seed={prefs.avatarSeed || user?.avatarSeed || address || "user"} picture={user?.profile_picture} size="sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{user?.displayName ?? "Wallet account"}</span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {user?.email ?? (address ? `${address.slice(0, 6)}…${address.slice(-6)}` : "")}
                   </span>
                 </span>
-                <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
               </button>
+              <Link
+                to="/app/settings"
+                onClick={closeSidebar}
+                data-tour="nav-/app/settings"
+                aria-label="Settings"
+                title="Settings"
+                aria-current={location.pathname.startsWith("/app/settings") ? "page" : undefined}
+                className={cn(
+                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-muted",
+                  location.pathname.startsWith("/app/settings") ? "bg-foreground/[0.08] text-primary" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Settings className="h-[18px] w-[18px]" strokeWidth={1.75} />
+              </Link>
+              </>
             ) : (
               <Button asChild variant="outline" className="w-full">
                 <Link to={`/auth?next=${encodeURIComponent(location.pathname)}`} onClick={closeSidebar}>
