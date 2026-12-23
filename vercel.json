@@ -5,8 +5,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://blocra-api.onrender.com/api/:path*" },
-    { "source": "/uploads/:path*", "destination": "https://blocra-api.onrender.com/uploads/:path*" },
+    { "source": "/api/:path*", "destination": "https://blocra-backend.onrender.com/api/:path*" },
+    { "source": "/uploads/:path*", "destination": "https://blocra-backend.onrender.com/uploads/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
