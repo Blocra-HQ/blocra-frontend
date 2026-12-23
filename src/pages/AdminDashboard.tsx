@@ -8,6 +8,7 @@ import { StatTile, EmptyState } from "@/components/brand";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { apiClient } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import type { Schemas } from "@/lib/api-types";
 
 interface ActivityLog {
   id: number;
@@ -35,22 +36,9 @@ interface AdminStats {
   most_queried_contracts: { contract_address: string; query_count: number; unique_users: number }[];
 }
 
-interface SourceCount {
-  value: string;
-  users: number;
-}
-
-interface SignupSources {
-  total_users: number;
-  last_30_days: number;
-  answered: number;
-  heard_about: SourceCount[];
-  utm_source: SourceCount[];
-  utm_campaign: SourceCount[];
-  referrer: SourceCount[];
-  landing_path: SourceCount[];
-  daily: SourceCount[];
-}
+// Generated from the backend's OpenAPI description (npm run gen:api).
+type SourceCount = Schemas["SourceCount"];
+type SignupSources = Schemas["SignupSources"];
 
 interface Feedback {
   id: number;
