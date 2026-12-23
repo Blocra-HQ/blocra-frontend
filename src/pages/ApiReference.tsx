@@ -145,7 +145,7 @@ const GROUPS: { name: string; blurb: string; endpoints: Endpoint[] }[] = [
   },
   {
     name: "Your account",
-    blurb: "Needs a signed-in session.",
+    blurb: "These use your signed-in browser session, so they work from the BlocRA app rather than a terminal. Scoped API keys for scripts arrive with projects.",
     endpoints: [
       { id: "profile", method: "GET", path: "/api/auth/profile", title: "Profile", desc: "The signed-in account.", auth: true },
       { id: "dash-list", method: "GET", path: "/api/dashboard-builder", title: "List dashboards", desc: "Dashboards you saved.", auth: true },
@@ -192,10 +192,13 @@ function EndpointCard({ e, contractId }: { e: Endpoint; contractId: string }) {
   const [out, setOut] = useState<{ status: number; body: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const url = exampleUrl(e, e.path.includes("{id}") || e.id === "traction" ? contractId : "");
+  // Account endpoints use the browser's signed-in session (an HttpOnly
+  // cookie), so there is no token to paste; scoped API keys come with projects.
+  const note = e.auth ? "# Uses your signed-in session in the browser. API keys arrive with projects.\n" : "";
   const curl =
     e.method === "GET"
-      ? `curl "${url}"${e.auth ? ' \\\n  -H "Authorization: Bearer $TOKEN"' : ""}`
-      : `curl -X ${e.method} "${url}"${e.auth ? ' \\\n  -H "Authorization: Bearer $TOKEN"' : ""}${e.body ? ` \\\n  -H "Content-Type: application/json" \\\n  -d '${e.body}'` : ""}`;
+      ? `${note}curl "${url}"`
+      : `${note}curl -X ${e.method} "${url}"${e.body ? ` \\\n  -H "Content-Type: application/json" \\\n  -d '${e.body}'` : ""}`;
 
   const run = async () => {
     setBusy(true);
@@ -303,7 +306,12 @@ export default function ApiReference() {
         <div className="min-w-0 space-y-10">
           <section className="space-y-4">
             <p className="max-w-2xl text-body text-muted-foreground">
-              Every figure in BlocRA comes from these endpoints. Responses are JSON. Public endpoints need no key; account endpoints need a signed-in session.
+              Every figure in BlocRA comes from these endpoints. Responses are JSON. Public endpoints need no key, so plain <code className="font-mono">curl</code> works. Account
+              endpoints use your signed-in browser session; scoped API keys for scripts arrive with projects. A machine-readable description is at{" "}
+              <a href={buildApiUrl("openapi.json")} className="font-mono text-sys-blue hover:underline">
+                /api/openapi.json
+              </a>
+              .
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="glass rounded-[var(--radius)] p-4">
