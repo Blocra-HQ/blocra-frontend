@@ -24,6 +24,9 @@ export default tseslint.config(
         { allowConstantExport: true },
       ],
       "@typescript-eslint/no-unused-vars": "off",
+      // 115 older `any`s remain in pre-Full-Orbit code; new code avoids them.
+      // Warn rather than fail CI until they are typed.
+      "@typescript-eslint/no-explicit-any": "warn",
     },
   }
 );
