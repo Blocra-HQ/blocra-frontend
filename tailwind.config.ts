@@ -20,9 +20,9 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-				display: ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-				mono: ["SF Mono", "ui-monospace", "JetBrains Mono", "SFMono-Regular", "Menlo", "monospace"],
+				sans: ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter Variable", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+				display: ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Inter Variable", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+				mono: ["SF Mono", "ui-monospace", "JetBrains Mono Variable", "JetBrains Mono", "SFMono-Regular", "Menlo", "monospace"],
 			},
 			fontSize: {
 				// The type scale in DESIGN.md §3; nothing outside it in new code.

@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -67,20 +66,22 @@
     --chart-warning: var(--orange);
     --chart-error: var(--red);
 
-    --radius: 1.125rem;
+    --radius: 0.75rem;
     --shadow-pop: 0 24px 48px -16px rgb(0 0 0 / 0.7);
 
     /* Glass: frosted panels over the ambient backdrop */
     --glass-bg: 0 0% 100% / 0.045;
+    --panel: 0 0% 9% / 0.92;
     --glass-bg-strong: 0 0% 9% / 0.72;
-    --glass-border: 0 0% 100% / 0.09;
+    --glass-border: 0 0% 100% / 0.08;
     --glass-highlight: 0 0% 100% / 0.12;
-    --glass-shadow: 0 1px 0 0 hsl(0 0% 100% / 0.06) inset, 0 20px 40px -24px rgb(0 0 0 / 0.8);
+    --glass-shadow: none;
     /* Graphite with muted, mixed tones (no neon): steel blue, warm sand, sage. */
-    --ambient-1: 212 38% 42%;
-    --ambient-2: 28 32% 38%;
-    --ambient-3: 168 24% 34%;
-    --ambient-opacity: 1;
+    /* One calm family: deep system blue, muted indigo, deep teal. */
+    --ambient-1: 211 75% 38%;
+    --ambient-2: 236 35% 36%;
+    --ambient-3: 188 50% 28%;
+    --ambient-opacity: 0.5;
 
     /* Sidebar: a translucent material */
     --sidebar-background: 0 0% 7%;
@@ -131,14 +132,15 @@
     --shadow-pop: 0 24px 48px -16px rgb(0 0 0 / 0.18);
 
     --glass-bg: 0 0% 100% / 0.62;
+    --panel: 0 0% 100% / 0.9;
     --glass-bg-strong: 0 0% 100% / 0.8;
-    --glass-border: 0 0% 100% / 0.7;
+    --glass-border: 240 6% 86% / 1;
     --glass-highlight: 0 0% 100% / 0.9;
-    --glass-shadow: 0 1px 0 0 hsl(0 0% 100% / 0.9) inset, 0 12px 32px -18px rgb(30 40 80 / 0.25);
-    --ambient-1: 214 100% 78%;
-    --ambient-2: 268 80% 84%;
-    --ambient-3: 176 60% 80%;
-    --ambient-opacity: 0.75;
+    --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+    --ambient-1: 211 90% 82%;
+    --ambient-2: 228 55% 88%;
+    --ambient-3: 190 55% 84%;
+    --ambient-opacity: 0.6;
 
     --sidebar-background: 240 24% 98%;
     --sidebar-foreground: 240 2% 44%;
@@ -155,7 +157,7 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     letter-spacing: -0.006em;
     font-feature-settings: "rlig" 1, "calt" 1;
@@ -188,7 +190,7 @@
 
   /* Every figure, hash, address and ledger: mono with tabular digits. */
   .num {
-    font-family: "SF Mono", ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace;
+    font-family: "SF Mono", ui-monospace, "JetBrains Mono Variable", "JetBrains Mono", SFMono-Regular, Menlo, monospace;
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
   }
@@ -323,31 +325,29 @@ html.reduce-motion *::after {
 
 /* ---------- Glass (DESIGN.md §4) ---------- */
 @layer components {
-  /* A frosted panel: translucent fill, blur and saturation of what is
-     behind it, a hairline edge and a highlight along the top. */
+  /* A panel: a near-solid, neutral surface with a hairline edge. Only a
+     little of the backdrop shows through, so text stays crisp and panels
+     never pick up its colour. (DESIGN.md §4, revised 23 Dec.) */
   .glass {
-    background: hsl(var(--glass-bg));
+    background: hsl(var(--panel));
     border: 1px solid hsl(var(--glass-border));
     box-shadow: var(--glass-shadow);
-    -webkit-backdrop-filter: blur(24px) saturate(170%);
-    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
   }
-  /* Bars, sidebar, menus and dialogs: more opaque so text stays crisp. */
+  /* Bars, sidebar, menus and dialogs: real frosted glass. */
   .glass-strong {
     background: hsl(var(--glass-bg-strong));
     border-color: hsl(var(--glass-border));
-    -webkit-backdrop-filter: blur(40px) saturate(180%);
-    backdrop-filter: blur(40px) saturate(180%);
+    -webkit-backdrop-filter: blur(40px) saturate(160%);
+    backdrop-filter: blur(40px) saturate(160%);
   }
+  /* Hover: the edge brightens. No lifting or scaling. */
   .glass-hover {
-    transition: background-color 250ms ease, transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 250ms ease;
+    transition: border-color 150ms ease, background-color 150ms ease;
   }
   .glass-hover:hover {
-    background: hsl(0 0% 100% / 0.07);
-    transform: translateY(-2px);
-  }
-  .light .glass-hover:hover {
-    background: hsl(0 0% 100% / 0.78);
+    border-color: hsl(var(--foreground) / 0.18);
   }
 }
 
@@ -357,7 +357,7 @@ html.reduce-motion *::after {
 }
 
 /* The ambient backdrop the glass sits on: soft, heavily blurred fields of
-   colour that drift in slow motion (one cycle takes minutes), and a fine
+   colour that drift in slow motion (34 s and 46 s cycles), and a fine
    grain. Only transform animates, so it stays on the compositor. */
 .ambient {
   position: fixed;
@@ -382,7 +382,7 @@ html.reduce-motion *::after {
   background:
     radial-gradient(42% 46% at 22% 20%, hsl(var(--ambient-1) / 0.5), hsl(var(--ambient-1) / 0.18) 45%, transparent 75%),
     radial-gradient(40% 44% at 80% 72%, hsl(var(--ambient-3) / 0.42), hsl(var(--ambient-3) / 0.14) 45%, transparent 75%);
-  animation: ambient-drift-a 64s ease-in-out infinite alternate;
+  animation: ambient-drift-a 34s ease-in-out infinite alternate;
 }
 .ambient::after {
   content: "";
@@ -396,18 +396,21 @@ html.reduce-motion *::after {
    <AmbientBackdrop/>; pages using only the class still get the first. */
 .ambient > .ambient-b {
   background: radial-gradient(40% 44% at 75% 22%, hsl(var(--ambient-2) / 0.45), hsl(var(--ambient-2) / 0.15) 45%, transparent 75%);
-  animation: ambient-drift-b 90s ease-in-out infinite alternate;
+  animation: ambient-drift-b 46s ease-in-out infinite alternate;
 }
 @keyframes ambient-drift-a {
-  0%   { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
-  50%  { transform: translate3d(6%, 4%, 0) rotate(8deg) scale(1.08); }
-  100% { transform: translate3d(-5%, 7%, 0) rotate(-6deg) scale(1.02); }
+  0%   { transform: translate3d(-8%, -6%, 0) rotate(0deg) scale(1); }
+  50%  { transform: translate3d(14%, 10%, 0) rotate(14deg) scale(1.25); }
+  100% { transform: translate3d(-4%, 18%, 0) rotate(-10deg) scale(1.1); }
 }
 @keyframes ambient-drift-b {
-  0%   { transform: translate3d(0, 0, 0) scale(1); }
-  50%  { transform: translate3d(-9%, 8%, 0) scale(1.12); }
-  100% { transform: translate3d(-3%, 16%, 0) scale(0.96); }
+  0%   { transform: translate3d(10%, -4%, 0) scale(1.05); }
+  50%  { transform: translate3d(-16%, 14%, 0) scale(1.3); }
+  100% { transform: translate3d(-6%, 24%, 0) scale(0.95); }
 }
+/* Landing and sign-in: the same fields, fuller. */
+.ambient.ambient-vivid { --ambient-opacity: 1; }
+.light .ambient.ambient-vivid { --ambient-opacity: 0.9; }
 @media (prefers-reduced-motion: reduce) {
   .ambient::before, .ambient > .ambient-b { animation: none; }
 }

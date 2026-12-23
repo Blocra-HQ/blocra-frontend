@@ -63,7 +63,7 @@ export function Header({ title, subtitle }: HeaderProps) {
 
 
   return (
-    <header className="glass-strong print:hidden sticky top-0 z-30 w-full h-16 border-b">
+    <header className="glass-strong print:hidden sticky top-0 z-30 w-full h-14 border-b">
       <div className="flex h-full items-center justify-between gap-2 px-3 sm:px-4 lg:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={toggleSidebar} aria-label="Open menu">
@@ -73,8 +73,8 @@ export function Header({ title, subtitle }: HeaderProps) {
             <img src="/logo.svg" alt="" className="h-8 w-8" />
           </Link>
           <div className="min-w-0">
-            <h1 className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg lg:text-xl">{title}</h1>
-            {subtitle && <p className="hidden truncate text-xs text-muted-foreground sm:block lg:text-sm">{subtitle}</p>}
+            <h1 className="truncate text-[15px] font-semibold tracking-tight text-foreground lg:text-[17px]">{title}</h1>
+            {subtitle && <p className="hidden truncate text-xs text-muted-foreground sm:block">{subtitle}</p>}
           </div>
         </div>
 
@@ -97,6 +97,7 @@ export function Header({ title, subtitle }: HeaderProps) {
 
           <LiveLedger className="mx-1" />
 
+          {signedIn && (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -116,9 +117,10 @@ export function Header({ title, subtitle }: HeaderProps) {
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              {!signedIn ? "Sign in, then connect a Varial wallet" : linkedWallet ? "Wallet connected" : isConnected ? "Connect this Varial wallet to your account" : "Connect a Varial wallet"}
+              {linkedWallet ? "Wallet connected" : isConnected ? "Connect this Varial wallet to your account" : "Connect a Varial wallet"}
             </TooltipContent>
           </Tooltip>
+          )}
 
           {!signedIn ? (
             <Button variant="default" size="sm" asChild className="ml-1">

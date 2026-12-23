@@ -102,7 +102,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
         aria-label="Main navigation"
       >
         <div className="flex h-full flex-col">
-          <div className="flex h-14 items-center justify-between gap-3 px-4">
+          <div className="flex h-14 items-center justify-between gap-3 border-b border-foreground/[0.06] px-4">
             <Link to="/app" onClick={closeSidebar} className="flex items-center gap-3">
               <img src="/logo.svg" alt="" className="h-8 w-8" />
               <span className="text-base font-semibold tracking-tight">BlocRA</span>
@@ -154,7 +154,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
             ))}
           </nav>
 
-          <div className="flex items-center gap-1 border-t border-foreground/[0.06] p-2">
+          <div className={cn("flex items-center gap-1 border-t border-foreground/[0.06] p-2", !signedIn && "lg:hidden")}>
             {signedIn ? (
               <>
               <button
@@ -189,7 +189,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
               </Link>
               </>
             ) : (
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant="outline" className="w-full lg:hidden">
                 <Link to={`/auth?next=${encodeURIComponent(location.pathname)}`} onClick={closeSidebar}>
                   <LogIn className="mr-2 h-4 w-4" /> Sign in or create an account
                 </Link>

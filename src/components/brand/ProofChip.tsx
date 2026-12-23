@@ -18,8 +18,9 @@ export function ProofChip({ source, href, title, className, compact }: { source:
   );
   const cls = cn(
     "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none",
-    source === "onchain" ? "border-verified/40 text-verified" : "border-border text-muted-foreground",
-    compact && "h-5 w-5 justify-center px-0",
+    compact
+      ? "h-5 w-5 justify-center border-transparent px-0 text-muted-foreground/60"
+      : source === "onchain" ? "border-verified/40 text-verified" : "border-border text-muted-foreground",
     href && "transition-colors hover:border-foreground/30 hover:text-foreground",
     className,
   );

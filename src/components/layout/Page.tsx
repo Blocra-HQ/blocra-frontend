@@ -2,7 +2,7 @@
 // padding, width and entrance animation everywhere, so pages fill the space
 // consistently on desktop and mobile.
 import type { ReactNode } from "react";
-import { Lightbulb, X } from "lucide-react";
+import { Info, X } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { cn } from "@/lib/utils";
@@ -41,24 +41,18 @@ export function PageTip({ id, title, children }: { id: string; title: string; ch
   const { prefs, dismissTip } = usePreferences();
   if (!prefs.showHints || prefs.dismissedTips.includes(id)) return null;
   return (
-    <div
-      role="note"
-      className="glass print:hidden flex items-start gap-3 rounded-[var(--radius)] p-3 sm:p-4 animate-pop-in"
-    >
-      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sys-yellow text-black">
-        <Lightbulb className="h-4 w-4" />
-      </span>
-      <div className="min-w-0 flex-1 text-sm">
-        <p className="font-medium">{title}</p>
-        <div className="text-muted-foreground mt-0.5 leading-relaxed">{children}</div>
-      </div>
+    <div role="note" className="print:hidden flex items-start gap-2.5 text-sm text-muted-foreground">
+      <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <p className="min-w-0 flex-1 leading-relaxed">
+        <span className="font-medium text-foreground">{/[.?!]$/.test(title) ? title : `${title}.`}</span> {children}
+      </p>
       <button
         type="button"
         onClick={() => dismissTip(id)}
-        className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="-mr-1 rounded-md p-1 hover:bg-foreground/[0.06] hover:text-foreground"
         aria-label="Dismiss tip"
       >
-        <X className="h-4 w-4" />
+        <X className="h-3.5 w-3.5" />
       </button>
     </div>
   );

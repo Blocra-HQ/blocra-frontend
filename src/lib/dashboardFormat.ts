@@ -254,7 +254,7 @@ export function statusSlices(stats: BlockchainStats, type: ChainKind): Slice[] {
   const failed = toNumber(stats.failed_txs);
   if (ok === null || failed === null || ok + failed === 0) return [];
   return [
-    { name: 'Succeeded', value: ok, color: C.green },
+    { name: 'Succeeded', value: ok, color: C.blue },
     { name: chainLabels(type).failed, value: failed, color: C.red },
   ].filter((s) => s.value > 0);
 }

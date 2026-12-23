@@ -26,7 +26,9 @@ import { DatabaseService } from '@/services/DatabaseService';
 import { DependencyGraphService } from '@/services/DependencyGraphService';
 import { EventAnomalyService, type EventAnomaly } from '@/services/EventAnomalyService';
 import { DependencyGraph } from '@/components/DependencyGraph';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart as RechartsPieChart, Cell, LineChart, Line, AreaChart, Area, Pie } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import { AREA, BAR, C, GRID, MARGIN, SLICE_COLORS, X_CAT, Y_AXIS } from '@/lib/chartTheme';
+import { Donut } from '@/components/charts/Visual';
 import { useChain } from '@/contexts/ChainContext';
 import { validateAddress, getAddressPlaceholder } from '@/services/AddressValidationService';
 import { universalEventFetcher } from '@/services/UniversalEventFetcher';
@@ -830,7 +832,7 @@ export default function ContractEventsEDA() {
                 </Button>
               </div>
               <div className="flex flex-wrap gap-2 xl:flex-col xl:items-stretch">
-                <Button onClick={handleFetch} disabled={loading} className="min-w-[10rem] flex-1">
+                <Button onClick={handleFetch} disabled={loading} className="min-w-[10rem] flex-1 xl:flex-none">
                   {loading ? (
                     <span className="flex items-center gap-2">
                       <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" /> Analyzing…
@@ -888,7 +890,7 @@ export default function ContractEventsEDA() {
               <Card className="animate-fade-up">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <TrendingUp className="h-5 w-5 text-sys-green" /> Most active contracts this week
+                    Most active contracts this week
                   </CardTitle>
                   <p className="text-sm text-muted-foreground">Click one to analyze it.</p>
                 </CardHeader>
@@ -908,16 +910,13 @@ export default function ContractEventsEDA() {
                           className="lift group flex min-w-0 items-center gap-3 rounded-lg border p-3 text-left"
                           title={s.id}
                         >
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-semibold">{i + 1}</span>
+                          <span className="num w-5 shrink-0 text-right text-xs text-muted-foreground">{i + 1}</span>
                           <span className="min-w-0 flex-1">
-                            <span className="flex items-center gap-2">
-                              <span className="truncate text-sm font-medium">{s.label}</span>
-                              {contractUse(s.functions) && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{contractUse(s.functions)}</span>}
-                            </span>
+                            <span className="block truncate text-sm font-medium">{s.label}</span>
                             {!!s.functions?.length && <span className="block truncate font-mono text-[11px] text-muted-foreground">{s.functions.join(' · ')}</span>}
                             <span className="block text-xs text-muted-foreground">{s.active_accounts.toLocaleString()} accounts · {s.calls.toLocaleString()} calls</span>
                           </span>
-                          <Activity className="h-4 w-4 text-muted-foreground transition-transform group-hover:scale-110" />
+                          {contractUse(s.functions) && <span className="hidden shrink-0 self-start rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground xl:inline">{contractUse(s.functions)}</span>}
                         </button>
                       ))}
                     </div>
@@ -1024,37 +1023,12 @@ export default function ContractEventsEDA() {
                       Event Distribution
                     </h4>
                     <div className="flex flex-col h-full">
-                      <ResponsiveContainer width="100%" height={220}>
-                        <RechartsPieChart>
-                          <Pie
-                            data={Object.entries(stats.eventTypes).map(([name, value]) => ({ name, value }))}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={40}
-                            outerRadius={80}
-                            fill="hsl(var(--purple))"
-                            dataKey="value"
-                            label={({ value, percent }) => `${(percent * 100).toFixed(0)}%`}
-                            labelLine={false}
-                          >
-                            {Object.entries(stats.eventTypes).map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={['hsl(var(--blue))', 'hsl(var(--teal))', 'hsl(var(--yellow))', 'hsl(var(--orange))', 'hsl(var(--purple))'][index % 5]} />
-                            ))}
-                          </Pie>
-                          <Tooltip formatter={(value, name) => [`${value} events`, name]} />
-                        </RechartsPieChart>
-                      </ResponsiveContainer>
-                      <div className="mt-4 space-y-2">
-                        {Object.entries(stats.eventTypes).map(([name, count], index) => (
-                          <div key={name} className="flex items-center justify-between p-2 bg-muted rounded">
-                            <div className="flex items-center">
-                              <div className={`w-3 h-3 rounded-full mr-2`} style={{ backgroundColor: ['hsl(var(--blue))', 'hsl(var(--teal))', 'hsl(var(--yellow))', 'hsl(var(--orange))', 'hsl(var(--purple))'][index % 5] }}></div>
-                              <span className="text-sm font-medium">{name}</span>
-                            </div>
-                            <span className="text-sm font-mono">{String(count)}</span>
-                          </div>
-                        ))}
-                      </div>
+                      <Donut
+                        height={150}
+                        unit="events"
+                        data={Object.entries(stats.eventTypes).sort((x, y) => Number(y[1]) - Number(x[1])).map(([name, value], i) => ({ name, value: Number(value), color: SLICE_COLORS[i % SLICE_COLORS.length] }))}
+                      />
+
                     </div>
                   </Card>
                 )}
@@ -1104,16 +1078,20 @@ export default function ContractEventsEDA() {
                     </h4>
                     <div className="h-full flex flex-col">
                       <ResponsiveContainer width="100%" height={220}>
-                        <LineChart data={events.slice(0, 50).reverse().map((e, i) => ({
-                          time: new Date(e.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                          events: 1,
-                          block: e.block_number
-                        }))}>
-                          <XAxis dataKey="time" />
-                          <YAxis />
-                          <Tooltip labelFormatter={(value) => `Time: ${value}`} />
-                          <Line type="monotone" dataKey="events" stroke="hsl(var(--purple))" strokeWidth={2} dot={false} />
-                        </LineChart>
+                        <AreaChart margin={MARGIN} data={Object.values(events.slice(0, 500).reduce<Record<string, { time: string; events: number; t: number }>>((acc, e) => {
+                          const d = new Date(e.timestamp);
+                          d.setSeconds(0, 0);
+                          const k = String(d.getTime());
+                          acc[k] = acc[k] ?? { time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), events: 0, t: d.getTime() };
+                          acc[k].events += 1;
+                          return acc;
+                        }, {})).sort((x, y) => x.t - y.t)}>
+                          <CartesianGrid {...GRID} />
+                          <XAxis dataKey="time" {...X_CAT} />
+                          <YAxis {...Y_AXIS} allowDecimals={false} />
+                          <Tooltip formatter={(value) => [`${value}`, 'Events']} />
+                          <Area {...AREA} dataKey="events" stroke={C.blue} fill={C.blue} />
+                        </AreaChart>
                       </ResponsiveContainer>
                       <div className="mt-4 grid grid-cols-3 gap-3">
                         <div className="p-3 bg-sys-blue/10 rounded-lg text-center">
@@ -1204,11 +1182,12 @@ export default function ContractEventsEDA() {
                       </div>
                     ) : (
                       <ResponsiveContainer width="100%" height={240}>
-                        <BarChart data={stats.topCallers || []}>
-                          <XAxis dataKey="name" />
-                          <YAxis />
+                        <BarChart data={stats.topCallers || []} margin={MARGIN}>
+                          <CartesianGrid {...GRID} />
+                          <XAxis dataKey="name" {...X_CAT} />
+                          <YAxis {...Y_AXIS} allowDecimals={false} />
                           <Tooltip formatter={(value, name, props) => [`${value} calls`, `${props.payload.address}`]} />
-                          <Bar dataKey="calls" fill="hsl(var(--orange))" radius={[6, 6, 0, 0]} />
+                          <Bar {...BAR} dataKey="calls" fill={C.blue} />
                         </BarChart>
                       </ResponsiveContainer>
                     )}
@@ -1228,12 +1207,13 @@ export default function ContractEventsEDA() {
                   {stats.volumeOverTime && stats.volumeOverTime.length > 0 ? (
                     <>
                       <ResponsiveContainer width="100%" height={220}>
-                        <AreaChart data={stats.volumeOverTime}>
-                          <XAxis dataKey="name" />
-                          <YAxis />
+                        <AreaChart data={stats.volumeOverTime} margin={MARGIN}>
+                          <CartesianGrid {...GRID} />
+                          <XAxis dataKey="name" {...X_CAT} />
+                          <YAxis {...Y_AXIS} />
                           <Tooltip formatter={(value, name) => name === 'value' ? [`${Number(value).toFixed(4)}`, 'Amount (token units)'] : [`${value}`, 'Transactions']} />
-                          <Area type="monotone" dataKey="value" stroke="hsl(var(--indigo))" fill="hsl(var(--indigo))" fillOpacity={0.3} />
-                          <Area type="monotone" dataKey="transactions" stroke="hsl(var(--green))" fill="hsl(var(--green))" fillOpacity={0.2} />
+                          <Area {...AREA} dataKey="value" stroke={C.blue} fill={C.blue} />
+                          <Area {...AREA} dataKey="transactions" stroke={C.orange} fill={C.orange} fillOpacity={0.05} />
                         </AreaChart>
                       </ResponsiveContainer>
                       <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
@@ -1270,11 +1250,12 @@ export default function ContractEventsEDA() {
                   <h4 className="mb-4 flex items-center gap-2 font-semibold"><Trophy className="h-4 w-4 text-muted-foreground" /> Most active wallets</h4>
                   {stats.topCallers && stats.topCallers.length > 0 ? (
                     <ResponsiveContainer width="100%" height={220}>
-                      <BarChart data={stats.topCallers.slice(0, 5)}>
-                        <XAxis dataKey="name" />
-                        <YAxis />
+                      <BarChart data={stats.topCallers.slice(0, 5)} margin={MARGIN}>
+                        <CartesianGrid {...GRID} />
+                        <XAxis dataKey="name" {...X_CAT} />
+                        <YAxis {...Y_AXIS} allowDecimals={false} />
                         <Tooltip formatter={(value, name, props) => [`${value} calls`, `${props.payload.address}`]} />
-                        <Bar dataKey="calls" fill="hsl(var(--pink))" radius={[6, 6, 0, 0]} />
+                        <Bar {...BAR} dataKey="calls" fill={C.blue} />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (

@@ -1,5 +1,4 @@
-// One figure on a glass panel: a small coloured icon, the label, the value
-// large, change vs the previous period and a sparkline in the figure's
+// One figure on a panel: a small grey icon, the label, the value large, change vs the previous period and a sparkline in the figure's
 // colour. Optional source chip.
 import type { ReactNode } from "react";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
@@ -49,7 +48,7 @@ export function StatTile({
   icon: Icon,
 }: {
   label: string;
-  /** Apple system colour for the icon, label, sparkline and glow. */
+  /** Kept for callers; tiles are monochrome and sparklines use the accent. */
   color?: SysColor;
   icon?: React.ElementType;
   /** Pre-formatted figure ("1,234", "0.31"); null shows a dash. */
@@ -65,7 +64,6 @@ export function StatTile({
 }) {
   const missing = value === null || value === undefined || value === "" || value === "—";
   const good = change ? (change.pct >= 0) === (change.upIsGood ?? true) : null;
-  const hue = `hsl(var(--${color}))`;
   return (
     <div
       className={cn(
@@ -75,11 +73,7 @@ export function StatTile({
     >
       <div className="relative flex items-start justify-between gap-2">
         <p className="flex min-w-0 items-center gap-2 text-small font-medium text-muted-foreground">
-          {Icon && (
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px]" style={{ background: hue }}>
-              <Icon className="h-3 w-3 text-white" strokeWidth={2.5} aria-hidden="true" />
-            </span>
-          )}
+          {Icon && <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />}
           <span className="truncate">{label}</span>
         </p>
         {source && <ProofChip compact source={source} href={sourceHref} />}
@@ -99,7 +93,7 @@ export function StatTile({
             <p className="mt-1.5 text-small text-muted-foreground">{hint}</p>
           ) : null}
         </div>
-        {spark && <Sparkline values={spark} color={hue} />}
+        {spark && <Sparkline values={spark} color="hsl(var(--blue))" />}
       </div>
       {children}
     </div>

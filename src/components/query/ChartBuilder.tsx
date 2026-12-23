@@ -5,6 +5,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, ScatterChart, Scatter, ComposedChart } from 'recharts';
+import { C, GRID, PALETTE_10, X_CAT, Y_AXIS } from '@/lib/chartTheme';
+import { Donut } from '@/components/charts/Visual';
 import { BarChart3, LineChart as LineIcon, PieChart as PieIcon, Save, Download, Settings, TrendingUp, Zap, Hash, Activity, Layers, Grid3X3, Gauge, Table } from 'lucide-react';
 
 interface ChartBuilderProps {
@@ -57,16 +59,14 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
         return (
           <ResponsiveContainer width="100%" height={400}>
             <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis 
-                dataKey={xAxis} 
-                stroke="hsl(var(--muted-foreground))"
+              <CartesianGrid {...GRID} />
+              <XAxis {...X_CAT} 
+                dataKey={xAxis}
                 angle={-45}
                 textAnchor="end"
                 height={80}
-                fontSize={12}
               />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+              <YAxis {...Y_AXIS} />
               <Tooltip 
                 contentStyle={{
                   backgroundColor: "hsl(var(--background))",
@@ -75,7 +75,7 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
                   boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
                 }}
               />
-              <Bar dataKey={yAxis} fill={color} radius={[4, 4, 0, 0]} />
+              <Bar dataKey={yAxis} fill={color} radius={[2, 2, 0, 0]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
         );
@@ -83,16 +83,14 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
         return (
           <ResponsiveContainer width="100%" height={400}>
             <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis 
-                dataKey={xAxis} 
-                stroke="hsl(var(--muted-foreground))"
+              <CartesianGrid {...GRID} />
+              <XAxis {...X_CAT} 
+                dataKey={xAxis}
                 angle={-45}
                 textAnchor="end"
                 height={80}
-                fontSize={12}
               />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+              <YAxis {...Y_AXIS} />
               <Tooltip 
                 contentStyle={{
                   backgroundColor: "hsl(var(--background))",
@@ -102,62 +100,35 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
                 }}
               />
               <Line 
-                type="monotone" 
+                type="linear" 
                 dataKey={yAxis} 
                 stroke={color} 
                 strokeWidth={3}
-                dot={{ fill: color, strokeWidth: 2, r: 5 }}
-                activeDot={{ r: 8, stroke: color, strokeWidth: 2 }}
+                dot={false}
+                activeDot={{ r: 3.5, strokeWidth: 2, stroke: 'hsl(var(--background))' }}
               />
             </LineChart>
           </ResponsiveContainer>
         );
       case 'pie':
         return (
-          <ResponsiveContainer width="100%" height={400}>
-            <PieChart>
-              <Pie
-                data={chartData.slice(0, 10)}
-                cx="50%"
-                cy="50%"
-                labelLine={false}
-                label={({ name, percent, value }) => `${name}: ${value} (${(percent * 100).toFixed(1)}%)`}
-                outerRadius={120}
-                fill={color}
-                dataKey={yAxis}
-                nameKey={xAxis}
-                stroke="hsl(var(--background))"
-                strokeWidth={2}
-              >
-                {chartData.slice(0, 10).map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={`hsl(${index * 36}, 70%, 50%)`} />
-                ))}
-              </Pie>
-              <Tooltip 
-                contentStyle={{
-                  backgroundColor: "hsl(var(--background))",
-                  border: "1px solid hsl(var(--border))",
-                  borderRadius: "8px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
-                }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
+          <Donut
+            height={220}
+            data={chartData.slice(0, 10).map((row, i) => ({ name: String(row[xAxis]), value: Number(row[yAxis]) || 0, color: PALETTE_10[i % PALETTE_10.length] }))}
+          />
         );
       case 'area':
         return (
           <ResponsiveContainer width="100%" height={400}>
             <AreaChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis 
-                dataKey={xAxis} 
-                stroke="hsl(var(--muted-foreground))"
+              <CartesianGrid {...GRID} />
+              <XAxis {...X_CAT} 
+                dataKey={xAxis}
                 angle={-45}
                 textAnchor="end"
                 height={80}
-                fontSize={12}
               />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+              <YAxis {...Y_AXIS} />
               <Tooltip 
                 contentStyle={{
                   backgroundColor: "hsl(var(--background))",
@@ -167,7 +138,7 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
                 }}
               />
               <Area 
-                type="monotone" 
+                type="linear" 
                 dataKey={yAxis} 
                 stroke={color} 
                 fill={color}
@@ -181,16 +152,12 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
         return (
           <ResponsiveContainer width="100%" height={400}>
             <ScatterChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis 
-                dataKey={xAxis} 
-                stroke="hsl(var(--muted-foreground))"
-                fontSize={12}
+              <CartesianGrid {...GRID} />
+              <XAxis {...X_CAT} 
+                dataKey={xAxis}
               />
-              <YAxis 
-                dataKey={yAxis}
-                stroke="hsl(var(--muted-foreground))" 
-                fontSize={12} 
+              <YAxis {...Y_AXIS} 
+                dataKey={yAxis} 
               />
               <Tooltip 
                 contentStyle={{
@@ -225,16 +192,14 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
         return (
           <ResponsiveContainer width="100%" height={400}>
             <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis 
-                dataKey={xAxis} 
-                stroke="hsl(var(--muted-foreground))"
+              <CartesianGrid {...GRID} />
+              <XAxis {...X_CAT} 
+                dataKey={xAxis}
                 angle={-45}
                 textAnchor="end"
                 height={80}
-                fontSize={12}
               />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+              <YAxis {...Y_AXIS} />
               <Tooltip 
                 contentStyle={{
                   backgroundColor: "hsl(var(--background))",
@@ -243,8 +208,8 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
                   boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
                 }}
               />
-              <Bar dataKey={yAxis} fill={color} radius={[4, 4, 0, 0]} />
-              <Line type="monotone" dataKey={yAxis} stroke={color} strokeWidth={2} />
+              <Bar dataKey={yAxis} fill={color} radius={[2, 2, 0, 0]} maxBarSize={28} />
+              <Line type="linear" dataKey={yAxis} stroke={C.orange} strokeWidth={1.75} dot={false} />
             </ComposedChart>
           </ResponsiveContainer>
         );

@@ -1,11 +1,12 @@
-// The public landing page: a centred hero, how it works (four icon cards),
-// who it's for, what's included and one call to action.
+// The public landing page. Restraint over decoration: one accent colour for
+// actions, grey line icons, no coloured tiles, no card grids. The hero shows
+// the product itself: a live panel of real ledgers.
 //
 // Honesty: the only figures are real ledgers from the backend, labelled
 // Live; without a backend the table is simply not shown.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Activity, ArrowRight, BadgeCheck, BarChart3, Eye, GitCompare, Terminal, Users, BookOpen, Bot, Code2, Database, FileBarChart, Github, ShieldCheck } from "lucide-react";
+import { ArrowRight, BadgeCheck, BookOpen, Bot, Code2, Database, FileBarChart, Github, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { buildApiUrl, BACKEND_CONFIGURED } from "@/config/api";
 import { REGISTRY_EXPLORER_URL } from "@/config/registry";
@@ -41,89 +42,113 @@ function useRecentLedgers() {
 }
 
 const STEPS = [
-  { icon: Activity, color: "blue", title: "Read every ledger", body: "Transactions, operations, fees and contract calls, stored as each ledger closes." },
-  { icon: BarChart3, color: "purple", title: "Turn it into charts", body: "Ask in SQL, start from a template, or open any contract and see who uses it." },
-  { icon: GitCompare, color: "orange", title: "Match your own data", body: "Connect your API or database. Every day that doesn't line up is flagged." },
-  { icon: ShieldCheck, color: "green", title: "Publish proof", body: "Export a signed report and record its fingerprint where anyone can verify it." },
+  { title: "Read every ledger", body: "Transactions, operations, fees and contract calls are stored as each ledger closes." },
+  { title: "Ask questions", body: "Write SQL, start from a template, or open any contract to see who uses it and how." },
+  { title: "Match your own data", body: "Connect your API or database. Days that don't line up are flagged, not hidden." },
+  { title: "Publish proof", body: "Export a signed report and record its fingerprint where anyone can check it." },
 ];
 
-/** Real, recent ledgers from the backend. Hidden when there are none. */
-function LiveLedgers({ ledgers }: { ledgers: Ledger[] }) {
-  const rows = ledgers.slice(-5).reverse();
+const FOR = [
+  { title: "Teams", body: "Show reviewers and investors what your contract actually did this quarter, beside what your backend reports." },
+  { title: "Reviewers", body: "Open a shared report, check its signature and fingerprint, and see how much of the period it covers." },
+  { title: "Developers", body: "Query on-chain data in SQL, build dashboards, and pull the same figures into your app with the API." },
+];
+
+const INCLUDED = [
+  { icon: FileBarChart, title: "Proof Reports", body: "Quarterly or custom periods, reconciled with your own data, signed, exportable as PDF." },
+  { icon: BadgeCheck, title: "Verified Reports", body: "A public list of reports whose fingerprints are recorded on-chain." },
+  { icon: Bot, title: "Agent Payments", body: "Payments made by AI agents, from signed daily snapshots." },
+  { icon: Database, title: "Query and build", body: "SQL over stored ledgers, a dashboard builder and a shared library." },
+  { icon: Code2, title: "SDK and API", body: "Typed client, scoped API keys and an OpenAPI description." },
+  { icon: BookOpen, title: "The Book", body: "Short chapters, from the first query to publishing a report." },
+];
+
+/** A small area chart of transactions per ledger (real data). */
+function TxChart({ ledgers }: { ledgers: Ledger[] }) {
+  const W = 560;
+  const H = 120;
+  const vals = ledgers.map((l) => l.txs);
+  const max = Math.max(...vals);
+  const min = Math.min(...vals);
+  const x = (i: number) => (i / (vals.length - 1)) * W;
+  const y = (v: number) => H - 6 - ((v - min) / (max - min || 1)) * (H - 16);
+  const line = vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   return (
-    <figure className="glass mx-auto mt-16 w-full max-w-xl rounded-[1.25rem] p-4 text-left">
-      <figcaption className="mb-3 flex items-center gap-2 px-2 text-small text-muted-foreground">
-        <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[hsl(var(--green))] opacity-60 motion-reduce:hidden" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-[hsl(var(--green))]" />
-        </span>
-        Live: the latest ledgers BlocRA stored
-      </figcaption>
-      <table className="num w-full text-small">
-        <thead className="text-muted-foreground">
-          <tr>
-            <th className="px-2 pb-2 text-left font-medium">Ledger</th>
-            <th className="px-2 pb-2 text-right font-medium">Transactions</th>
-            <th className="px-2 pb-2 text-right font-medium">Operations</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((l) => (
-            <tr key={l.n} className="border-t border-border/60">
-              <td className="px-2 py-2">{l.n.toLocaleString()}</td>
-              <td className="px-2 py-2 text-right">{l.txs.toLocaleString()}</td>
-              <td className="px-2 py-2 text-right">{Number.isFinite(l.ops) ? l.ops.toLocaleString() : "–"}</td>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-28 w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id="lp-fill" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="hsl(var(--blue))" stopOpacity="0.28" />
+          <stop offset="1" stopColor="hsl(var(--blue))" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L${W},${H} L0,${H} Z`} fill="url(#lp-fill)" />
+      <path d={line} fill="none" stroke="hsl(var(--blue))" strokeWidth="1.75" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** The product, live: real ledgers from the backend. Hidden when there are none. */
+function LivePanel({ ledgers }: { ledgers: Ledger[] }) {
+  const rows = ledgers.slice(-5).reverse();
+  const total = ledgers.reduce((s, l) => s + l.txs, 0);
+  return (
+    <figure className="glass mx-auto mt-16 w-full max-w-3xl overflow-hidden rounded-xl text-left shadow-2xl shadow-black/40">
+      <div className="flex items-center justify-between border-b border-border/70 px-4 py-2.5">
+        <p className="text-small font-medium">Network, right now</p>
+        <figcaption className="flex items-center gap-2 text-small text-muted-foreground">
+          <span className="h-1.5 w-1.5 rounded-full bg-sys-green" /> Live from BlocRA's collector
+        </figcaption>
+      </div>
+      <div className="grid gap-0 md:grid-cols-[1.3fr_1fr]">
+        <div className="border-b border-border/70 p-5 md:border-b-0 md:border-r">
+          <p className="text-small text-muted-foreground">Transactions, last {ledgers.length} ledgers</p>
+          <p className="mt-1 text-[1.75rem] font-semibold tracking-tight tabular-nums">{total.toLocaleString()}</p>
+          <TxChart ledgers={ledgers} />
+        </div>
+        <table className="num w-full self-start text-small">
+          <thead className="text-muted-foreground">
+            <tr>
+              <th className="px-4 pb-2 pt-4 text-left font-normal">Ledger</th>
+              <th className="px-4 pb-2 pt-4 text-right font-normal">Txs</th>
+              <th className="px-4 pb-2 pt-4 text-right font-normal">Ops</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((l) => (
+              <tr key={l.n} className="border-t border-border/50">
+                <td className="px-4 py-2">{l.n.toLocaleString()}</td>
+                <td className="px-4 py-2 text-right">{l.txs.toLocaleString()}</td>
+                <td className="px-4 py-2 text-right text-muted-foreground">{Number.isFinite(l.ops) ? l.ops.toLocaleString() : "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
 
-/* ---------- Page ---------- */
-
-const FOR = [
-  { icon: Users, color: "blue", title: "Projects and teams", body: "Show grant reviewers and investors what your contract actually did this quarter, beside what your backend reports." },
-  { icon: Eye, color: "green", title: "Reviewers and investors", body: "Open a shared report, check its signature and its on-chain fingerprint, and see exactly how much of the period it covers." },
-  { icon: Terminal, color: "purple", title: "Developers", body: "Query on-chain data in SQL, build dashboards, and pull the same figures into your app with the SDK and REST API." },
-];
-
-const INCLUDED = [
-  { icon: FileBarChart, title: "Proof Reports", body: "Quarterly or custom periods, reconciled with your own data, signed, exportable as PDF." , color: "indigo" },
-  { icon: BadgeCheck, title: "Verified Reports", body: "A public list of reports whose fingerprints are recorded on-chain." , color: "green" },
-  { icon: Bot, title: "Agent Payments", body: "Payments made by AI agents, from signed daily snapshots." , color: "purple" },
-  { icon: Database, title: "Query and build", body: "SQL over stored ledgers, a dashboard builder and a shared library." , color: "pink" },
-  { icon: Code2, title: "SDK and API", body: "Typed TypeScript client, scoped API keys and an OpenAPI description." , color: "orange" },
-  { icon: BookOpen, title: "The Book", body: "Twenty short chapters, from the first query to publishing a report." , color: "blue" },
-];
-
 export default function Landing() {
   const ledgers = useRecentLedgers();
+
   useEffect(() => {
     document.title = "BlocRA · Data you can verify";
   }, []);
 
   return (
     <div className="min-h-screen text-foreground">
-      <div className="ambient" aria-hidden="true"><div className="ambient-b" /></div>
-      {/* Top bar */}
+      <div className="ambient ambient-vivid" aria-hidden="true"><div className="ambient-b" /></div>
+
       <header className="glass-strong sticky top-0 z-40 border-x-0 border-t-0 border-b">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5" aria-label="BlocRA home">
             <img src="/logo.svg" alt="" className="h-7 w-7" />
             <span className="font-semibold tracking-tight">BlocRA</span>
           </Link>
-          <nav className="flex items-center gap-1 text-body" aria-label="Site">
-            <Link to="/verified" className="hidden rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground sm:block">
-              Verified Reports
-            </Link>
-            <Link to="/book" className="hidden rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground sm:block">
-              The Book
-            </Link>
-            <Link to="/app/network" className="rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground">
-              Open app
-            </Link>
+          <nav className="flex items-center gap-1 text-[14px]" aria-label="Site">
+            <Link to="/verified" className="hidden rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground sm:block">Verified Reports</Link>
+            <Link to="/book" className="hidden rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground sm:block">The Book</Link>
+            <Link to="/app/network" className="rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground">Open app</Link>
             <Button asChild size="sm" className="ml-1">
               <Link to="/auth?next=/app">Sign in</Link>
             </Button>
@@ -131,78 +156,66 @@ export default function Landing() {
         </div>
       </header>
 
-      {/* Hero */}
-      <section aria-labelledby="hero" className="mx-auto max-w-4xl px-4 pb-20 pt-20 text-center sm:px-6 sm:pt-28">
-        <h1 id="hero" className="font-display text-balance text-[2.75rem] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[4.5rem]">
+      <section aria-labelledby="hero" className="mx-auto max-w-5xl px-4 pb-24 pt-20 text-center sm:px-6 sm:pt-28">
+        <h1 id="hero" className="font-display text-balance text-[2.6rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-[4rem]">
           Blockchain analytics
-          <br className="hidden sm:block" />{" "}
-          <span className="text-[hsl(var(--blue))]">you can prove.</span>
+          <br className="hidden sm:block" /> <span className="text-[hsl(var(--blue))]">you can prove.</span>
         </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-balance text-[1.1875rem] leading-relaxed text-muted-foreground">
+        <p className="mx-auto mt-6 max-w-xl text-balance text-[1.125rem] leading-relaxed text-muted-foreground">
           Query live on-chain data, line it up with your own numbers, and share signed reports that anyone can check.
         </p>
-        <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Button asChild size="lg">
-            <Link to="/auth?next=/app">
-              Get started free <ArrowRight className="ml-2 h-4 w-4" />
+        <div className="mt-8 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+          <Button asChild size="lg" className="w-full max-w-[16rem] sm:w-auto">
+            <Link to="/app/network">
+              Explore live data <ArrowRight className="ml-1 h-4 w-4" />
             </Link>
           </Button>
-          <Button asChild size="lg" variant="outline">
-            <Link to="/app/network">Explore without an account</Link>
+          <Button asChild size="lg" variant="outline" className="w-full max-w-[16rem] sm:w-auto">
+            <Link to="/auth?next=/app">Sign in</Link>
           </Button>
         </div>
-        {ledgers && <LiveLedgers ledgers={ledgers} />}
+        {ledgers && <LivePanel ledgers={ledgers} />}
       </section>
 
-      {/* How it works */}
-      <section className="border-t" aria-labelledby="how">
+      <section className="border-t border-border/60" aria-labelledby="how">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <h2 id="how" className="text-h1">How it works</h2>
-          <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((s) => (
-              <li key={s.title} className="glass glass-hover rounded-[var(--radius)] p-6">
-                <span className="flex h-11 w-11 items-center justify-center rounded-[12px] shadow-sm" style={{ background: `hsl(var(--${s.color}))` }}>
-                  <s.icon className="h-5 w-5 text-white" strokeWidth={2.25} aria-hidden="true" />
-                </span>
-                <h3 className="mt-5 text-h3">{s.title}</h3>
-                <p className="mt-2 text-body text-muted-foreground">{s.body}</p>
+          <h2 id="how" className="text-[1.75rem] font-semibold tracking-tight">How it works</h2>
+          <ol className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="border-t border-border pt-5">
+                <p className="num text-small text-muted-foreground">{String(i + 1).padStart(2, "0")}</p>
+                <h3 className="mt-2 text-[17px] font-semibold">{s.title}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{s.body}</p>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      {/* Who it's for */}
-      <section className="border-t" aria-labelledby="for">
+      <section className="border-t border-border/60" aria-labelledby="for">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <h2 id="for" className="text-h1">Who it's for</h2>
-          <div className="mt-8 grid gap-3 sm:grid-cols-3">
+          <h2 id="for" className="text-[1.75rem] font-semibold tracking-tight">Built for</h2>
+          <div className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-3">
             {FOR.map((f) => (
-              <div key={f.title} className="glass glass-hover rounded-[var(--radius)] p-6">
-                <span className="flex h-11 w-11 items-center justify-center rounded-[12px] shadow-sm" style={{ background: `hsl(var(--${f.color}))` }}>
-                  <f.icon className="h-5 w-5 text-white" strokeWidth={2.25} aria-hidden="true" />
-                </span>
-                <h3 className="mt-5 text-h3">{f.title}</h3>
-                <p className="mt-2 text-body text-muted-foreground">{f.body}</p>
+              <div key={f.title}>
+                <h3 className="text-[17px] font-semibold">{f.title}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{f.body}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* What's included */}
-      <section className="border-t" aria-labelledby="included">
+      <section className="border-t border-border/60" aria-labelledby="included">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <h2 id="included" className="text-h1">What's included</h2>
-          <ul className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          <h2 id="included" className="text-[1.75rem] font-semibold tracking-tight">What's included</h2>
+          <ul className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {INCLUDED.map((f) => (
-              <li key={f.title} className="flex gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] shadow-sm" style={{ background: `hsl(var(--${f.color}))` }}>
-                  <f.icon className="h-5 w-5 text-white" strokeWidth={2.25} aria-hidden="true" />
-                </span>
+              <li key={f.title} className="flex gap-3.5">
+                <f.icon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
                 <div>
-                  <h3 className="text-h3">{f.title}</h3>
-                  <p className="mt-1 text-body text-muted-foreground">{f.body}</p>
+                  <h3 className="text-[15px] font-semibold">{f.title}</h3>
+                  <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">{f.body}</p>
                 </div>
               </li>
             ))}
@@ -210,22 +223,21 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Call to action */}
-      <section className="border-t" aria-labelledby="cta">
+      <section className="border-t border-border/60" aria-labelledby="cta">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-20 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 id="cta" className="text-h1">Start with your own contract.</h2>
-            <p className="mt-2 max-w-lg text-body text-muted-foreground">Free while in beta. Browsing and querying never need an account; projects and reports do.</p>
+            <h2 id="cta" className="text-[1.75rem] font-semibold tracking-tight">Start with your own contract.</h2>
+            <p className="mt-2 max-w-lg text-[15px] text-muted-foreground">Free while in beta. Browsing and querying never need an account; projects and reports do.</p>
           </div>
           <Button asChild size="lg">
             <Link to="/auth?next=/app">
-              Sign in with Google or GitHub <ArrowRight className="ml-2 h-4 w-4" />
+              Sign in with Google or GitHub <ArrowRight className="ml-1 h-4 w-4" />
             </Link>
           </Button>
         </div>
       </section>
 
-      <footer className="border-t">
+      <footer className="border-t border-border/60">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-small text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>BlocRA · Data you can verify</p>
           <div className="flex flex-wrap items-center gap-4">
@@ -235,9 +247,7 @@ export default function Landing() {
             <a href="https://github.com/Blocra-HQ" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-foreground">
               <Github className="h-3.5 w-3.5" /> GitHub
             </a>
-            <Link to="/book" className="hover:text-foreground">
-              The Book
-            </Link>
+            <Link to="/book" className="hover:text-foreground">The Book</Link>
           </div>
         </div>
       </footer>

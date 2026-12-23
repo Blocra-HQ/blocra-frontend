@@ -25,6 +25,7 @@ import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts';
+import { C, GRID, OTHER_COLOR, PALETTE_10, X_CAT, Y_AXIS } from '@/lib/chartTheme';
 import {
   Plus,
   Save,
@@ -591,11 +592,11 @@ const DashboardBuilder = (): JSX.Element => {
         return (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={view.points} margin={{ top: 16, right: 16, left: 8, bottom: 8 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <CartesianGrid {...GRID} />
               <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(v: string) => (v.length > 12 ? `${v.slice(0, 10)}…` : v)} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
+              <YAxis {...Y_AXIS} />
               <Tooltip contentStyle={tooltipStyle} />
-              <Bar dataKey="value" name={valueName} fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="value" name={valueName} fill={C.blue} radius={[2, 2, 0, 0]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
         );
@@ -603,11 +604,11 @@ const DashboardBuilder = (): JSX.Element => {
         return (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={view.points} margin={{ top: 16, right: 16, left: 8, bottom: 8 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
+              <CartesianGrid {...GRID} />
+              <XAxis {...X_CAT} dataKey="label" />
+              <YAxis {...Y_AXIS} />
               <Tooltip contentStyle={tooltipStyle} />
-              <Line type="monotone" dataKey="value" name={valueName} stroke="hsl(var(--primary))" strokeWidth={2} dot={view.points.length <= 30} />
+              <Line type="linear" dataKey="value" name={valueName} stroke={C.blue} strokeWidth={1.75} dot={view.points.length <= 30} />
             </LineChart>
           </ResponsiveContainer>
         );
@@ -626,12 +627,14 @@ const DashboardBuilder = (): JSX.Element => {
                 nameKey="label"
                 cx="35%"
                 cy="50%"
-                outerRadius="75%"
-                stroke="hsl(var(--background))"
+                innerRadius="62%"
+                outerRadius="85%"
+                paddingAngle={1}
+                stroke="none"
                 strokeWidth={2}
               >
                 {slices.map((_, i) => (
-                  <Cell key={i} fill={`hsl(${(i * 36) % 360}, 70%, 50%)`} />
+                  <Cell key={i} fill={slices[i].label === 'Other' ? OTHER_COLOR : PALETTE_10[i % PALETTE_10.length]} />
                 ))}
               </Pie>
               <Tooltip contentStyle={tooltipStyle} />

@@ -84,7 +84,7 @@ export default function Auth() {
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-16">
-      <div className="ambient" aria-hidden="true"><div className="ambient-b" /></div>
+      <div className="ambient ambient-vivid" aria-hidden="true"><div className="ambient-b" /></div>
       <AuthBackdrop />
       <div className="glass-strong relative w-full max-w-sm rounded-[1.75rem] p-8 sm:p-10">
         <Link to="/" className="mb-8 flex items-center gap-2.5">
