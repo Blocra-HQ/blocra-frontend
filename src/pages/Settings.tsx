@@ -40,7 +40,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useChain } from "@/contexts/ChainContext";
 import { usePreferences, DEFAULT_PREFERENCES } from "@/contexts/PreferencesContext";
 import { useStellarWallet } from "@/contexts/StellarWalletContext";
-import { SUPPORTED_CHAINS } from "@/config/chains";
+import { MULTICHAIN, SUPPORTED_CHAINS } from "@/config/chains";
 import { API_CONFIG, buildApiUrl } from "@/config/api";
 import { EXPLORER_URL, STELLAR_NETWORK } from "@/integrations/stellar-network";
 import { REGISTRY_EXPLORER_URL } from "@/integrations/report-registry";
@@ -126,7 +126,7 @@ function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) 
         setTimeout(() => setDone(false), 1500);
       }}
     >
-      {done ? <Check className="mr-1.5 h-4 w-4 text-green-600" /> : <Copy className="mr-1.5 h-4 w-4" />}
+      {done ? <Check className="mr-1.5 h-4 w-4 text-sys-green" /> : <Copy className="mr-1.5 h-4 w-4" />}
       {done ? "Copied" : label}
     </Button>
   );
@@ -537,6 +537,7 @@ function DataSection() {
   return (
     <div className="space-y-6">
       <Panel title="Defaults" description="What pages open with.">
+        {MULTICHAIN && (
         <Row label="Chain" description="Used by the dashboard and Contract Analysis.">
           <Select value={currentChain.id} onValueChange={switchChain}>
             <SelectTrigger className="w-full sm:w-56">
@@ -551,6 +552,7 @@ function DataSection() {
             </SelectContent>
           </Select>
         </Row>
+        )}
         <Row label="Report time frame" description="The period the Reports page starts with.">
           <Select value={prefs.defaultReportRange} onValueChange={(v) => setPref("defaultReportRange", v)}>
             <SelectTrigger className="w-full sm:w-56">
@@ -615,7 +617,7 @@ function NetworkSection() {
       const res = await fetch(url.trim(), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...probe(chain.type) }), signal: AbortSignal.timeout(8000) });
       const body = await res.json();
       if (!res.ok || body.error || body.result === undefined) throw new Error(body.error?.message ?? `HTTP ${res.status}`);
-      toast.success(`${chain.name} RPC answered`);
+      toast.success(MULTICHAIN ? `${chain.name} RPC answered` : "Your RPC answered");
       return true;
     } catch (e) {
       toast.error(`No answer from that RPC: ${errText(e)}`);
@@ -633,7 +635,7 @@ function NetworkSection() {
     if (value) next[chainId] = value;
     else delete next[chainId];
     setPref("customRpcs", next);
-    toast.success(value ? `Using your RPC for ${chain.name}` : `Back to the built-in RPCs for ${chain.name}`);
+    toast.success(value ? `Using your RPC${MULTICHAIN ? ` for ${chain.name}` : ""}` : `Back to the built-in RPCs${MULTICHAIN ? ` for ${chain.name}` : ""}`);
   };
 
   const checkBackend = async () => {
@@ -666,7 +668,8 @@ function NetworkSection() {
           </>
         }
       >
-        <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
+        <div className={MULTICHAIN ? "grid gap-4 md:grid-cols-[14rem_1fr]" : "grid gap-4"}>
+          {MULTICHAIN && (
           <div className="space-y-1.5">
             <Label>Chain</Label>
             <Select value={chainId} onValueChange={setChainId}>
@@ -682,6 +685,7 @@ function NetworkSection() {
               </SelectContent>
             </Select>
           </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="rpc-url">RPC URL</Label>
             <Input id="rpc-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={chain.rpcs[0] ?? "https://…"} className="font-mono text-xs" />
@@ -694,7 +698,7 @@ function NetworkSection() {
             {custom.map(([id, u]) => (
               <div key={id} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm">
                 <span className="min-w-0">
-                  <span className="font-medium">{SUPPORTED_CHAINS.find((c) => c.id === id)?.name ?? id}</span>
+                  <span className="font-medium">{MULTICHAIN ? SUPPORTED_CHAINS.find((c) => c.id === id)?.name ?? id : "Your RPC"}</span>
                   <span className="ml-2 truncate font-mono text-xs text-muted-foreground">{u}</span>
                 </span>
                 <Button variant="ghost" size="sm" onClick={() => { const n = { ...prefs.customRpcs }; delete n[id]; setPref("customRpcs", n); }}>
@@ -708,7 +712,7 @@ function NetworkSection() {
       <Panel title="BlocRA backend">
         <Row label="API" description={<span className="font-mono">{API_CONFIG.apiUrl}</span>}>
           <div className="flex items-center gap-3">
-            {backend.state === "ok" && <span className="text-xs text-green-600">Online, {backend.detail}</span>}
+            {backend.state === "ok" && <span className="text-xs text-sys-green">Online, {backend.detail}</span>}
             {backend.state === "error" && <span className="text-xs text-destructive">Unreachable: {backend.detail}</span>}
             <Button variant="outline" size="sm" onClick={checkBackend} disabled={backend.state === "checking"}>
               {backend.state === "checking" && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Check

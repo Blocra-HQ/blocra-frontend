@@ -112,9 +112,9 @@ export function DependencyGraph({ nodes, edges, metrics }: DependencyGraphProps)
 
   const getEdgeTypeColor = (type: string) => {
     switch (type) {
-      case 'transfer': return 'bg-green-500';
-      case 'approval': return 'bg-yellow-500';
-      default: return 'bg-gray-500';
+      case 'transfer': return 'bg-sys-green';
+      case 'approval': return 'bg-sys-yellow';
+      default: return 'bg-muted-foreground';
     }
   };
 
@@ -162,9 +162,9 @@ export function DependencyGraph({ nodes, edges, metrics }: DependencyGraphProps)
             <div className="space-y-2">
               <h4 className="font-semibold">Legend</h4>
               <div className="flex flex-wrap gap-2">
-                <Badge className="bg-green-500">Transfer</Badge>
-                <Badge className="bg-yellow-500">Approval</Badge>
-                <Badge className="bg-gray-500">Call</Badge>
+                <Badge className="bg-sys-green">Transfer</Badge>
+                <Badge className="bg-sys-yellow">Approval</Badge>
+                <Badge className="bg-muted-foreground">Call</Badge>
               </div>
             </div>
 

@@ -1,3 +1,4 @@
+import { MULTICHAIN } from '@/config/chains';
 import { useState, useEffect, useMemo, type ReactNode } from "react";
 import { StatTile } from "@/components/brand";
 import { Page, PageTip } from "@/components/layout/Page";
@@ -138,7 +139,7 @@ const Index = () => {
         logger.error('Failed to fetch blockchain stats', err);
         const timedOut = err instanceof DOMException && err.name === 'AbortError';
         setError(timedOut
-          ? `${chain.name} stats took longer than 60 seconds; its RPC endpoints may be slow. ${pollMs ? `Retrying in ${pollMs / 1000} seconds.` : 'Auto refresh is off (Settings).'}`
+          ? `${MULTICHAIN ? `${chain.name} stats` : 'Network stats'} took longer than 60 seconds; its RPC endpoints may be slow. ${pollMs ? `Retrying in ${pollMs / 1000} seconds.` : 'Auto refresh is off (Settings).'}`
           : err instanceof Error ? err.message : 'Failed to fetch stats');
       } finally {
         clearTimeout(timer);
@@ -658,7 +659,7 @@ const Index = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                    <BarChart3 className="h-5 w-5 text-fuchsia-500" />
+                    <BarChart3 className="h-5 w-5 text-sys-purple" />
                     Succeeded vs {labels.failed}
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">Transaction outcomes in each observed {blockWord}</p>

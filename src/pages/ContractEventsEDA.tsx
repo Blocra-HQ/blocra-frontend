@@ -671,7 +671,7 @@ export default function ContractEventsEDA() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${currentChain.name}_Contract_Intelligence_Report_${Date.now()}.${format.toLowerCase()}`;
+      a.download = `BlocRA_Contract_Report_${Date.now()}.${format.toLowerCase()}`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
@@ -869,9 +869,9 @@ export default function ContractEventsEDA() {
                 <div
                   role={kind === 'error' ? 'alert' : 'status'}
                   className={`mt-3 flex items-start gap-2 rounded-lg border p-3 text-sm animate-fade-in ${
-                    kind === 'ok' ? 'border-green-500/20 bg-green-500/10 text-green-700 dark:text-green-400'
-                      : kind === 'busy' ? 'border-sky-500/20 bg-sky-500/10 text-sky-700 dark:text-sky-300'
-                      : 'border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-400'
+                    kind === 'ok' ? 'border-sys-green/20 bg-sys-green/10 text-sys-green '
+                      : kind === 'busy' ? 'border-sys-blue/20 bg-sys-blue/10 text-sys-blue '
+                      : 'border-sys-red/20 bg-sys-red/10 text-sys-red '
                   }`}
                 >
                   {kind === 'ok' ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : kind === 'busy' ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" /> : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />}
@@ -888,7 +888,7 @@ export default function ContractEventsEDA() {
               <Card className="animate-fade-up">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <TrendingUp className="h-5 w-5 text-emerald-500" /> Most active contracts this week
+                    <TrendingUp className="h-5 w-5 text-sys-green" /> Most active contracts this week
                   </CardTitle>
                   <p className="text-sm text-muted-foreground">Click one to analyze it.</p>
                 </CardHeader>
@@ -990,14 +990,14 @@ export default function ContractEventsEDA() {
               {(() => {
                 const unitWord = currentChain.type === 'stellar' ? 'Ledger' : 'Block';
                 const tiles: { label: string; value: string; icon: React.ElementType; tint: string; hint?: string }[] = [
-                  { label: stats.sampleSize && currentChain.type === 'stellar' && stats.totalTransactions > stats.sampleSize ? 'Latest calls loaded' : 'Events', value: stats.totalEvents.toLocaleString(), icon: Activity, tint: 'text-sky-500 bg-sky-500/10' },
-                  { label: currentChain.type === 'stellar' ? 'Calls (24 h)' : 'Transactions', value: stats.totalTransactions.toLocaleString(), icon: ArrowLeftRight, tint: 'text-emerald-500 bg-emerald-500/10' },
-                  { label: 'Users', value: stats.uniqueUsers.toLocaleString(), icon: Users, tint: 'text-amber-500 bg-amber-500/10' },
-                  { label: 'Events per tx', value: String(stats.avgEventsPerTx), icon: Layers, tint: 'text-violet-500 bg-violet-500/10' },
-                  { label: `Events per ${unitWord.toLowerCase()}`, value: String(stats.avgEventsPerBlock), icon: Boxes, tint: 'text-cyan-500 bg-cyan-500/10' },
-                  { label: `Tx per ${unitWord.toLowerCase()}`, value: String(stats.avgTxPerBlock), icon: Gauge, tint: 'text-pink-500 bg-pink-500/10' },
-                  { label: `${unitWord} span`, value: stats.dateRange.span.toLocaleString(), icon: Ruler, tint: 'text-yellow-500 bg-yellow-500/10', hint: `${unitWord}s between the first and last loaded activity` },
-                  { label: 'Volume', value: String(stats.totalVolume), icon: Coins, tint: 'text-rose-500 bg-rose-500/10', hint: 'Token amount moved in loaded transfer events' },
+                  { label: stats.sampleSize && currentChain.type === 'stellar' && stats.totalTransactions > stats.sampleSize ? 'Latest calls loaded' : 'Events', value: stats.totalEvents.toLocaleString(), icon: Activity, tint: 'text-sys-blue bg-sys-blue/10' },
+                  { label: currentChain.type === 'stellar' ? 'Calls (24 h)' : 'Transactions', value: stats.totalTransactions.toLocaleString(), icon: ArrowLeftRight, tint: 'text-sys-green bg-sys-green/10' },
+                  { label: 'Users', value: stats.uniqueUsers.toLocaleString(), icon: Users, tint: 'text-sys-orange bg-sys-orange/10' },
+                  { label: 'Events per tx', value: String(stats.avgEventsPerTx), icon: Layers, tint: 'text-sys-purple bg-sys-purple/10' },
+                  { label: `Events per ${unitWord.toLowerCase()}`, value: String(stats.avgEventsPerBlock), icon: Boxes, tint: 'text-sys-cyan bg-sys-cyan/10' },
+                  { label: `Tx per ${unitWord.toLowerCase()}`, value: String(stats.avgTxPerBlock), icon: Gauge, tint: 'text-sys-pink bg-sys-pink/10' },
+                  { label: `${unitWord} span`, value: stats.dateRange.span.toLocaleString(), icon: Ruler, tint: 'text-sys-yellow bg-sys-yellow/10', hint: `${unitWord}s between the first and last loaded activity` },
+                  { label: 'Volume', value: String(stats.totalVolume), icon: Coins, tint: 'text-sys-pink bg-sys-pink/10', hint: 'Token amount moved in loaded transfer events' },
                 ];
                 return (
                   <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8 stagger">
@@ -1032,13 +1032,13 @@ export default function ContractEventsEDA() {
                             cy="50%"
                             innerRadius={40}
                             outerRadius={80}
-                            fill="#8884d8"
+                            fill="hsl(var(--purple))"
                             dataKey="value"
                             label={({ value, percent }) => `${(percent * 100).toFixed(0)}%`}
                             labelLine={false}
                           >
                             {Object.entries(stats.eventTypes).map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8'][index % 5]} />
+                              <Cell key={`cell-${index}`} fill={['hsl(var(--blue))', 'hsl(var(--teal))', 'hsl(var(--yellow))', 'hsl(var(--orange))', 'hsl(var(--purple))'][index % 5]} />
                             ))}
                           </Pie>
                           <Tooltip formatter={(value, name) => [`${value} events`, name]} />
@@ -1046,9 +1046,9 @@ export default function ContractEventsEDA() {
                       </ResponsiveContainer>
                       <div className="mt-4 space-y-2">
                         {Object.entries(stats.eventTypes).map(([name, count], index) => (
-                          <div key={name} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800/50 rounded">
+                          <div key={name} className="flex items-center justify-between p-2 bg-muted rounded">
                             <div className="flex items-center">
-                              <div className={`w-3 h-3 rounded-full mr-2`} style={{ backgroundColor: ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8'][index % 5] }}></div>
+                              <div className={`w-3 h-3 rounded-full mr-2`} style={{ backgroundColor: ['hsl(var(--blue))', 'hsl(var(--teal))', 'hsl(var(--yellow))', 'hsl(var(--orange))', 'hsl(var(--purple))'][index % 5] }}></div>
                               <span className="text-sm font-medium">{name}</span>
                             </div>
                             <span className="text-sm font-mono">{String(count)}</span>
@@ -1065,12 +1065,12 @@ export default function ContractEventsEDA() {
                   <div className="text-center flex flex-col justify-center h-full space-y-4">
                     <div className="relative w-36 h-36 mx-auto">
                       <svg className="w-36 h-36 transform -rotate-90">
-                        <circle cx="72" cy="72" r="60" stroke="#e5e7eb" strokeWidth="12" fill="none" />
+                        <circle cx="72" cy="72" r="60" stroke="hsl(var(--muted))" strokeWidth="12" fill="none" />
                         <circle
                           cx="72"
                           cy="72"
                           r="60"
-                          stroke={stats.errorRate ? ((100 - stats.errorRate.rate) > 95 ? '#10b981' : '#f59e0b') : '#6b7280'}
+                          stroke={stats.errorRate ? ((100 - stats.errorRate.rate) > 95 ? 'hsl(var(--green))' : 'hsl(var(--orange))') : 'hsl(var(--muted-foreground))'}
                           strokeWidth="12"
                           fill="none"
                           strokeDasharray={`${stats.errorRate ? 2 * Math.PI * 60 * (100 - stats.errorRate.rate) / 100 : 0} ${2 * Math.PI * 60}`}
@@ -1083,12 +1083,12 @@ export default function ContractEventsEDA() {
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="p-2 bg-green-50 dark:bg-green-950/20 rounded text-center">
-                        <p className="text-lg font-bold text-green-600">{stats.errorRate ? stats.totalTransactions - Math.floor(stats.totalTransactions * (stats.errorRate.rate / 100)) : stats.totalTransactions}</p>
+                      <div className="p-2 bg-sys-green/10 rounded text-center">
+                        <p className="text-lg font-bold text-sys-green">{stats.errorRate ? stats.totalTransactions - Math.floor(stats.totalTransactions * (stats.errorRate.rate / 100)) : stats.totalTransactions}</p>
                         <p className="text-xs text-muted-foreground">Successful</p>
                       </div>
-                      <div className="p-2 bg-red-50 dark:bg-red-950/20 rounded text-center">
-                        <p className="text-lg font-bold text-red-600">{stats.errorRate ? Math.floor(stats.totalTransactions * (stats.errorRate.rate / 100)) : 'n/a'}</p>
+                      <div className="p-2 bg-sys-red/10 rounded text-center">
+                        <p className="text-lg font-bold text-sys-red">{stats.errorRate ? Math.floor(stats.totalTransactions * (stats.errorRate.rate / 100)) : 'n/a'}</p>
                         <p className="text-xs text-muted-foreground">Failed</p>
                       </div>
                     </div>
@@ -1112,20 +1112,20 @@ export default function ContractEventsEDA() {
                           <XAxis dataKey="time" />
                           <YAxis />
                           <Tooltip labelFormatter={(value) => `Time: ${value}`} />
-                          <Line type="monotone" dataKey="events" stroke="#8884d8" strokeWidth={2} dot={false} />
+                          <Line type="monotone" dataKey="events" stroke="hsl(var(--purple))" strokeWidth={2} dot={false} />
                         </LineChart>
                       </ResponsiveContainer>
                       <div className="mt-4 grid grid-cols-3 gap-3">
-                        <div className="p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg text-center">
-                          <p className="text-xl font-bold text-blue-600">{Math.max(...events.map(e => e.block_number))}</p>
+                        <div className="p-3 bg-sys-blue/10 rounded-lg text-center">
+                          <p className="text-xl font-bold text-sys-blue">{Math.max(...events.map(e => e.block_number))}</p>
                           <p className="text-sm text-muted-foreground">Latest Block</p>
                         </div>
-                        <div className="p-3 bg-green-50 dark:bg-green-950/20 rounded-lg text-center">
-                          <p className="text-xl font-bold text-green-600">{stats.avgEventsPerBlock}</p>
+                        <div className="p-3 bg-sys-green/10 rounded-lg text-center">
+                          <p className="text-xl font-bold text-sys-green">{stats.avgEventsPerBlock}</p>
                           <p className="text-sm text-muted-foreground">Avg/Block</p>
                         </div>
-                        <div className="p-3 bg-purple-50 dark:bg-purple-950/20 rounded-lg text-center">
-                          <p className="text-xl font-bold text-purple-600">{events.length}</p>
+                        <div className="p-3 bg-sys-purple/10 rounded-lg text-center">
+                          <p className="text-xl font-bold text-sys-purple">{events.length}</p>
                           <p className="text-sm text-muted-foreground">Total Events</p>
                         </div>
                       </div>
@@ -1138,36 +1138,36 @@ export default function ContractEventsEDA() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                 {/* User Retention Progress */}
                 <Card className="p-4 h-full">
-                  <h4 className="font-semibold mb-3 text-purple-800 dark:text-purple-300">User Retention</h4>
+                  <h4 className="font-semibold mb-3 text-sys-purple ">User Retention</h4>
                   <div className="flex flex-col justify-between" style={{ height: 'calc(100% - 2rem)' }}>
                     <div>
                       <div className="flex justify-between mb-2">
                         <span className="text-sm">Retention Rate</span>
                         <span className="text-sm font-mono font-bold">{stats.uniqueUsers > 0 ? ((stats.repeatUsers / stats.uniqueUsers) * 100).toFixed(1) : '0.0'}%</span>
                       </div>
-                      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3">
+                      <div className="w-full bg-muted rounded-full h-3">
                         <div
-                          className="bg-gradient-to-r from-purple-500 to-purple-600 h-3 rounded-full transition-all duration-500"
+                          className="bg-gradient-to-r from-sys-purple to-sys-purple h-3 rounded-full transition-all duration-500"
                           style={{ width: `${stats.uniqueUsers > 0 ? (stats.repeatUsers / stats.uniqueUsers) * 100 : 0}%` }}
                         ></div>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3 my-3">
-                      <div className="p-3 bg-purple-50 dark:bg-purple-950/20 rounded-lg text-center">
-                        <p className="text-xl font-bold text-purple-600">{stats.repeatUsers ?? 0}</p>
+                      <div className="p-3 bg-sys-purple/10 rounded-lg text-center">
+                        <p className="text-xl font-bold text-sys-purple">{stats.repeatUsers ?? 0}</p>
                         <p className="text-xs text-muted-foreground">Repeat Users</p>
                       </div>
-                      <div className="p-3 bg-orange-50 dark:bg-orange-950/20 rounded-lg text-center">
-                        <p className="text-xl font-bold text-orange-600">{stats.uniqueUsers}</p>
+                      <div className="p-3 bg-sys-orange/10 rounded-lg text-center">
+                        <p className="text-xl font-bold text-sys-orange">{stats.uniqueUsers}</p>
                         <p className="text-xs text-muted-foreground">Total Users</p>
                       </div>
                     </div>
                     <div className="space-y-2 text-sm">
-                      <div className="flex justify-between p-2 bg-gray-50 dark:bg-gray-800/50 rounded">
+                      <div className="flex justify-between p-2 bg-muted rounded">
                         <span>New Users:</span>
                         <span className="font-mono">{stats.uniqueUsers - (stats.repeatUsers ?? 0)}</span>
                       </div>
-                      <div className="flex justify-between p-2 bg-gray-50 dark:bg-gray-800/50 rounded">
+                      <div className="flex justify-between p-2 bg-muted rounded">
                         <span>Loyalty Score:</span>
                         <span className="font-mono">{stats.uniqueUsers > 0 ? (((stats.repeatUsers ?? 0) / stats.uniqueUsers) * 100).toFixed(0) : 0}/100</span>
                       </div>
@@ -1187,7 +1187,7 @@ export default function ContractEventsEDA() {
                           return (
                             <div key={index} className="flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/50">
                               <div className="flex flex-1 items-center gap-3">
-                                <span className={`w-5 text-center text-sm font-semibold tabular-nums ${index < 3 ? 'text-amber-500' : 'text-muted-foreground'}`}>{index + 1}</span>
+                                <span className={`w-5 text-center text-sm font-semibold tabular-nums ${index < 3 ? 'text-sys-orange' : 'text-muted-foreground'}`}>{index + 1}</span>
                                 <UserAvatar seed={caller.address} size="sm" />
                                 <div className="flex-1 min-w-0">
                                   <p className="text-sm font-mono font-semibold truncate">{caller.address.substring(0, 10)}...{caller.address.substring(caller.address.length - 8)}</p>
@@ -1208,7 +1208,7 @@ export default function ContractEventsEDA() {
                           <XAxis dataKey="name" />
                           <YAxis />
                           <Tooltip formatter={(value, name, props) => [`${value} calls`, `${props.payload.address}`]} />
-                          <Bar dataKey="calls" fill="#f97316" radius={[6, 6, 0, 0]} />
+                          <Bar dataKey="calls" fill="hsl(var(--orange))" radius={[6, 6, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     )}
@@ -1232,20 +1232,20 @@ export default function ContractEventsEDA() {
                           <XAxis dataKey="name" />
                           <YAxis />
                           <Tooltip formatter={(value, name) => name === 'value' ? [`${Number(value).toFixed(4)}`, 'Amount (token units)'] : [`${value}`, 'Transactions']} />
-                          <Area type="monotone" dataKey="value" stroke="#6366f1" fill="#6366f1" fillOpacity={0.3} />
-                          <Area type="monotone" dataKey="transactions" stroke="#10b981" fill="#10b981" fillOpacity={0.2} />
+                          <Area type="monotone" dataKey="value" stroke="hsl(var(--indigo))" fill="hsl(var(--indigo))" fillOpacity={0.3} />
+                          <Area type="monotone" dataKey="transactions" stroke="hsl(var(--green))" fill="hsl(var(--green))" fillOpacity={0.2} />
                         </AreaChart>
                       </ResponsiveContainer>
                       <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
-                        <div className="p-3 bg-indigo-50 dark:bg-indigo-950/20 rounded text-center">
+                        <div className="p-3 bg-sys-indigo/10 rounded text-center">
                           <p className="text-xl font-bold">{stats.totalVolume}</p>
                           <p className="text-xs text-muted-foreground">Amount transferred (token units)</p>
                         </div>
-                        <div className="p-3 bg-green-50 dark:bg-green-950/20 rounded text-center">
+                        <div className="p-3 bg-sys-green/10 rounded text-center">
                           <p className="text-xl font-bold">{stats.transferCount ?? 0}</p>
                           <p className="text-xs text-muted-foreground">Transfers</p>
                         </div>
-                        <div className="p-3 bg-purple-50 dark:bg-purple-950/20 rounded text-center">
+                        <div className="p-3 bg-sys-purple/10 rounded text-center">
                           <p className="text-xl font-bold">{stats.transferCount ? (Number(stats.totalVolume) / stats.transferCount).toFixed(6) : 'n/a'}</p>
                           <p className="text-xs text-muted-foreground">Avg per transfer</p>
                         </div>
@@ -1274,14 +1274,14 @@ export default function ContractEventsEDA() {
                         <XAxis dataKey="name" />
                         <YAxis />
                         <Tooltip formatter={(value, name, props) => [`${value} calls`, `${props.payload.address}`]} />
-                        <Bar dataKey="calls" fill="#ec4899" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="calls" fill="hsl(var(--pink))" radius={[6, 6, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
                     <div className="flex items-center justify-center h-64">
                       <div className="text-center">
                         <div className="animate-pulse flex flex-col items-center space-y-4">
-                          <div className="w-16 h-16 bg-rose-200 dark:bg-rose-800 rounded-full"></div>
+                          <div className="w-16 h-16 bg-sys-pink/10 rounded-full"></div>
                           <p className="text-muted-foreground">No caller data available from RPC</p>
                           <p className="text-sm text-muted-foreground">This contract may not emit caller information</p>
                         </div>
@@ -1297,14 +1297,14 @@ export default function ContractEventsEDA() {
               {/* Transaction Analytics Table - Dune Style */}
               {stats.transactionAnalytics && stats.transactionAnalytics.length > 0 && (
                 <Card className="p-6">
-                  <h4 className="font-semibold mb-4 text-indigo-800 dark:text-indigo-300 flex items-center">
+                  <h4 className="font-semibold mb-4 text-sys-indigo flex items-center">
                     <Activity className="h-5 w-5 mr-2" />
                     <CalendarDays className="h-4 w-4 text-muted-foreground" /> Transaction analytics by day
                   </h4>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b-2 border-gray-300 dark:border-gray-700">
+                        <tr className="border-b-2 border-border ">
                           <th className="text-left p-3 font-semibold">Day</th>
                           <th className="text-right p-3 font-semibold">TX Count</th>
                           <th className="text-right p-3 font-semibold">Outgoing TXs</th>
@@ -1316,18 +1316,18 @@ export default function ContractEventsEDA() {
                         {stats.transactionAnalytics.slice(0, 10).map((row: any, index: number) => (
                           <tr 
                             key={row.day} 
-                            className={`border-b border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${
-                              index % 2 === 0 ? 'bg-gray-50/50 dark:bg-gray-900/30' : ''
+                            className={`border-b border-border  hover:bg-muted  transition-colors ${
+                              index % 2 === 0 ? 'bg-muted/50 ' : ''
                             }`}
                           >
                             <td className="p-3 font-mono text-xs">{row.day}</td>
-                            <td className="p-3 text-right font-mono font-bold text-blue-600 dark:text-blue-400">
+                            <td className="p-3 text-right font-mono font-bold text-sys-blue ">
                               {row.tx_count}
                             </td>
-                            <td className="p-3 text-right font-mono text-red-600 dark:text-red-400">
+                            <td className="p-3 text-right font-mono text-sys-red ">
                               {row.outgoing_txs}
                             </td>
-                            <td className="p-3 text-right font-mono text-green-600 dark:text-green-400">
+                            <td className="p-3 text-right font-mono text-sys-green ">
                               {row.incoming_txs}
                             </td>
                             <td className="p-3 text-right font-mono font-semibold">
@@ -1337,15 +1337,15 @@ export default function ContractEventsEDA() {
                         ))}
                       </tbody>
                       <tfoot>
-                        <tr className="border-t-2 border-gray-300 dark:border-gray-700 font-bold bg-gray-100 dark:bg-gray-800">
+                        <tr className="border-t-2 border-border font-bold bg-muted ">
                           <td className="p-3">TOTAL</td>
-                          <td className="p-3 text-right font-mono text-blue-600 dark:text-blue-400">
+                          <td className="p-3 text-right font-mono text-sys-blue ">
                             {stats.transactionAnalytics.reduce((sum: number, row: any) => sum + row.tx_count, 0)}
                           </td>
-                          <td className="p-3 text-right font-mono text-red-600 dark:text-red-400">
+                          <td className="p-3 text-right font-mono text-sys-red ">
                             {stats.transactionAnalytics.reduce((sum: number, row: any) => sum + row.outgoing_txs, 0)}
                           </td>
-                          <td className="p-3 text-right font-mono text-green-600 dark:text-green-400">
+                          <td className="p-3 text-right font-mono text-sys-green ">
                             {stats.transactionAnalytics.reduce((sum: number, row: any) => sum + row.incoming_txs, 0)}
                           </td>
                           <td className="p-3 text-right font-mono font-semibold">
@@ -1449,7 +1449,7 @@ export default function ContractEventsEDA() {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center space-x-2">
-                      <Activity className="h-5 w-5 text-red-500" />
+                      <Activity className="h-5 w-5 text-sys-red" />
                       <span>Unusual Activity</span>
                     </CardTitle>
                     <p className="text-xs text-muted-foreground">
@@ -1460,7 +1460,7 @@ export default function ContractEventsEDA() {
                     {anomalies.map((anomaly) => (
                       <Card key={anomaly.type} className="p-3">
                         <div className="flex items-center justify-between mb-2">
-                          <Badge className={anomaly.severity === 'high' ? 'bg-red-500' : 'bg-yellow-500'}>
+                          <Badge className={anomaly.severity === 'high' ? 'bg-sys-red' : 'bg-sys-yellow'}>
                             {anomaly.severity.toUpperCase()}
                           </Badge>
                           <span className="text-xs text-muted-foreground">{anomaly.method}</span>
@@ -1508,7 +1508,7 @@ export default function ContractEventsEDA() {
             <Card className="glass max-w-6xl mx-auto">
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
-                  <Bot className="h-5 w-5 text-purple-600" />
+                  <Bot className="h-5 w-5 text-sys-purple" />
                   <span>Event Summary</span>
                 </CardTitle>
               </CardHeader>
@@ -1521,7 +1521,7 @@ export default function ContractEventsEDA() {
                   <Button
                     onClick={generateAIReport}
                     disabled={generatingReport || !events.length}
-                    className="bg-gradient-to-r from-purple-600 to-blue-600"
+                    className="bg-gradient-to-r from-sys-purple to-sys-blue"
                   >
                     <FileText className="h-4 w-4 mr-2" />
                     {generatingReport ? 'Writing summary...' : 'Generate event summary'}
@@ -1530,13 +1530,13 @@ export default function ContractEventsEDA() {
 
                 {aiReport && (
                   <div className="border-t pt-4">
-                    <p className="mb-4 flex items-center gap-1.5 text-sm text-green-600"><CheckCircle2 className="h-4 w-4" /> Summary ready.</p>
+                    <p className="mb-4 flex items-center gap-1.5 text-sm text-sys-green"><CheckCircle2 className="h-4 w-4" /> Summary ready.</p>
                     <div className="flex justify-center space-x-4">
-                      <Button onClick={() => downloadReport('PDF')} className="bg-gradient-to-r from-red-600 to-pink-600">
+                      <Button onClick={() => downloadReport('PDF')} className="bg-gradient-to-r from-sys-red to-sys-pink">
                         <Download className="h-4 w-4 mr-2" />
                         Download PDF
                       </Button>
-                      <Button onClick={() => downloadReport('DOCX')} className="bg-gradient-to-r from-blue-600 to-indigo-600">
+                      <Button onClick={() => downloadReport('DOCX')} className="bg-gradient-to-r from-sys-blue to-sys-indigo">
                         <Download className="h-4 w-4 mr-2" />
                         Download DOCX
                       </Button>

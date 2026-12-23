@@ -87,7 +87,7 @@ export default function Profile() {
   return (
     <Page title="Profile" subtitle="Your account at a glance">
       <Card className="overflow-hidden">
-        <div className="h-24 bg-gradient-to-r from-sky-500/30 via-indigo-500/30 to-teal-500/30 sm:h-32" />
+        <div className="h-24 bg-gradient-to-r from-sys-blue/30 via-sys-indigo/30 to-sys-teal/30 sm:h-32" />
         <CardContent className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-5">
             <UserAvatar seed={seed} picture={user?.profile_picture} size="xl" className="ring-4 ring-background shadow-xl animate-pop-in" />

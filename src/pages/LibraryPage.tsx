@@ -219,7 +219,7 @@ export default function LibraryPage() {
                   ].map((d) => (
                     <Card key={d.key} className="group overflow-hidden transition-colors hover:border-foreground/20">
                       <button className="block w-full text-left" onClick={() => navigate(d.to)}>
-                        <div className="grid h-20 grid-cols-4 gap-1.5 bg-gradient-to-br from-sky-500/10 via-indigo-500/10 to-teal-500/10 p-3" aria-hidden="true">
+                        <div className="grid h-20 grid-cols-4 gap-1.5 bg-gradient-to-br from-sys-blue/10 via-sys-indigo/10 to-sys-teal/10 p-3" aria-hidden="true">
                           <span className="col-span-2 rounded bg-background/70" />
                           <span className="rounded bg-background/70" />
                           <span className="rounded bg-background/70" />

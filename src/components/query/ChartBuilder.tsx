@@ -17,7 +17,7 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
   const [xAxis, setXAxis] = useState('');
   const [yAxis, setYAxis] = useState('');
   const [title, setTitle] = useState('');
-  const [color, setColor] = useState('#3b82f6');
+  const [color, setColor] = useState('#0A84FF');
   const [showAllData, setShowAllData] = useState(false);
 
   // Pick sensible axes for new results: the first text column as X and the
@@ -204,7 +204,7 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
             </ScatterChart>
           </ResponsiveContainer>
         );
-      case 'counter':
+      case 'counter': {
         const counterValue = chartData.reduce((sum, item) => sum + (Number(item[yAxis]) || 0), 0);
         return (
           <div className="h-96 flex flex-col items-center justify-center">
@@ -220,6 +220,7 @@ export function ChartBuilder({ data, onSave }: ChartBuilderProps) {
             </div>
           </div>
         );
+      }
       case 'composed':
         return (
           <ResponsiveContainer width="100%" height={400}>

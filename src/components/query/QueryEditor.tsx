@@ -429,7 +429,7 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
   const exportCSV = () => {
     if (!results.length) return;
     // BOM so spreadsheet apps read the file as UTF-8.
-    downloadText(`﻿${toCSV(results, columns)}`, `blocra_query_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.csv`, 'text/csv;charset=utf-8');
+    downloadText(`\uFEFF${toCSV(results, columns)}`, `blocra_query_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.csv`, 'text/csv;charset=utf-8');
     toast({ title: 'Export complete', description: `${results.length.toLocaleString()} rows exported to CSV` });
   };
 
@@ -670,7 +670,7 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
               </Button>
             </div>
             {runInfo?.truncated && (
-              <p className="border-b bg-amber-500/10 px-4 py-2 text-xs text-amber-700 dark:text-amber-400">
+              <p className="border-b bg-sys-orange/10 px-4 py-2 text-xs text-sys-orange ">
                 More rows matched; only the first 1,000 are shown. Add a LIMIT or aggregate to narrow it down.
               </p>
             )}

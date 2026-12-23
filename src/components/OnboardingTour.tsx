@@ -178,7 +178,7 @@ export function OnboardingTour() {
     <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-labelledby="tour-title">
       {rect ? (
         <div
-          className="pointer-events-none fixed rounded-xl ring-2 ring-sky-400 transition-all duration-300 ease-out"
+          className="pointer-events-none fixed rounded-xl ring-2 ring-sys-blue transition-all duration-300 ease-out"
           style={{ ...rect, boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.55)" }}
         />
       ) : (

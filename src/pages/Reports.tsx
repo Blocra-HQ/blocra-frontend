@@ -285,7 +285,7 @@ export default function Reports() {
     return (
       <div className="space-y-2">
         <p>
-          <span className="font-semibold text-zinc-800">Verification.</span>{" "}
+          <span className="font-semibold text-foreground">Verification.</span>{" "}
           {att ? (
             <>
               This report is signed by BlocRA (Ed25519 over the exact report data). Export the{" "}
@@ -300,13 +300,13 @@ export default function Reports() {
         </p>
         {att && (
           <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-0.5" data-testid="attestation">
-            <dt className="text-zinc-500">Signed by</dt>
+            <dt className="text-muted-foreground">Signed by</dt>
             <dd className="font-mono break-all">{att.signer} (BlocRA)</dd>
-            <dt className="text-zinc-500">Method</dt>
+            <dt className="text-muted-foreground">Method</dt>
             <dd className="font-mono">{att.method_version}</dd>
-            <dt className="text-zinc-500">Report sha256</dt>
+            <dt className="text-muted-foreground">Report sha256</dt>
             <dd className="font-mono break-all" data-testid="payload-sha256">{att.payload_sha256}</dd>
-            <dt className="text-zinc-500">Signed at</dt>
+            <dt className="text-muted-foreground">Signed at</dt>
             <dd>{att.signed_at}</dd>
           </dl>
         )}
@@ -471,7 +471,7 @@ export default function Reports() {
               <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
                 <div>
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <Trophy className="h-5 w-5 text-amber-500" /> Most active {kind === "contract" ? "contracts" : "assets"}
+                    <Trophy className="h-5 w-5 text-sys-orange" /> Most active {kind === "contract" ? "contracts" : "assets"}
                   </CardTitle>
                   <CardDescription>{periodLabel(period)} · by active accounts · click one to build its report</CardDescription>
                 </div>
@@ -509,11 +509,11 @@ export default function Reports() {
                           }`}
                         >
                           <span
-                            className="absolute inset-y-0 left-0 bg-gradient-to-r from-sky-500/10 to-teal-500/10 transition-all duration-500"
+                            className="absolute inset-y-0 left-0 bg-gradient-to-r from-sys-blue/10 to-sys-teal/10 transition-all duration-500"
                             style={{ width: `${(s.active_accounts / maxAccounts) * 100}%` }}
                             aria-hidden="true"
                           />
-                          <span className={`relative w-5 text-center font-semibold tabular-nums sm:w-6 ${i < 3 ? "text-amber-500" : "text-muted-foreground"}`}>{i + 1}</span>
+                          <span className={`relative w-5 text-center font-semibold tabular-nums sm:w-6 ${i < 3 ? "text-sys-orange" : "text-muted-foreground"}`}>{i + 1}</span>
                           <span className="relative min-w-0 flex-1">
                             <span className="flex items-center gap-2">
                               <span className="truncate font-medium">{s.label}</span>
@@ -550,7 +550,7 @@ export default function Reports() {
           <Card className="print:hidden animate-fade-up">
             <CardContent className="pt-6 space-y-3">
               {!envelope && (
-                <p className="flex items-start gap-2 rounded-md border border-amber-400 bg-amber-50 p-2 text-xs text-amber-900" data-testid="unsigned-notice">
+                <p className="flex items-start gap-2 rounded-md border border-sys-orange/40 bg-sys-orange/10 p-2 text-xs text-sys-orange" data-testid="unsigned-notice">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
                   <span>
                     Unsigned — this server doesn't sign reports{fetched?.unsignedReason ? ` (${fetched.unsignedReason})` : ""}. Exports
@@ -604,7 +604,7 @@ export default function Reports() {
         )}
 
         {report && last && (
-          <Card className="print:hidden border-green-500/30 bg-green-500/5 animate-fade-up">
+          <Card className="print:hidden border-sys-green/30 bg-sys-green/5 animate-fade-up">
             <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-sm">
                 <p className="font-medium">Next: share the file you downloaded</p>

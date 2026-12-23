@@ -37,7 +37,7 @@ export function ReportFlow({ current, done = [], progress = true }: { current: F
                 <span
                   className={cn(
                     "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors",
-                    isCurrent ? "bg-primary-foreground/15" : isDone ? "bg-green-500/15 text-green-600" : "bg-muted text-muted-foreground",
+                    isCurrent ? "bg-primary-foreground/15" : isDone ? "bg-sys-green/15 text-sys-green" : "bg-muted text-muted-foreground",
                   )}
                 >
                   {isDone && !isCurrent ? <Check className="h-4 w-4" /> : <s.icon className="h-4 w-4" />}

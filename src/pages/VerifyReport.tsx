@@ -151,12 +151,12 @@ export default function VerifyReport() {
           )}
 
       {result && sig && (
-        <Card className={"animate-pop-in " + (sig.ok ? "border-green-600" : sig.unsupported ? "border-amber-500" : "border-destructive")} data-testid="signature-result">
+        <Card className={"animate-pop-in " + (sig.ok ? "border-sys-green" : sig.unsupported ? "border-sys-orange" : "border-destructive")} data-testid="signature-result">
           <CardHeader className="flex flex-row items-center gap-3">
             {sig.ok ? (
-              <ShieldCheck className="h-6 w-6 text-green-600 shrink-0" />
+              <ShieldCheck className="h-6 w-6 text-sys-green shrink-0" />
             ) : sig.unsupported ? (
-              <ShieldAlert className="h-6 w-6 text-amber-500 shrink-0" />
+              <ShieldAlert className="h-6 w-6 text-sys-orange shrink-0" />
             ) : (
               <ShieldX className="h-6 w-6 text-destructive shrink-0" />
             )}
@@ -195,7 +195,7 @@ export default function VerifyReport() {
       )}
 
       {result && !sig && (
-        <Card className="border-amber-500">
+        <Card className="border-sys-orange">
           <CardContent className="pt-6 text-sm">
             {result.name} is not a signed report file, so BlocRA's signature cannot be checked. Ask for the{" "}
             <span className="font-mono">.md</span> or <span className="font-mono">.json</span> export, which{" "}
@@ -210,7 +210,7 @@ export default function VerifyReport() {
             result.registry.state === "found"
               ? result.registry.report.revoked
                 ? "border-destructive"
-                : "border-green-600"
+                : "border-sys-green"
               : undefined
           }
           data-testid="registry-result"
@@ -282,13 +282,13 @@ export default function VerifyReport() {
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
               <div className="flex gap-3">
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-green-600" />
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sys-green" />
                 <p>
                   <span className="font-medium">Signature.</span> <span className="text-muted-foreground">The report was signed by BlocRA and not a character changed since. Same check as <span className="font-mono">blocra verify</span>.</span>
                 </p>
               </div>
               <div className="flex gap-3">
-                <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-sky-600" />
+                <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-sys-blue" />
                 <p>
                   <span className="font-medium">Registry.</span> <span className="text-muted-foreground">Whether this exact file was published on-chain, by whom and when. Optional: a signed report is valid without it.</span>
                 </p>
