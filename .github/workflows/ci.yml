@@ -2,7 +2,7 @@ name: Frontend
 
 on:
   push:
-    branches: [main]
+    branches: [main, full-orbit]
   pull_request:
     branches: [main]
 
@@ -15,18 +15,42 @@ permissions:
 
 jobs:
   build:
-    name: Install and build
+    name: Lint, type-check and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: "22"
           cache: "npm"
-      - run: npm ci
+      # No install scripts: nothing in the tree needs them, and they are the
+      # usual way a compromised package runs code in CI.
+      - run: npm ci --ignore-scripts
+      - name: Lint (errors fail, warnings are reported)
+        run: npx eslint .
       - name: Type-check
         run: npx tsc -p tsconfig.app.json --noEmit
-      # The production build requires VITE_BACKEND_URL (src/config/api.ts).
+      # The app calls its own origin (/api is proxied), so the build needs no
+      # backend URL.
       - run: npm run build
-        env:
-          VITE_BACKEND_URL: https://api.example.invalid
+
+  supply-chain:
+    name: Supply chain
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+      - name: npm audit (runtime dependencies, high and critical)
+        run: npm audit --omit=dev --audit-level=high
+      - name: gitleaks (working tree)
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tgz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" dir . --redact --no-banner --exit-code 1 -v

@@ -1,0 +1,6 @@
+# Owner-accepted exposure: the hard-coded Alchemy key in the EVM fetcher stays
+# by the owner's decision (Full Orbit Step 3). Tracked in SECURITY.md; the
+# owner will revoke it. Only loaded when VITE_ENABLED_CHAINS enables EVM chains.
+src/services/AlchemyTransactionFetcher.ts:generic-api-key:27
+# A public Stellar account id (G...) used as a fixture, not a secret.
+scripts/blocra-sync.test.ts:generic-api-key:41
