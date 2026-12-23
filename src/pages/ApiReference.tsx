@@ -163,7 +163,12 @@ const METHOD_STYLE: Record<Method, string> = {
   DELETE: "bg-sys-red/15 text-sys-red",
 };
 
-const apiBase = () => buildApiUrl("").replace(/\/$/, "");
+// Absolute, so the curl examples run as pasted (the app itself calls
+// its own origin, so buildApiUrl is relative).
+const apiBase = () => {
+  const base = buildApiUrl("").replace(/\/$/, "");
+  return /^https?:/.test(base) ? base : `${window.location.origin}${base}`;
+};
 
 function exampleUrl(e: Endpoint, id: string) {
   const path = e.path.replace("{id}", id || "{id}").replace(/^\/api/, "");
