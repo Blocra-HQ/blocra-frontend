@@ -27,7 +27,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div className="min-h-screen text-foreground">
-      <div className="ambient" aria-hidden="true" />
+      <div className="ambient" aria-hidden="true"><div className="ambient-b" /></div>
       <AuthenticatedSidebar />
       <main className="ml-0 lg:ml-64 print:ml-0 min-h-screen transition-all duration-300">
         {children}

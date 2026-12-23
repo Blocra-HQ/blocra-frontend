@@ -106,7 +106,7 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen text-foreground">
-      <div className="ambient" aria-hidden="true" />
+      <div className="ambient" aria-hidden="true"><div className="ambient-b" /></div>
       {/* Top bar */}
       <header className="glass-strong sticky top-0 z-40 border-x-0 border-t-0 border-b">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -136,7 +136,7 @@ export default function Landing() {
         <h1 id="hero" className="font-display text-balance text-[2.75rem] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[4.5rem]">
           Blockchain analytics
           <br className="hidden sm:block" />{" "}
-          <span className="bg-gradient-to-r from-[hsl(var(--blue))] via-[hsl(var(--purple))] to-[hsl(var(--pink))] bg-clip-text text-transparent">you can prove.</span>
+          <span className="text-[hsl(var(--blue))]">you can prove.</span>
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-balance text-[1.1875rem] leading-relaxed text-muted-foreground">
           Query live on-chain data, line it up with your own numbers, and share signed reports that anyone can check.

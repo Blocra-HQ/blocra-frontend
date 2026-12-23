@@ -72,17 +72,18 @@
 
     /* Glass: frosted panels over the ambient backdrop */
     --glass-bg: 0 0% 100% / 0.045;
-    --glass-bg-strong: 240 6% 12% / 0.72;
+    --glass-bg-strong: 0 0% 9% / 0.72;
     --glass-border: 0 0% 100% / 0.09;
     --glass-highlight: 0 0% 100% / 0.12;
     --glass-shadow: 0 1px 0 0 hsl(0 0% 100% / 0.06) inset, 0 20px 40px -24px rgb(0 0 0 / 0.8);
-    --ambient-1: 214 95% 50%;
-    --ambient-2: 270 75% 52%;
-    --ambient-3: 190 80% 40%;
-    --ambient-opacity: 0.85;
+    /* Graphite with muted, mixed tones (no neon): steel blue, warm sand, sage. */
+    --ambient-1: 212 38% 42%;
+    --ambient-2: 28 32% 38%;
+    --ambient-3: 168 24% 34%;
+    --ambient-opacity: 1;
 
     /* Sidebar: a translucent material */
-    --sidebar-background: 240 3% 7%;
+    --sidebar-background: 0 0% 7%;
     --sidebar-foreground: 240 4% 61%;
     --sidebar-primary: var(--primary);
     --sidebar-primary-foreground: 0 0% 100%;
@@ -355,8 +356,9 @@ html.reduce-motion *::after {
   .glass, .glass-strong { background: hsl(var(--card)); }
 }
 
-/* The ambient backdrop the glass sits on: three wide, soft fields of
-   colour and a fine grain, fixed behind everything. */
+/* The ambient backdrop the glass sits on: soft, heavily blurred fields of
+   colour that drift in slow motion (one cycle takes minutes), and a fine
+   grain. Only transform animates, so it stays on the compositor. */
 .ambient {
   position: fixed;
   inset: 0;
@@ -365,24 +367,49 @@ html.reduce-motion *::after {
   background-color: hsl(var(--background));
   overflow: hidden;
 }
-.ambient::before {
+.ambient::before,
+.ambient > .ambient-b {
   content: "";
   position: absolute;
-  inset: -20%;
+  inset: -25%;
   opacity: var(--ambient-opacity);
+  /* No CSS blur: the gradients fade over a long distance, which looks the
+     same and keeps every frame cheap (a blurred layer starved other
+     animations, such as chart drawing, on slower machines). */
+  will-change: transform;
+}
+.ambient::before {
   background:
-    radial-gradient(50% 55% at 18% 12%, hsl(var(--ambient-1) / 0.5), transparent 70%),
-    radial-gradient(45% 50% at 85% 30%, hsl(var(--ambient-2) / 0.42), transparent 70%),
-    radial-gradient(55% 50% at 45% 100%, hsl(var(--ambient-3) / 0.38), transparent 70%);
-  filter: blur(60px);
+    radial-gradient(42% 46% at 22% 20%, hsl(var(--ambient-1) / 0.5), hsl(var(--ambient-1) / 0.18) 45%, transparent 75%),
+    radial-gradient(40% 44% at 80% 72%, hsl(var(--ambient-3) / 0.42), hsl(var(--ambient-3) / 0.14) 45%, transparent 75%);
+  animation: ambient-drift-a 64s ease-in-out infinite alternate;
 }
 .ambient::after {
   content: "";
   position: absolute;
   inset: 0;
-  opacity: 0.06;
+  opacity: 0.05;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+/* A second, slower field so the two drift past each other. Added by
+   <AmbientBackdrop/>; pages using only the class still get the first. */
+.ambient > .ambient-b {
+  background: radial-gradient(40% 44% at 75% 22%, hsl(var(--ambient-2) / 0.45), hsl(var(--ambient-2) / 0.15) 45%, transparent 75%);
+  animation: ambient-drift-b 90s ease-in-out infinite alternate;
+}
+@keyframes ambient-drift-a {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50%  { transform: translate3d(6%, 4%, 0) rotate(8deg) scale(1.08); }
+  100% { transform: translate3d(-5%, 7%, 0) rotate(-6deg) scale(1.02); }
+}
+@keyframes ambient-drift-b {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(-9%, 8%, 0) scale(1.12); }
+  100% { transform: translate3d(-3%, 16%, 0) scale(0.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ambient::before, .ambient > .ambient-b { animation: none; }
 }
 
 /* Scrollable without a visible scrollbar (sidebar on very short windows). */
