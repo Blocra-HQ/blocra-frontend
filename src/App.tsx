@@ -36,6 +36,9 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const DashboardBuilder = lazy(() => import("./pages/DashboardBuilder"));
 const VerifyReport = lazy(() => import("./pages/VerifyReport"));
 const Reports = lazy(() => import("./pages/Reports"));
+const ProofReport = lazy(() => import("./pages/proof/ProofReport"));
+const VerifiedReports = lazy(() => import("./pages/VerifiedReports"));
+const AgentPayments = lazy(() => import("./pages/AgentPayments"));
 
 // Addresses from before /app; query strings (e.g. ?subject=) are kept.
 const LEGACY: [string, string][] = [
@@ -87,14 +90,16 @@ const App = () => (
                         <Route path="/book/api" element={<ApiReference />} />
                         <Route path="/book/*" element={<Docs />} />
                         <Route path="/verify" element={<VerifyReport />} />
-                        <Route path="/verified" element={<Upcoming title="Verified Reports" subtitle="Reports whose fingerprints are recorded on-chain" body="A public list of every report published to the BlocRA report registry, with its author, subject and transaction." />} />
+                        <Route path="/verified" element={<VerifiedReports />} />
+                        <Route path="/r/:token" element={<ProofReport />} />
 
                         {/* The app */}
                         <Route path="/app" element={<ProtectedRoute><Overview /></ProtectedRoute>} />
                         <Route path="/app/projects/*" element={<ProtectedRoute><Upcoming title="Projects" subtitle="Contracts, assets and your own data sources" body="Group a contract or asset with your own API, database or event stream, prove you own it, and reconcile the two in every report." /></ProtectedRoute>} />
                         <Route path="/app/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
                         <Route path="/app/network" element={<Index />} />
-                        <Route path="/app/agent-payments" element={<Upcoming title="Agent Payments" subtitle="Payments made by AI agents" body="Payments made by AI agents over x402 and MPP, by facilitator, from signed daily snapshots." />} />
+                        <Route path="/app/agent-payments" element={<AgentPayments />} />
+                        <Route path="/app/proof/:id" element={<ProtectedRoute><ProofReport /></ProtectedRoute>} />
                         <Route path="/app/contracts" element={<ContractEventsEDA />} />
                         <Route path="/app/query" element={<QueryEditor />} />
                         <Route path="/app/explorer" element={<DataExplorerPage />} />

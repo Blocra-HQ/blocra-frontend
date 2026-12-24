@@ -79,6 +79,36 @@ interface RawReport {
   revoked: boolean;
 }
 
+function fromRaw(raw: RawReport): PublishedReport {
+  return {
+    id: Number(raw.id),
+    author: raw.author,
+    reportHash: toHex(new Uint8Array(raw.report_hash)),
+    title: raw.title,
+    chain: raw.chain,
+    subject: raw.subject,
+    uri: raw.uri ?? null,
+    publishedAt: new Date(Number(raw.published_at) * 1000),
+    revoked: raw.revoked,
+  };
+}
+
+/** How many reports the registry holds (ids run 1..count). */
+export async function reportCount(): Promise<number> {
+  return Number(await readContract<bigint>(REPORT_REGISTRY_ID, "get_report_count", [], ERRORS));
+}
+
+/** Up to 50 reports with ids `start..start+limit-1`. */
+export async function listReports(start: number, limit = 50): Promise<PublishedReport[]> {
+  const raw = await readContract<RawReport[]>(
+    REPORT_REGISTRY_ID,
+    "get_reports",
+    [nativeToScVal(BigInt(start), { type: "u64" }), nativeToScVal(Math.min(50, limit), { type: "u32" })],
+    ERRORS,
+  );
+  return (raw ?? []).map(fromRaw);
+}
+
 /** Looks a file up by its hash; null if it was never published. */
 export async function findReport(file: Blob): Promise<{ hash: string; report: PublishedReport | null }> {
   const digest = await sha256(file);
@@ -89,18 +119,5 @@ export async function findReport(file: Blob): Promise<{ hash: string; report: Pu
     ERRORS,
   );
   if (!raw) return { hash: toHex(digest), report: null };
-  return {
-    hash: toHex(digest),
-    report: {
-      id: Number(raw.id),
-      author: raw.author,
-      reportHash: toHex(new Uint8Array(raw.report_hash)),
-      title: raw.title,
-      chain: raw.chain,
-      subject: raw.subject,
-      uri: raw.uri ?? null,
-      publishedAt: new Date(Number(raw.published_at) * 1000),
-      revoked: raw.revoked,
-    },
-  };
+  return { hash: toHex(digest), report: fromRaw(raw) };
 }
