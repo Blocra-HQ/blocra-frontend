@@ -23,6 +23,7 @@ import NotFound from "./pages/NotFound";
 const Index = lazy(() => import("./pages/Index"));
 const Overview = lazy(() => import("./pages/Overview"));
 const Upcoming = lazy(() => import("./pages/Upcoming"));
+const ProjectsPage = lazy(() => import("./pages/projects/ProjectsPage"));
 const ContractEventsEDA = lazy(() => import("./pages/ContractEventsEDA"));
 const QueryEditor = lazy(() => import("./pages/QueryEditor"));
 const Docs = lazy(() => import("./pages/Docs"));
@@ -95,7 +96,7 @@ const App = () => (
 
                         {/* The app */}
                         <Route path="/app" element={<ProtectedRoute><Overview /></ProtectedRoute>} />
-                        <Route path="/app/projects/*" element={<ProtectedRoute><Upcoming title="Projects" subtitle="Contracts, assets and your own data sources" body="Group a contract or asset with your own API, database or event stream, prove you own it, and reconcile the two in every report." /></ProtectedRoute>} />
+                        <Route path="/app/projects/*" element={<ProtectedRoute><ProjectsPage /></ProtectedRoute>} />
                         <Route path="/app/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
                         <Route path="/app/network" element={<Index />} />
                         <Route path="/app/agent-payments" element={<AgentPayments />} />
