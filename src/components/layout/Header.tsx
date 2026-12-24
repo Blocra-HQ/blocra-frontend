@@ -89,7 +89,7 @@ export function Header({ title, subtitle }: HeaderProps) {
             <span className="flex items-center gap-2">
               <Search className="h-4 w-4" /> Search…
             </span>
-            <kbd className="rounded border bg-muted px-1.5 text-[10px] font-medium">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+            <kbd className="rounded border bg-muted px-1.5 text-[10px] font-medium text-foreground">{isMac ? "⌘K" : "Ctrl K"}</kbd>
           </Button>
           <Button variant="ghost" size="icon" className="md:hidden" onClick={openCommandPalette} aria-label="Search">
             <Search className="h-5 w-5" />

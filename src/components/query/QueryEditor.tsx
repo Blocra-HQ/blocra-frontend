@@ -105,7 +105,7 @@ function SchemaPanel({ schema, error, onInsert }: { schema: QuerySchema | null; 
                   <div key={c.name} className="text-xs">
                     <button
                       type="button"
-                      className="font-mono text-primary hover:underline"
+                      className="font-mono text-link hover:underline"
                       title="Insert into the editor"
                       onClick={() => onInsert(c.name)}
                     >

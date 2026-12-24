@@ -157,10 +157,12 @@ const GROUPS: { name: string; blurb: string; endpoints: Endpoint[] }[] = [
 ];
 
 const METHOD_STYLE: Record<Method, string> = {
-  GET: "bg-sys-blue/15 text-sys-blue",
-  POST: "bg-sys-green/15 text-sys-green",
-  PUT: "bg-sys-orange/15 text-sys-orange",
-  DELETE: "bg-sys-red/15 text-sys-red",
+  // Coloured fill and ring, text in the foreground colour, so every badge
+  // passes AA contrast in both themes.
+  GET: "bg-sys-blue/15 text-foreground ring-1 ring-inset ring-sys-blue/50",
+  POST: "bg-sys-green/15 text-foreground ring-1 ring-inset ring-sys-green/50",
+  PUT: "bg-sys-orange/15 text-foreground ring-1 ring-inset ring-sys-orange/50",
+  DELETE: "bg-sys-red/15 text-foreground ring-1 ring-inset ring-sys-red/50",
 };
 
 // Absolute, so the curl examples run as pasted (the app itself calls

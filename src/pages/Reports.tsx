@@ -85,6 +85,7 @@ export default function Reports() {
   const draftError = periodError(draft);
   const [subjectId, setSubjectId] = useState(initialSubject);
   const [relayersText, setRelayersText] = useState(params.get("relayers") ?? "");
+  const [showRelayers, setShowRelayers] = useState(!!params.get("relayers"));
 
   const [subjects, setSubjects] = useState<ReportSubject[]>([]);
   const [subjectsState, setSubjectsState] = useState<{ loading: boolean; error: string | null }>({ loading: false, error: null });
@@ -438,9 +439,15 @@ export default function Reports() {
                 />
               </div>
               {kind === "contract" && (
-                <details className="group rounded-lg border px-3 py-2 text-sm" open={!!relayersText}>
+                <details
+                  className="group rounded-lg border px-3 py-2 text-sm"
+                  open={showRelayers}
+                  onToggle={(e) => setShowRelayers((e.currentTarget as HTMLDetailsElement).open)}
+                >
                   <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">Advanced: declared relayers</summary>
-                  <div className="mt-2 space-y-1.5">
+                  {/* Rendered only while open: a closed <details> still lays out its
+                      children in some browsers, and the hidden text sat over the button. */}
+                  {showRelayers && <div className="mt-2 space-y-1.5">
                     <Input
                       value={relayersText}
                       onChange={(e) => setRelayersText(e.target.value)}
@@ -452,7 +459,7 @@ export default function Reports() {
                       Only relayers that sign everything themselves (like the CLI's <span className="font-mono">--relayer</span>); users who sign
                       their own authorization are found automatically.
                     </p>
-                  </div>
+                  </div>}
                 </details>
               )}
               <Button type="submit" className="w-full" disabled={!subjectId.trim() || loading}>

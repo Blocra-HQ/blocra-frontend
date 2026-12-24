@@ -420,3 +420,33 @@ html.reduce-motion *::after {
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
 }
+
+/* Touch targets: on phone and tablet widths every control is at least 44 by
+   44 px (Apple HIG, WCAG 2.5.5). Links inside running text keep their line
+   height (the WCAG inline exception). Checkboxes, radios and switches keep
+   their drawn size; their labels carry the tap area. */
+@media (max-width: 1023px) {
+  button:not([role="checkbox"]):not([role="radio"]):not([role="switch"]),
+  [role="button"],
+  [role="tab"],
+  select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]) {
+    min-height: 44px;
+  }
+  button:not([role="checkbox"]):not([role="radio"]):not([role="switch"]),
+  [role="button"],
+  [role="tab"] {
+    min-width: 44px;
+  }
+  [role="tablist"] {
+    height: auto;
+  }
+  a[href]:not(p a):not(li a):not(td a):not(.prose a) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  a[href]:not(p a):not(li a):not(td a):not(.prose a):not([class*="flex"]):not([class*="block"]):not([class*="grid"]) {
+    display: inline-flex;
+    align-items: center;
+  }
+}
