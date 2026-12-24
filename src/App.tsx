@@ -94,19 +94,20 @@ const App = () => (
                         <Route path="/verified" element={<VerifiedReports />} />
                         <Route path="/r/:token" element={<ProofReport />} />
 
-                        {/* The app */}
-                        <Route path="/app" element={<ProtectedRoute><Overview /></ProtectedRoute>} />
+                        {/* The app: open to everyone; only personal pages (projects, your
+                            Proof Reports, settings, profile, admin) need an account */}
+                        <Route path="/app" element={<Overview />} />
                         <Route path="/app/projects/*" element={<ProtectedRoute><ProjectsPage /></ProtectedRoute>} />
-                        <Route path="/app/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
+                        <Route path="/app/reports" element={<Reports />} />
                         <Route path="/app/network" element={<Index />} />
                         <Route path="/app/agent-payments" element={<AgentPayments />} />
                         <Route path="/app/proof/:id" element={<ProtectedRoute><ProofReport /></ProtectedRoute>} />
                         <Route path="/app/contracts" element={<ContractEventsEDA />} />
                         <Route path="/app/query" element={<QueryEditor />} />
                         <Route path="/app/explorer" element={<DataExplorerPage />} />
-                        <Route path="/app/builder" element={<ProtectedRoute><DashboardBuilder /></ProtectedRoute>} />
-                        <Route path="/app/library/:type" element={<ProtectedRoute><LibraryPage /></ProtectedRoute>} />
-                        <Route path="/app/library" element={<ProtectedRoute><LibraryPage /></ProtectedRoute>} />
+                        <Route path="/app/builder" element={<DashboardBuilder />} />
+                        <Route path="/app/library/:type" element={<LibraryPage />} />
+                        <Route path="/app/library" element={<LibraryPage />} />
                         <Route path="/app/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
                         <Route path="/app/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                         <Route path="/app/admin" element={<ProtectedRoute admin><AdminDashboard /></ProtectedRoute>} />

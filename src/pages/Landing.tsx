@@ -148,9 +148,9 @@ export default function Landing() {
           <nav className="flex items-center gap-1 text-[14px]" aria-label="Site">
             <Link to="/verified" className="hidden rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground sm:block">Verified Reports</Link>
             <Link to="/book" className="hidden rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground sm:block">The Book</Link>
-            <Link to="/app/network" className="rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground">Open app</Link>
+            <Link to="/auth?next=/app" className="rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground">Sign in</Link>
             <Button asChild size="sm" className="ml-1">
-              <Link to="/auth?next=/app">Sign in</Link>
+              <Link to="/app">Open app</Link>
             </Button>
           </nav>
         </div>
@@ -166,14 +166,15 @@ export default function Landing() {
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
           <Button asChild size="lg" className="w-full max-w-[16rem] sm:w-auto">
-            <Link to="/app/network">
-              Explore live data <ArrowRight className="ml-1 h-4 w-4" />
+            <Link to="/app">
+              Explore the app <ArrowRight className="ml-1 h-4 w-4" />
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline" className="w-full max-w-[16rem] sm:w-auto">
-            <Link to="/auth?next=/app">Sign in</Link>
+            <Link to="/book">Read the Book</Link>
           </Button>
         </div>
+        <p className="mt-3 text-small text-muted-foreground">No account needed to explore.</p>
         {ledgers && <LivePanel ledgers={ledgers} />}
       </section>
 
@@ -227,13 +228,16 @@ export default function Landing() {
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-20 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 id="cta" className="text-[1.75rem] font-semibold tracking-tight">Start with your own contract.</h2>
-            <p className="mt-2 max-w-lg text-[15px] text-muted-foreground">Free while in beta. Browsing and querying never need an account; projects and reports do.</p>
+            <p className="mt-2 max-w-lg text-[15px] text-muted-foreground">Free while in beta. Exploring, analysing contracts, queries and traction reports never need an account; sign in when you want to save projects and Proof Reports.</p>
           </div>
-          <Button asChild size="lg">
-            <Link to="/auth?next=/app">
-              Sign in with Google or GitHub <ArrowRight className="ml-1 h-4 w-4" />
-            </Link>
-          </Button>
+          <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
+            <Button asChild size="lg">
+              <Link to="/app/contracts">
+                Analyse a contract <ArrowRight className="ml-1 h-4 w-4" />
+              </Link>
+            </Button>
+            <Link to="/auth?next=/app" className="px-3 py-2 text-[15px] text-muted-foreground hover:text-foreground">or sign in</Link>
+          </div>
         </div>
       </section>
 

@@ -49,7 +49,7 @@ export default function Overview() {
   const fee = last?.stats?.avg_fee ? Number(last.stats.avg_fee) : null;
 
   return (
-    <Page title={user?.displayName ? `Welcome back, ${user.displayName.split(" ")[0]}` : "Overview"} subtitle="Your projects and the network right now">
+    <Page title={user?.displayName ? `Welcome back, ${user.displayName.split(" ")[0]}` : "Overview"} subtitle={user ? "Your projects and the network right now" : "The network right now, and where to start"}>
       <section aria-labelledby="net" className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="net" className="text-h2">
@@ -82,12 +82,16 @@ export default function Overview() {
         </div>
         <EmptyState
           icon={FolderKanban}
-          title="No projects yet"
-          body="A project groups a contract or asset with your own data sources, so its reports can line on-chain figures up with yours."
+          title={user ? "No projects yet" : "Projects are saved to an account"}
+          body={
+            user
+              ? "A project groups a contract or asset with your own data sources, so its reports can line on-chain figures up with yours."
+              : "Everything else here works without one. When you want reports that line your own data up with on-chain figures, sign in and create a project."
+          }
           action={
-            <Button asChild>
-              <Link to="/app/projects">
-                Create a project <ArrowRight className="ml-2 h-4 w-4" />
+            <Button asChild variant={user ? "default" : "outline"}>
+              <Link to={user ? "/app/projects" : "/auth?next=%2Fapp%2Fprojects"}>
+                {user ? "Create a project" : "Sign in to create a project"} <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
           }
