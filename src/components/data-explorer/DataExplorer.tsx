@@ -3,7 +3,7 @@
 // generated client-side: an empty store shows an empty table.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Database, RefreshCw, Search, ChevronLeft, ChevronRight, AlertTriangle } from "lucide-react";
+import { RefreshCw, Search, ChevronLeft, ChevronRight, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -151,17 +151,8 @@ LIMIT ${PAGE_SIZE} OFFSET ${page * PAGE_SIZE};`;
   const rows = result?.rows ?? [];
 
   return (
-    <div className="p-4 sm:p-6 space-y-4 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Database className="h-6 w-6 text-primary" />
-            Data Explorer
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            The blocks, transactions and operations stored in BlocRA's analytics database, newest first.
-          </p>
-        </div>
+    <div className="space-y-4">
+      <div className="flex justify-end">
         <Button variant="outline" size="sm" onClick={() => load()} disabled={loading}>
           <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
           Refresh

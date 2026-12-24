@@ -36,6 +36,8 @@ jobs:
       # path missing from src/book/generated/api.json (npm run gen:book-api).
       - name: Book links
         run: npm run check:book
+      - name: Layout check (pages fill the width)
+        run: npm run check:layout
       # The app calls its own origin (/api is proxied), so the build needs no
       # backend URL.
       - run: npm run build

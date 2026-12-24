@@ -1,9 +1,10 @@
 import { DataExplorer } from "@/components/data-explorer/DataExplorer";
+import { Page } from "@/components/layout/Page";
 
 export default function DataExplorerPage() {
   return (
-    <div className="h-full">
+    <Page title="Data Explorer" subtitle="The blocks, transactions and operations BlocRA stores, newest first">
       <DataExplorer />
-    </div>
+    </Page>
   );
 }

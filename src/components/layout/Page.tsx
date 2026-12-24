@@ -1,6 +1,7 @@
 // The frame every app page uses: the header, then the content with the same
-// padding, width and entrance animation everywhere, so pages fill the space
-// consistently on desktop and mobile.
+// padding and entrance animation everywhere. Content always fills the width
+// beside the sidebar: pages must not centre themselves in a narrower box
+// (enforced by scripts/check-layout.mjs in CI).
 import type { ReactNode } from "react";
 import { Info, X } from "lucide-react";
 import { Header } from "@/components/layout/Header";
@@ -25,8 +26,8 @@ export function Page({
       <Header title={title} subtitle={subtitle} />
       <main
         className={cn(
-          "page-content mx-auto w-full max-w-[1600px] flex flex-col animate-fade-up print:p-0 print:max-w-none",
-          compact ? "gap-3 px-3 py-3 sm:px-4 sm:py-4" : "gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6 lg:px-8",
+          "page-content w-full flex flex-col animate-fade-up print:p-0",
+          compact ? "gap-3 px-3 py-3 sm:px-4 sm:py-4" : "gap-4 px-4 py-4 sm:gap-6 sm:px-5 sm:py-5",
           className,
         )}
       >

@@ -1175,7 +1175,7 @@ export default function ContractEventsEDA() {
           <div className="space-y-3">
             {/* Dependency Graph */}
             {dependencyGraph && dependencyGraph.nodes.length > 1 && (
-              <div className="max-w-6xl mx-auto">
+              <div>
                 <DependencyGraph
                   nodes={dependencyGraph.nodes}
                   edges={dependencyGraph.edges}
@@ -1228,7 +1228,7 @@ export default function ContractEventsEDA() {
               </Button>
             </section>
             ) : (
-            <Card className="glass max-w-6xl mx-auto">
+            <Card className="glass">
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
                   <Bot className="h-5 w-5 text-muted-foreground" />

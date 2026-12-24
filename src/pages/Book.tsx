@@ -256,8 +256,10 @@ function ChapterView({ chapter, read, markRead }: { chapter: Chapter; read: stri
     return () => io.disconnect();
   }, [chapter.slug, read, markRead]);
 
+  const sections = chapter.sections.filter((s) => s.id);
   return (
-    <article className="mx-auto w-full max-w-[70ch] min-w-0">
+    <div className="min-w-0 xl:grid xl:grid-cols-[minmax(0,72ch)_220px] xl:gap-12">
+    <article className="w-full max-w-[72ch] min-w-0">
       <div className="fixed inset-x-0 top-0 z-50 h-0.5" aria-hidden="true">
         <div className="h-full bg-sys-blue" style={{ width: `${scrolled * 100}%` }} />
       </div>
@@ -272,7 +274,7 @@ function ChapterView({ chapter, read, markRead }: { chapter: Chapter; read: stri
         </p>
       </header>
       {chapter.sections.length > 3 && (
-        <nav aria-label="In this chapter" className="mt-5 rounded-xl bg-foreground/[0.03] p-4 text-sm">
+        <nav aria-label="In this chapter" className="mt-5 rounded-xl xl:hidden bg-foreground/[0.03] p-4 text-sm">
           <p className="font-semibold text-foreground">In this chapter</p>
           <ul className="mt-2 grid gap-1 sm:grid-cols-2">
             {chapter.sections.filter((s) => s.id).map((s) => (
@@ -307,21 +309,36 @@ function ChapterView({ chapter, read, markRead }: { chapter: Chapter; read: stri
         )}
       </nav>
     </article>
+    {sections.length > 1 && (
+      <aside aria-label="On this page" className="hidden xl:block">
+        <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto text-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">On this page</p>
+          <ul className="mt-3 space-y-2 border-l border-foreground/[0.08]">
+            {sections.map((s) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`} className="-ml-px block border-l border-transparent pl-3 text-muted-foreground hover:border-foreground/40 hover:text-foreground">{s.title}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+    )}
+    </div>
   );
 }
 
 function Cover({ read }: { read: string[] }) {
   const nextUp = CHAPTERS.find((c) => !read.includes(c.slug)) ?? CHAPTERS[0];
   return (
-    <div className="mx-auto w-full max-w-[70ch] min-w-0 space-y-8">
+    <div className="w-full max-w-6xl min-w-0 space-y-8">
       <header className="space-y-3">
         <h1 className="text-3xl font-bold tracking-tight text-foreground">The BlocRA Book</h1>
-        <p className="text-base leading-relaxed text-muted-foreground">
+        <p className="max-w-[75ch] text-base leading-relaxed text-muted-foreground">
           Twenty chapters to read in an afternoon, with every example to try: what Stellar is, how BlocRA turns its ledgers into evidence you can check,
           and how to use it in your own work, from a first query to a signed report.
         </p>
         <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-          <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> About {Math.round(TOTAL_MINUTES / 6) / 10} hours</span>
+          <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> About {TOTAL_MINUTES} min</span>
           <Link
             to={`/book/${nextUp.slug}`}
             className="inline-flex items-center gap-1.5 rounded-lg bg-sys-blue px-3 py-1.5 font-medium text-white hover:opacity-90"
@@ -333,7 +350,7 @@ function Cover({ read }: { read: string[] }) {
       {PARTS.map((part, pi) => (
         <section key={part} aria-labelledby={`part-${pi}`} className="space-y-3">
           <h2 id={`part-${pi}`} className="text-lg font-semibold text-foreground">Part {pi + 1}: {part}</h2>
-          <ol className="grid gap-2">
+          <ol className="grid gap-2 xl:grid-cols-2">
             {CHAPTERS.filter((c) => c.part === part).map((c) => (
               <li key={c.slug}>
                 <Link to={`/book/${c.slug}`} className="glass glass-hover flex items-start gap-3 rounded-xl p-3">
@@ -378,7 +395,7 @@ export default function Book() {
 
   return (
     <Page title="The Book" subtitle="Stellar, BlocRA and how to use them">
-      <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
+      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
         <Sidebar current={chapter?.slug} read={read} />
         {chapter ? <ChapterView key={chapter.slug} chapter={chapter} read={read} markRead={markRead} /> : <Cover read={read} />}
       </div>
