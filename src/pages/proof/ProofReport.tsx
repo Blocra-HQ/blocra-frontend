@@ -48,6 +48,17 @@ function chartsOf(s: Report["sections"][number]): ChartSpec[] {
   return [...(s.chart ? [s.chart] : []), ...(s.charts ?? [])];
 }
 
+/**
+ * The cover bar: days BlocRA holds out of the days in the period (both from
+ * the backend). coverage.pct is completeness inside the collected span, which
+ * reads as "full" even when only one day is held, so it is not used here.
+ */
+function coverageOfPeriod(r: Report): number | null | undefined {
+  const { days_collected: held, days_in_period: total } = r.coverage;
+  if (typeof held === "number" && typeof total === "number" && total > 0) return (held / total) * 100;
+  return r.coverage.pct;
+}
+
 /** Wide charts (series, tables, heatmaps) take the full row. */
 const WIDE = new Set(["line", "area", "bar", "stacked_bar", "comparison", "small_multiples", "heatmap", "table", "waterfall"]);
 
@@ -122,8 +133,9 @@ export default function ProofReport() {
           }))}
           published={r.publication ? { txHash: r.publication.tx_hash, href: `${EXPLORER_BASE}/tx/${r.publication.tx_hash}` } : null}
           ownerVerified={r.cover.owner_verified}
-          coveragePct={r.coverage.pct}
+          coveragePct={coverageOfPeriod(r)}
           coverageCaption={r.coverage.caption}
+          coverageShowPct={!r.coverage.caption}
           logo={r.project.logo_url ? <img src={r.project.logo_url} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" /> : undefined}
         />
 

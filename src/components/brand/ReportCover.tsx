@@ -24,6 +24,7 @@ export function ReportCover({
   ownerVerified,
   coveragePct,
   coverageCaption,
+  coverageShowPct = true,
   logo,
   extra,
 }: {
@@ -38,6 +39,8 @@ export function ReportCover({
   ownerVerified?: boolean;
   coveragePct?: number | null;
   coverageCaption?: string;
+  /** False when the caption already says how much is covered. */
+  coverageShowPct?: boolean;
   logo?: ReactNode;
   extra?: ReactNode;
 }) {
@@ -77,7 +80,7 @@ export function ReportCover({
         ))}
       </div>
 
-      <CoverageBar pct={coveragePct} caption={coverageCaption} />
+      <CoverageBar pct={coveragePct} caption={coverageCaption} showPct={coverageShowPct} />
       {extra}
     </section>
   );

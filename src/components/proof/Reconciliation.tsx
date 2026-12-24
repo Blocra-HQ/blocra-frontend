@@ -29,7 +29,7 @@ export function Reconciliation({ recon }: { recon: Recon }) {
       <ChartSpecView spec={recon.waterfall} height={240} onSelect={select} selected={bucket} />
       {recon.narrative && <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">{recon.narrative}</p>}
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
         {recon.buckets.map((b) => (
           <button
             key={b.key}
