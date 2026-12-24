@@ -128,7 +128,7 @@ function SmallMultiplesView({ spec }: { spec: SmallMultiplesChart }) {
               <span className="text-[13px] font-medium tabular-nums">{last ? fmtValue(last[p.field] as number, p.format, p.unit) : DASH}</span>
             </div>
             <Plot height={110} ready={spec.data.length > 0} empty="No data">
-              <AreaChart data={spec.data} margin={{ top: 4, right: 4, bottom: 0, left: -24 }}>
+              <AreaChart data={spec.data} margin={{ top: 4, right: 4, bottom: 0, left: -12 }}>
                 <CartesianGrid {...GRID} />
                 <XAxis dataKey={spec.x.field} {...xProps} minTickGap={60} />
                 <YAxis {...Y_AXIS} tickCount={3} />

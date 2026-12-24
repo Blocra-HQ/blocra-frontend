@@ -10,6 +10,11 @@ import { cn } from "@/lib/utils";
 
 const PAGE = 50;
 
+/** "USDC:GBBD…" → "USDC"; "native" → "XLM". The issuer is on the transaction page. */
+const assetCode = (a: string) => (a === "native" ? "XLM" : a.split(":")[0]);
+/** "12.0000000" → "12". */
+const trimAmount = (a: string) => (a.includes(".") ? a.replace(/\.?0+$/, "") : a);
+
 export function Reconciliation({ recon }: { recon: Recon }) {
   const [bucket, setBucket] = useState<string | null>(null);
   const [shown, setShown] = useState(PAGE);
@@ -80,7 +85,7 @@ export function Reconciliation({ recon }: { recon: Recon }) {
                         DASH
                       )}
                     </td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{r.amount ? `${r.amount}${r.asset ? ` ${r.asset}` : ""}` : DASH}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{r.amount ? `${trimAmount(r.amount)}${r.asset ? ` ${assetCode(r.asset)}` : ""}` : DASH}</td>
                     <td className="px-3 py-1.5 text-right tabular-nums text-muted-foreground">{r.occurred_at ? r.occurred_at.replace("T", " ").slice(0, 19) : DASH}</td>
                   </tr>
                 ))}

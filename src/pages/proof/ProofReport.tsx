@@ -22,9 +22,15 @@ type Load = { state: "loading" } | { state: "error"; message: string; status?: n
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** The exact bytes that are hashed for the registry: the JSON download. */
-function reportBlob(report: Report): Blob {
-  return new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+/**
+ * The JSON download: the signed envelope `{report_json, attestation}`, which
+ * `blocra verify` and /verify check. Its sha256 is what gets published to the
+ * registry, so the downloaded file and the on-chain hash always match.
+ * Null for an unsigned report (nothing verifiable to download).
+ */
+function reportBlob(report: Report): Blob | null {
+  if (!report.signed) return null;
+  return new Blob([JSON.stringify(report.signed, null, 2)], { type: "application/json" });
 }
 
 function download(blob: Blob, name: string) {
@@ -121,7 +127,7 @@ export default function ProofReport() {
           logo={r.project.logo_url ? <img src={r.project.logo_url} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" /> : undefined}
         />
 
-        {r.sections.map((s) => {
+        {r.sections.filter((s) => !(s.id === "reconciliation" && r.reconciliation)).map((s) => {
           const charts = chartsOf(s);
           // Narrow charts pair up; one left without a partner takes the full row.
           let narrowRun = 0;
@@ -255,7 +261,11 @@ function Actions({ report, docRef, fileBase }: { report: Report; docRef: React.R
   const png = () => run("png", async () => {
     if (docRef.current) await exportElementAsPng(docRef.current, exportFileName(fileBase, "png"));
   });
-  const json = () => run("json", async () => download(reportBlob(report), exportFileName(fileBase, "json")));
+  const json = () => run("json", async () => {
+    const blob = reportBlob(report);
+    if (!blob) throw new Error("This report is unsigned, so there is no signed file to download.");
+    download(blob, exportFileName(fileBase, "json"));
+  });
   const pdf = () => run("pdf", async () => window.print());
   const makeShare = () => run("share", async () => {
     const link = await apiClient.post<ShareLink>(`/proof-reports/${encodeURIComponent(report.id)}/share`, { expires_in_days: 30 });
@@ -275,15 +285,19 @@ function Actions({ report, docRef, fileBase }: { report: Report; docRef: React.R
   });
   const publish = () => run("publish", async () => {
     const { publishReport } = await import("@/integrations/report-registry");
+    const file = reportBlob(report);
+    if (!file) throw new Error("Only a signed report can be published.");
     const author = address || (await connectWallet());
     const res = await publishReport({
       author,
-      file: reportBlob(report),
+      file,
       title: `${report.project.name} ${report.period.label}`.slice(0, 120),
       chain: "stellar",
       subject: (report.subject?.id ?? String(report.project.id)).slice(0, 128),
     });
-    await apiClient.post(`/proof-reports/${encodeURIComponent(report.id)}/publication`, { tx_hash: res.txHash, registry_id: res.id, author }).catch(() => undefined);
+    await apiClient
+      .post(`/proof-reports/${encodeURIComponent(report.id)}/publication`, { tx_hash: res.txHash, registry_id: res.id, author, network: report.network ?? "testnet" })
+      .catch(() => undefined);
     setMsg({
       kind: "ok",
       text: (
@@ -307,10 +321,10 @@ function Actions({ report, docRef, fileBase }: { report: Report; docRef: React.R
       <div className="flex flex-wrap gap-2">
         {btn("pdf", "PDF", FileText, pdf)}
         {btn("png", "PNG", ImageIcon, png)}
-        {btn("json", "JSON", FileJson, json)}
+        {btn("json", "Signed JSON", FileJson, json, !report.signed)}
         {share ? btn("revoke", "Revoke link", Link2, revokeShare) : btn("share", "Share link", Link2, makeShare)}
         {btn("email-open", "Email", Mail, () => setEmailOpen((o) => !o))}
-        {!report.publication && btn("publish", "Publish on-chain", Upload, publish, !report.attestation)}
+        {!report.publication && btn("publish", "Publish on-chain", Upload, publish, !report.signed)}
       </div>
       {share && (
         <p className="flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
@@ -332,7 +346,7 @@ function Actions({ report, docRef, fileBase }: { report: Report; docRef: React.R
           </Button>
         </form>
       )}
-      {!report.publication && !report.attestation && (
+      {!report.publication && !report.signed && (
         <p className="text-[12px] text-muted-foreground">Publishing needs a signed report; this server has no signing key set.</p>
       )}
       {msg && <p className={msg.kind === "err" ? "text-[12px] text-destructive" : "text-[12px] text-sys-green"}>{msg.text}</p>}

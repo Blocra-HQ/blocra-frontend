@@ -25,6 +25,11 @@ export interface AgentSummary {
   volume_change_pct?: number | null;
   last_snapshot?: string | null;
   network?: string;
+  from_day?: string;
+  to_day?: string;
+  /** What the figures do and don't include. */
+  notes?: string[];
+  coverage?: { ledgers_scanned: number; ledgers_in_range: number; first_ledger?: number | null; last_ledger?: number | null };
 }
 
 export interface AgentDay {
@@ -76,7 +81,7 @@ export default function AgentPayments() {
       .then(([summary, daily, facilitators, snapshots]) => live && setLoad({ state: "ready", data: { summary, daily, facilitators, snapshots } }))
       .catch((e) => {
         if (!live) return;
-        if (e instanceof ApiError && (e.status === 404 || e.status === 501)) setLoad({ state: "unavailable" });
+        if (e instanceof ApiError && (e.status === 404 || e.status === 501 || e.status === 503)) setLoad({ state: "unavailable" });
         else setLoad({ state: "error", message: e instanceof Error ? e.message : String(e) });
       });
     return () => {
@@ -144,7 +149,16 @@ function Body({ data }: { data: Data }) {
       <EmptyState
         icon={Bot}
         title="No agent payments in this window"
-        body={s.last_snapshot ? `Last snapshot: ${s.last_snapshot}. Try a longer window.` : "No daily snapshot has been taken yet; the first one is written after the next UTC midnight."}
+        body={
+          <>
+            {s.last_snapshot ? `Last snapshot: ${s.last_snapshot}. Try a longer window.` : "No daily snapshot has been taken yet; the first one is written after the next UTC midnight."}
+            {s.notes?.length ? (
+              <span className="mt-3 block space-y-1 text-left text-[12px]">
+                {s.notes.map((n) => <span key={n} className="block">• {n}</span>)}
+              </span>
+            ) : null}
+          </>
+        }
       />
     );
   }
@@ -249,6 +263,20 @@ function Body({ data }: { data: Data }) {
           </AreaChart>
         </Plot>
       </Visual>
+
+      {(s.notes?.length || s.coverage) && (
+        <Visual title="What these figures count" description={s.from_day && s.to_day ? `${s.from_day} – ${s.to_day} (UTC)${s.network ? ` · ${s.network}` : ""}` : undefined}>
+          <ul className="list-disc space-y-1 pl-5 text-[13px] text-muted-foreground">
+            {s.coverage && s.coverage.ledgers_in_range > 0 && (
+              <li>
+                Ledgers read: {s.coverage.ledgers_scanned.toLocaleString()} of {s.coverage.ledgers_in_range.toLocaleString()} in range
+                {s.coverage.first_ledger && s.coverage.last_ledger ? ` (${s.coverage.first_ledger.toLocaleString()}–${s.coverage.last_ledger.toLocaleString()})` : ""}.
+              </li>
+            )}
+            {s.notes?.map((n) => <li key={n}>{n}</li>)}
+          </ul>
+        </Visual>
+      )}
 
       <Visual title="Facilitators" description="Ranked by volume in this window">
         <DataTable columns={fcols} rows={facilitators} rowKey={(f) => `${f.name}-${f.address ?? f.protocol}`} empty="No facilitators seen in this window." caption="Facilitators" />
