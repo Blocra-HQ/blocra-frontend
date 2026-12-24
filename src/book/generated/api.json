@@ -1,0 +1,350 @@
+{
+  "version": "1.0.0",
+  "title": "BlocRA API",
+  "tags": {
+    "health": "Liveness",
+    "auth": "Sign-in state",
+    "query": "Read-only SQL over stored on-chain data",
+    "reports": "Traction reports and their signatures",
+    "contracts": "Smart contract interfaces, calls, events and activity",
+    "network": "Stored ledgers",
+    "admin": "Admins only"
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/admin/signups",
+      "tag": "admin",
+      "summary": "where sign-ups come from.",
+      "auth": true,
+      "params": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "tag": "auth",
+      "summary": "Signed out is a normal state, not an error: `data` is null (so browsers\ndon't log a failed request on every visit).",
+      "auth": false,
+      "params": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/providers",
+      "tag": "auth",
+      "summary": "Which sign-in providers this server has credentials for.",
+      "auth": false,
+      "params": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/contracts/{id}/activity",
+      "tag": "contracts",
+      "summary": "",
+      "auth": false,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Contract id (`C...`)"
+        },
+        {
+          "name": "days",
+          "in": "query",
+          "required": false,
+          "description": "Legacy: the last N days (same as range=Nd)."
+        },
+        {
+          "name": "range",
+          "in": "query",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "from",
+          "in": "query",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "interval",
+          "in": "query",
+          "required": false,
+          "description": "hour or day (default: hour for recent frames up to 72h)."
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/contracts/{id}/calls",
+      "tag": "contracts",
+      "summary": "",
+      "auth": false,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Contract id (`C...`)"
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "How many to return, newest first (default 50)."
+        },
+        {
+          "name": "name",
+          "in": "query",
+          "required": false,
+          "description": "Events only: keep events with this name."
+        },
+        {
+          "name": "range",
+          "in": "query",
+          "required": false,
+          "description": "`1h`, `24h`, `7d`, `all`, ..."
+        },
+        {
+          "name": "from",
+          "in": "query",
+          "required": false,
+          "description": "Start date, `YYYY-MM-DD` (UTC)."
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": false,
+          "description": "End date, `YYYY-MM-DD` (UTC)."
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/contracts/{id}/events",
+      "tag": "contracts",
+      "summary": "",
+      "auth": false,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Contract id (`C...`)"
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "How many to return, newest first (default 50)."
+        },
+        {
+          "name": "name",
+          "in": "query",
+          "required": false,
+          "description": "Events only: keep events with this name."
+        },
+        {
+          "name": "range",
+          "in": "query",
+          "required": false,
+          "description": "`1h`, `24h`, `7d`, `all`, ..."
+        },
+        {
+          "name": "from",
+          "in": "query",
+          "required": false,
+          "description": "Start date, `YYYY-MM-DD` (UTC)."
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": false,
+          "description": "End date, `YYYY-MM-DD` (UTC)."
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/contracts/{id}/interface",
+      "tag": "contracts",
+      "summary": "",
+      "auth": false,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Contract id (`C...`)"
+        },
+        {
+          "name": "refresh",
+          "in": "query",
+          "required": false,
+          "description": "`true`: read the interface from the network now instead of the cached copy."
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "tag": "health",
+      "summary": "Liveness: always 200 while the process answers.",
+      "auth": false,
+      "params": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboards/history",
+      "tag": "network",
+      "summary": ": stored blocks, oldest first,\neach in the /stats response shape.",
+      "auth": false,
+      "params": [
+        {
+          "name": "chain",
+          "in": "query",
+          "required": false,
+          "description": "`stellar` (default); other chains only when enabled on this server."
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "How many blocks, 1 to 500 (default 60)."
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/query/run",
+      "tag": "query",
+      "summary": "{sql}: read-only SQL, at most 1000 rows.",
+      "auth": false,
+      "params": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/query/schema",
+      "tag": "query",
+      "summary": "tables, columns and how much data is stored.",
+      "auth": false,
+      "params": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/attestation/key",
+      "tag": "reports",
+      "summary": "the public key reports are signed with.\nThe public key reports are signed with.",
+      "auth": false,
+      "params": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/subjects",
+      "tag": "reports",
+      "summary": "",
+      "auth": false,
+      "params": [
+        {
+          "name": "kind",
+          "in": "query",
+          "required": false,
+          "description": "`contract` (default) or `asset`."
+        },
+        {
+          "name": "days",
+          "in": "query",
+          "required": false,
+          "description": "The last N days (1 to the report maximum). Give either `days`, `range` or `from`/`to`."
+        },
+        {
+          "name": "range",
+          "in": "query",
+          "required": false,
+          "description": "`today`, `7d`, `2w`, `1m`, `1y`, `all`, ..."
+        },
+        {
+          "name": "from",
+          "in": "query",
+          "required": false,
+          "description": "Start date, `YYYY-MM-DD` (UTC)."
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": false,
+          "description": "End date, `YYYY-MM-DD` (UTC); defaults to today."
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "How many to return (default 20)."
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/traction",
+      "tag": "reports",
+      "summary": "(or range=today|7d|2w|1m|1y|all, or from=YYYY-MM-DD[&to=YYYY-MM-DD] instead of days)",
+      "auth": false,
+      "params": [
+        {
+          "name": "subject",
+          "in": "query",
+          "required": true,
+          "description": "A contract id (`C...`), `XLM`, or an asset as `CODE:ISSUER`."
+        },
+        {
+          "name": "days",
+          "in": "query",
+          "required": false,
+          "description": "The last N days (1 to the report maximum). Give either `days`, `range` or `from`/`to`."
+        },
+        {
+          "name": "range",
+          "in": "query",
+          "required": false,
+          "description": "`today`, `7d`, `2w`, `1m`, `1y`, `all`, ..."
+        },
+        {
+          "name": "from",
+          "in": "query",
+          "required": false,
+          "description": "Start date, `YYYY-MM-DD` (UTC)."
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": false,
+          "description": "End date, `YYYY-MM-DD` (UTC); defaults to today."
+        },
+        {
+          "name": "chain",
+          "in": "query",
+          "required": false,
+          "description": "Only `stellar` today."
+        },
+        {
+          "name": "signed",
+          "in": "query",
+          "required": false,
+          "description": "`true`: return the report signed by this server (`signed`) instead of `report`."
+        },
+        {
+          "name": "relayers",
+          "in": "query",
+          "required": false,
+          "description": "Comma-separated relayer accounts the project runs."
+        }
+      ]
+    }
+  ]
+}

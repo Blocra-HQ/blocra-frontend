@@ -32,6 +32,10 @@ jobs:
         run: npx eslint .
       - name: Type-check
         run: npx tsc -p tsconfig.app.json --noEmit
+      # Fails if the Book links a page App.tsx doesn't route or names an API
+      # path missing from src/book/generated/api.json (npm run gen:book-api).
+      - name: Book links
+        run: npm run check:book
       # The app calls its own origin (/api is proxied), so the build needs no
       # backend URL.
       - run: npm run build

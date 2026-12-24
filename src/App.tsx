@@ -26,7 +26,7 @@ const Upcoming = lazy(() => import("./pages/Upcoming"));
 const ProjectsPage = lazy(() => import("./pages/projects/ProjectsPage"));
 const ContractEventsEDA = lazy(() => import("./pages/ContractEventsEDA"));
 const QueryEditor = lazy(() => import("./pages/QueryEditor"));
-const Docs = lazy(() => import("./pages/Docs"));
+const Book = lazy(() => import("./pages/Book"));
 const ApiReference = lazy(() => import("./pages/ApiReference"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Settings = lazy(() => import("./pages/Settings"));
@@ -89,7 +89,7 @@ const App = () => (
                         <Route path="/" element={<Landing />} />
                         <Route path="/auth" element={<Auth />} />
                         <Route path="/book/api" element={<ApiReference />} />
-                        <Route path="/book/*" element={<Docs />} />
+                        <Route path="/book/*" element={<Book />} />
                         <Route path="/verify" element={<VerifyReport />} />
                         <Route path="/verified" element={<VerifiedReports />} />
                         <Route path="/r/:token" element={<ProofReport />} />
