@@ -8,7 +8,9 @@
     "reports": "Traction reports and their signatures",
     "contracts": "Smart contract interfaces, calls, events and activity",
     "network": "Stored ledgers",
-    "admin": "Admins only"
+    "admin": "Admins only",
+    "projects": "Your projects, their data sources and API keys",
+    "public api": "For your servers and embeds: authenticate with a project API key"
   },
   "endpoints": [
     {
@@ -219,6 +221,275 @@
           "description": "How many blocks, 1 to 500 (default 60)."
         }
       ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "tag": "projects",
+      "summary": "List your projects.",
+      "auth": true,
+      "params": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects",
+      "tag": "projects",
+      "summary": "Create a project.",
+      "auth": true,
+      "params": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/projects/{id}",
+      "tag": "projects",
+      "summary": "Delete a project and everything in it: sources, their rows and events, keys and recipes.",
+      "auth": true,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/{id}",
+      "tag": "projects",
+      "summary": "One of your projects.",
+      "auth": true,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/projects/{id}",
+      "tag": "projects",
+      "summary": "Change a project's name, description, logo or repo. Send only the fields to change; null clears.",
+      "auth": true,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/{id}/keys",
+      "tag": "projects",
+      "summary": "A project's API keys (never the keys themselves).",
+      "auth": true,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/{id}/keys",
+      "tag": "projects",
+      "summary": "Create an API key. The key is in `token`, shown this once.",
+      "auth": true,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/projects/{id}/keys/{kid}",
+      "tag": "projects",
+      "summary": "Revoke an API key. Requests with it answer 401 from now on.",
+      "auth": true,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "kid",
+          "in": "path",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/{id}/sources",
+      "tag": "projects",
+      "summary": "A project's sources. Secrets are never included; `has_secret` says whether one is stored.",
+      "auth": true,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/{id}/sources",
+      "tag": "projects",
+      "summary": "Add a source. Settings are checked for shape here; connecting and testing is a separate step.",
+      "auth": true,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/projects/{id}/sources/{sid}",
+      "tag": "projects",
+      "summary": "Delete a source and all its data (uploaded rows, events, recipes).",
+      "auth": true,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "sid",
+          "in": "path",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/{id}/sources/{sid}",
+      "tag": "projects",
+      "summary": "One source.",
+      "auth": true,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "sid",
+          "in": "path",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/{id}/sources/{sid}/verify",
+      "tag": "projects",
+      "summary": "Finish owner verification.",
+      "auth": true,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "sid",
+          "in": "path",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/{id}/sources/{sid}/verify/challenge",
+      "tag": "projects",
+      "summary": "Start owner verification for a contract or asset source: returns the account that must sign and the message.",
+      "auth": true,
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "sid",
+          "in": "path",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/events",
+      "tag": "public api",
+      "summary": "Send events (scope `events:write`).",
+      "auth": true,
+      "params": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/metrics",
+      "tag": "public api",
+      "summary": "Event metrics (scope `metrics:read`): counts by name and by day (UTC), and amount sums by asset.",
+      "auth": true,
+      "params": [
+        {
+          "name": "from",
+          "in": "path",
+          "required": true,
+          "description": "Start: unix seconds, RFC 3339 or YYYY-MM-DD. Default: 30 days before `to`."
+        },
+        {
+          "name": "to",
+          "in": "path",
+          "required": true,
+          "description": "End (exclusive): unix seconds, RFC 3339 or YYYY-MM-DD. Default: now (inclusive)."
+        },
+        {
+          "name": "name",
+          "in": "path",
+          "required": true,
+          "description": "Only this event name."
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/project",
+      "tag": "public api",
+      "summary": "The key's project (any valid key): name, links and its public sources.",
+      "auth": true,
+      "params": []
     },
     {
       "method": "POST",

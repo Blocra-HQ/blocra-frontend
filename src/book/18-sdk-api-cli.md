@@ -35,7 +35,7 @@ curl "https://blocra-backend.onrender.com/api/reports/traction?subject=XLM&range
 ## API keys and the public API
 
 :::new New in this release
-Project API keys and the `/api/v1` endpoints are new, with projects.
+Project API keys and the public v1 endpoints are new, with projects.
 :::
 
 Each project can have API keys, created on its page and shown **once**:

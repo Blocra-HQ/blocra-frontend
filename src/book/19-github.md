@@ -15,7 +15,7 @@ Your repository is where a reviewer goes to judge whether a project is real. Blo
 GitHub sources are new, with projects.
 :::
 
-Add a `github` source to a project with `owner/repo`. BlocRA verifies it when your linked GitHub login is the owner or a collaborator of the repository, checked through GitHub's public API; it does not store a GitHub token for this. Sign in with GitHub (or link GitHub under Settings → Accounts) first.
+Add a `github` source to a project with `owner/repo`. BlocRA verifies it when your linked GitHub account is the repository's owner or a public member of the organisation that owns it, checked through GitHub's public API. It holds no GitHub token, so private memberships and collaborators don't count (chapter 8). Sign in with GitHub (or link GitHub under Settings → Accounts) first.
 
 ## Build provenance
 

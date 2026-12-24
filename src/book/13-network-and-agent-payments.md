@@ -46,7 +46,7 @@ LIMIT 20;
 ## Agent Payments
 
 :::new New in this release
-The [Agent Payments](/app/agent-payments) page is new. It is described here as designed.
+The [Agent Payments](/app/agent-payments) page is new. The page is in place; the service that collects agent payments on the server is being finished, and until it runs the page says so instead of showing figures.
 :::
 
 AI agents increasingly pay for what they use (an API call, a dataset, a computation) with small on-chain payments. Two protocols carry most of them: **x402**, which revives the HTTP "402 Payment Required" status so a server can ask for payment and an agent can pay and retry, and **MPP**, a machine payments protocol. In both, a **facilitator** usually verifies and settles the payment on the agent's behalf.

@@ -26,6 +26,8 @@ Publishing writes the downloaded file's **sha256 fingerprint** to BlocRA's repor
 The registry runs on Stellar **testnet** in this release (contract `CD7UABTKAOO2EZ2A543GIIHQED6PPMIPK2NU47W5GKCRDJ26UPZ45CPW`). Publishing costs only testnet XLM, and testnet is reset from time to time. Analytics read mainnet; only this record is on testnet.
 :::
 
+Every published report is listed on [Verified Reports](/verified), read straight from the registry contract: newest first, with author, subject and transaction.
+
 You can **revoke** a published report from the same account, for example if you published the wrong period. Revocation is recorded too: verifiers see that the file was published and later revoked.
 
 ## Verifying in the browser

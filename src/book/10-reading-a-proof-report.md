@@ -52,7 +52,7 @@ The `.md` file ends with the signed data in a hidden comment; the `.json` file *
 ## The Proof Report
 
 :::new New in this release
-Proof Reports are new. They extend the traction report to a whole project; this section describes their design.
+Proof Reports are new. They extend the traction report to a whole project. The app's Proof Report page is in place; the engine that generates and signs them on the server is being finished, so this section describes the design.
 :::
 
 A Proof Report has a **cover** (the project, period and headline numbers), then a series of **sections**. Each section pairs a chart with a **narrative** written from the computed figures. Typical sections cover users, activity and failures, money moved, retention, and your own metrics from connected sources.
