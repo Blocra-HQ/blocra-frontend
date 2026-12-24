@@ -226,7 +226,12 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
   // Load a query handed over from the library, and the run history.
   useEffect(() => {
     const loadQuery = localStorage.getItem('loadQuery');
-    if (loadQuery) {
+    // ?sql= preloads a query (the Book's "Try it" links). Only loaded into
+    // the editor; it runs when the user presses Run.
+    const fromLink = new URLSearchParams(window.location.search).get('sql');
+    if (fromLink && fromLink.length <= 10000) {
+      setQuery(fromLink);
+    } else if (loadQuery) {
       setQuery(loadQuery);
       localStorage.removeItem('loadQuery');
     }
