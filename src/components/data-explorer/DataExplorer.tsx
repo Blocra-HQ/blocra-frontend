@@ -3,12 +3,12 @@
 // generated client-side: an empty store shows an empty table.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { cn } from "@/lib/utils";
 import { RefreshCw, Search, ChevronLeft, ChevronRight, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { API_CONFIG } from "@/config/api";
@@ -172,21 +172,26 @@ LIMIT ${PAGE_SIZE} OFFSET ${page * PAGE_SIZE};`;
       <Card>
         <CardHeader className="space-y-3">
           <div className="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
-            <Tabs
-              value={view}
-              onValueChange={(v) => {
-                setView(v as View);
-                setPage(0);
-              }}
-            >
-              <TabsList className="max-w-full overflow-x-auto">
-                {(Object.keys(VIEWS) as View[]).map((v) => (
-                  <TabsTrigger key={v} value={v}>
-                    {VIEWS[v].label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
+            {/* A view switch, not tabs: the table below is shared, so there are no tab panels to point at. */}
+            <div role="group" aria-label="Table to show" className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-md bg-muted p-1">
+              {(Object.keys(VIEWS) as View[]).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={view === v}
+                  onClick={() => {
+                    setView(v);
+                    setPage(0);
+                  }}
+                  className={cn(
+                    "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    view === v ? "bg-background text-foreground shadow-sm" : "text-foreground/70 hover:text-foreground",
+                  )}
+                >
+                  {VIEWS[v].label}
+                </button>
+              ))}
+            </div>
             <div className="flex min-w-0 gap-2">
               {chains.length > 1 && (
               <Select
