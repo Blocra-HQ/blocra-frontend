@@ -1,6 +1,7 @@
 // Draws one chart from the report's chart grammar (types/proofReport.ts),
 // with the app's chart rules (lib/chartTheme.ts). Unknown kinds fall back to
 // a plain table of the spec's data rather than guessing a picture.
+import { useMemo } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { AREA, BAR, C, GRID, LINE, MARGIN, SERIES, X_CAT, X_TIME, Y_AXIS, compactNumber } from "@/lib/chartTheme";
 import { Donut, Plot } from "@/components/charts/Visual";
@@ -234,16 +235,20 @@ function RankView({ spec }: { spec: RankChart }) {
 
 /** Totals as solid blue columns, decreases orange, increases blue, floating between. */
 function WaterfallView({ spec, height, onSelect, selected }: { spec: WaterfallChart; height: number; onSelect?: (key: string) => void; selected?: string | null }) {
-  let running = 0;
-  const data = spec.steps.map((s) => {
-    if (s.type === "total") {
-      running = s.value;
-      return { ...s, base: 0, bar: s.value };
-    }
-    const start = running;
-    running += s.value;
-    return { ...s, base: Math.min(start, running), bar: Math.abs(s.value) };
-  });
+  // Memoised so selecting a step does not hand Recharts new data (which
+  // would replay the entry animation on every click).
+  const data = useMemo(() => {
+    let running = 0;
+    return spec.steps.map((s) => {
+      if (s.type === "total") {
+        running = s.value;
+        return { ...s, base: 0, bar: s.value };
+      }
+      const start = running;
+      running += s.value;
+      return { ...s, base: Math.min(start, running), bar: Math.abs(s.value) };
+    });
+  }, [spec.steps]);
   return (
     <Plot height={height} ready={data.length > 0} empty="Nothing to reconcile in this period">
       <BarChart data={data} margin={{ ...MARGIN, top: 18 }}>

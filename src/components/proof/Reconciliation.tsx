@@ -48,9 +48,17 @@ export function Reconciliation({ recon }: { recon: Recon }) {
         ))}
       </div>
 
+      {recon.before_reporting ? (
+        <p className="mt-3 text-[12px] text-muted-foreground">
+          {recon.before_reporting.toLocaleString()} {recon.before_reporting === 1 ? "payment" : "payments"} to these accounts settled before your backend
+          started reporting{recon.reporting_started_at ? ` (${recon.reporting_started_at.replace("T", " ").slice(0, 16)} UTC)` : ""}. They are not counted as
+          unrecorded, because there was nothing to record them against yet.
+        </p>
+      ) : null}
+
       <div className="mt-4">
         <div className="mb-2 flex items-baseline justify-between gap-2 text-[12px] text-muted-foreground">
-          <span>{bucket ? `${recon.buckets.find((b) => b.key === bucket)?.label ?? bucket}: ${records.length.toLocaleString()} records` : `All records: ${records.length.toLocaleString()}`}</span>
+          <span>{bucket ? `${recon.buckets.find((b) => b.key === bucket)?.label ?? bucket}: ${records.length.toLocaleString()} ${records.length === 1 ? "record" : "records"}` : `All records: ${records.length.toLocaleString()}`}</span>
           {bucket && (
             <button type="button" className="text-primary hover:underline" onClick={() => setBucket(null)}>
               Show all
@@ -65,7 +73,7 @@ export function Reconciliation({ recon }: { recon: Recon }) {
               <thead className="sticky top-0 bg-background/95 backdrop-blur">
                 <tr className="border-b border-border text-[11px] text-muted-foreground">
                   <th className="px-3 py-1.5 text-left font-medium">Status</th>
-                  <th className="px-3 py-1.5 text-left font-medium">Record</th>
+                  <th className="px-3 py-1.5 text-left font-medium">Order</th>
                   <th className="px-3 py-1.5 text-left font-medium">Transaction</th>
                   <th className="px-3 py-1.5 text-right font-medium">Amount</th>
                   <th className="px-3 py-1.5 text-right font-medium">Time (UTC)</th>
@@ -75,7 +83,7 @@ export function Reconciliation({ recon }: { recon: Recon }) {
                 {records.slice(0, shown).map((r, i) => (
                   <tr key={`${r.record_id ?? r.tx_hash ?? i}-${i}`} className="border-b border-border/60 last:border-0">
                     <td className="px-3 py-1.5">{recon.buckets.find((b) => b.key === r.bucket)?.label ?? r.bucket}</td>
-                    <td className="px-3 py-1.5 font-mono">{r.record_id ? shortHash(r.record_id, 10, 4) : DASH}</td>
+                    <td className="px-3 py-1.5 font-mono" title={r.record_id ?? undefined}>{r.order_id ? shortHash(r.order_id, 14, 4) : r.record_id ? shortHash(r.record_id, 10, 4) : DASH}</td>
                     <td className="px-3 py-1.5 font-mono">
                       {r.tx_hash ? (
                         <a className="text-primary hover:underline" href={`${EXPLORER_BASE}/tx/${r.tx_hash}`} target="_blank" rel="noreferrer">
@@ -85,7 +93,17 @@ export function Reconciliation({ recon }: { recon: Recon }) {
                         DASH
                       )}
                     </td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{r.amount ? `${trimAmount(r.amount)}${r.asset ? ` ${assetCode(r.asset)}` : ""}` : DASH}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{r.amount ? (
+                        <>
+                          {r.settled_amount && trimAmount(r.settled_amount) !== trimAmount(r.amount) && (
+                            <span className="text-sys-orange">{trimAmount(r.settled_amount)} of </span>
+                          )}
+                          {trimAmount(r.amount)}
+                          {r.asset ? ` ${assetCode(r.asset)}` : ""}
+                        </>
+                      ) : (
+                        DASH
+                      )}</td>
                     <td className="px-3 py-1.5 text-right tabular-nums text-muted-foreground">{r.occurred_at ? r.occurred_at.replace("T", " ").slice(0, 19) : DASH}</td>
                   </tr>
                 ))}
