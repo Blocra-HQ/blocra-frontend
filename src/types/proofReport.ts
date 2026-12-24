@@ -143,7 +143,8 @@ export interface ReportSection {
   empty?: boolean;
 }
 
-export type ReconBucket = "matched" | "failed" | "missing" | "unrecorded" | string;
+/** "mismatch" = underpaid / amount mismatch: settled, but not the amount owed. */
+export type ReconBucket = "matched" | "failed" | "missing" | "mismatch" | "unrecorded" | string;
 
 export interface ReconRecord {
   bucket: ReconBucket;
@@ -159,8 +160,12 @@ export interface ReconRecord {
   event_name?: string | null;
   /** Explorer link for tx_hash. */
   tx_url?: string | null;
-  /** For matched rows: "tx_hash" | "memo_amount" | "account_amount". */
+  /** For matched rows: "tx_hash" | "memo" | "account_amount". */
   matched_by?: string | null;
+  /** The order the record belongs to (order_id, payment_id, invoice_id). */
+  order_id?: string | null;
+  /** What settled on-chain, when known (amount is what was owed). */
+  settled_amount?: string | null;
 }
 
 export interface Reconciliation {
@@ -176,6 +181,10 @@ export interface Reconciliation {
   /** Share of recorded payments that settled, 0–100. */
   settled_pct?: number | null;
   matched_by?: Record<string, number>;
+  /** Unrecorded payments count from here (RFC 3339). */
+  reporting_started_at?: string | null;
+  /** Payments received before reporting began; not counted as unrecorded. */
+  before_reporting?: number;
 }
 
 export interface Methodology {
@@ -196,6 +205,8 @@ export interface Coverage {
   payments_recorded?: number;
   reconciliation_truncated?: boolean;
   hash_lookups_skipped?: number;
+  reporting_started_at?: string | null;
+  settlements_before_reporting?: number;
   /** Share of the period's ledgers BlocRA has, 0–100. */
   pct?: number | null;
   from_ledger?: number | null;
