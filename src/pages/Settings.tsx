@@ -492,9 +492,9 @@ function AppearanceSection() {
   const { theme, setTheme } = useTheme();
   const { prefs, setPref } = usePreferences();
   const themes = [
+    { value: "system", label: "System (default)", icon: Monitor, preview: "bg-gradient-to-r from-white from-50% to-zinc-950 to-50% border-zinc-300", bar: "bg-zinc-500" },
     { value: "light", label: "Light", icon: Sun, preview: "bg-white border-zinc-200", bar: "bg-zinc-900" },
     { value: "dark", label: "Dark", icon: Moon, preview: "bg-zinc-950 border-zinc-800", bar: "bg-zinc-100" },
-    { value: "system", label: "System", icon: Monitor, preview: "bg-gradient-to-r from-white from-50% to-zinc-950 to-50% border-zinc-300", bar: "bg-zinc-500" },
   ] as const;
   return (
     <div className="space-y-6">

@@ -65,7 +65,7 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const { currentChain, switchChain } = useChain();
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const { startTour } = usePreferences();
 
   useEffect(() => {
@@ -93,7 +93,7 @@ export function CommandPalette() {
     navigate(href);
   };
   const subject = useMemo(() => subjectOf(query), [query]);
-  const dark = theme === "dark" || (theme === "system" && document.documentElement.classList.contains("dark"));
+  const dark = resolvedTheme === "dark";
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
@@ -121,7 +121,7 @@ export function CommandPalette() {
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup heading="Actions">
-          <CommandItem value="toggle theme dark light mode" onSelect={() => { setTheme(dark ? "light" : "dark"); setOpen(false); }}>
+          <CommandItem value="toggle theme dark light mode" onSelect={() => { toggleTheme(); setOpen(false); }}>
             {dark ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />} Switch to {dark ? "light" : "dark"} mode
           </CommandItem>
           <CommandItem value="tour getting started help hints" onSelect={() => { setOpen(false); startTour(); }}>
