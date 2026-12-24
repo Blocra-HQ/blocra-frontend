@@ -44,7 +44,7 @@ BlocRA is not a wallet, an exchange or a block explorer. It never holds your fun
 
 ## How to read this Book
 
-The Book has four parts and takes about a day to read end to end.
+The Book has four parts. Reading it takes about an hour; trying every example as you go takes an afternoon.
 
 1. **Understand** (chapters 1 to 5): Stellar, Soroban contracts and why verifiable data matters, in plain language. No code.
 2. **Use** (chapters 6 to 14): every page of BlocRA, from your first ten minutes to publishing a report on-chain.

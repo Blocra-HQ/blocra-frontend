@@ -317,7 +317,7 @@ function Cover({ read }: { read: string[] }) {
       <header className="space-y-3">
         <h1 className="text-3xl font-bold tracking-tight text-foreground">The BlocRA Book</h1>
         <p className="text-base leading-relaxed text-muted-foreground">
-          Twenty chapters to read in a day: what Stellar is, how BlocRA turns its ledgers into evidence you can check,
+          Twenty chapters to read in an afternoon, with every example to try: what Stellar is, how BlocRA turns its ledgers into evidence you can check,
           and how to use it in your own work, from a first query to a signed report.
         </p>
         <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">

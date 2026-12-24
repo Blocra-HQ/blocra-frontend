@@ -32,7 +32,7 @@ export function parse(src: string): Parsed {
   if (fm) {
     for (const line of fm[1].split("\n")) {
       const m = /^([a-z_]+):\s*(.*)$/.exec(line);
-      if (m) meta[m[1]] = m[2].trim();
+      if (m) meta[m[1]] = m[2].trim().replace(/^"(.*)"$/, "$1");
     }
     text = text.slice(fm[0].length);
   }
