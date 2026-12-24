@@ -61,19 +61,19 @@ WHERE chain = 'stellar';
 
 ## 4. GROUP BY: one row per group
 
-`GROUP BY` splits rows into groups and runs the aggregates once per group. Which kinds of operation were most common over the last 720 ledgers (about an hour)?
+`GROUP BY` splits rows into groups and runs the aggregates once per group. Which kinds of operation were most common over the last 120 ledgers (about eleven minutes)?
 
 ```sql try
 SELECT type, COUNT(*) AS ops
 FROM operations
 WHERE chain = 'stellar'
-  AND block_number > (SELECT MAX(block_number) - 720 FROM blocks WHERE chain = 'stellar')
+  AND block_number > (SELECT MAX(block_number) - 120 FROM blocks WHERE chain = 'stellar')
 GROUP BY type
 ORDER BY ops DESC
 LIMIT 10;
 ```
 
-The bracketed `SELECT MAX(block_number) - 720 …` is a **subquery**: a query inside a query, here used to find "720 ledgers ago". Limiting by ledger number keeps queries on the big tables fast, because the table is indexed by `(chain, block_number)`.
+The bracketed `SELECT MAX(block_number) - 120 …` is a **subquery**: a query inside a query, here used to find "120 ledgers ago". Limiting by ledger number keeps queries on the big tables fast (the raw tables hold hundreds of thousands of rows an hour), because the table is indexed by `(chain, block_number)`.
 
 ## 5. HAVING: filter groups
 
@@ -83,7 +83,7 @@ The bracketed `SELECT MAX(block_number) - 720 …` is a **subquery**: a query in
 SELECT type, COUNT(*) AS ops
 FROM operations
 WHERE chain = 'stellar'
-  AND block_number > (SELECT MAX(block_number) - 720 FROM blocks WHERE chain = 'stellar')
+  AND block_number > (SELECT MAX(block_number) - 120 FROM blocks WHERE chain = 'stellar')
 GROUP BY type
 HAVING COUNT(*) > 100
 ORDER BY ops DESC;
@@ -91,24 +91,24 @@ ORDER BY ops DESC;
 
 ## 6. Grouping by time
 
-Format a timestamp to the hour and group on it to get a time series. Transactions and failures per hour:
+Format a timestamp to the minute and group on it to get a time series. Transactions and failures per minute:
 
 ```sql try
-SELECT strftime('%Y-%m-%d %H:00', timestamp, 'unixepoch') AS hour,
+SELECT strftime('%Y-%m-%d %H:%M', timestamp, 'unixepoch') AS minute,
        COUNT(*) AS txs,
        SUM(1 - successful) AS failed
 FROM transactions
 WHERE chain = 'stellar'
-  AND block_number > (SELECT MAX(block_number) - 720 FROM blocks WHERE chain = 'stellar')
-GROUP BY hour
-ORDER BY hour;
+  AND block_number > (SELECT MAX(block_number) - 120 FROM blocks WHERE chain = 'stellar')
+GROUP BY minute
+ORDER BY minute;
 ```
 
 `successful` is 1 or 0, so `1 - successful` is 1 for a failure and summing it counts failures. Switch the result to **Chart** to see it as a line.
 
 ## 7. COUNT(DISTINCT …): counting people, not rows
 
-The most used contracts in the last hour, by distinct users. `user_account` is the account that authorized each call (chapter 3):
+The most used contracts in the last few minutes, by distinct users. `user_account` is the account that authorized each call (chapter 3):
 
 ```sql try
 SELECT contract,
@@ -116,7 +116,7 @@ SELECT contract,
        COUNT(*) AS calls
 FROM operations
 WHERE chain = 'stellar'
-  AND block_number > (SELECT MAX(block_number) - 720 FROM blocks WHERE chain = 'stellar')
+  AND block_number > (SELECT MAX(block_number) - 120 FROM blocks WHERE chain = 'stellar')
   AND type = 'invoke_host_function'
 GROUP BY contract
 ORDER BY users DESC
@@ -132,7 +132,7 @@ SELECT CASE WHEN fee <= 0.00001 * operation_count THEN 'base fee' ELSE 'above ba
        COUNT(*) AS txs
 FROM transactions
 WHERE chain = 'stellar'
-  AND block_number > (SELECT MAX(block_number) - 720 FROM blocks WHERE chain = 'stellar')
+  AND block_number > (SELECT MAX(block_number) - 120 FROM blocks WHERE chain = 'stellar')
 GROUP BY fee_level;
 ```
 
@@ -145,16 +145,17 @@ SELECT o.contract, o.function,
        COUNT(*) AS calls,
        SUM(CASE WHEN t.successful = 0 THEN 1 ELSE 0 END) AS failed
 FROM operations o
-JOIN transactions t ON t.hash = o.tx_hash AND t.chain = o.chain
+JOIN transactions t
+  ON t.chain = o.chain AND t.block_number = o.block_number AND t.hash = o.tx_hash
 WHERE o.chain = 'stellar'
-  AND o.block_number > (SELECT MAX(block_number) - 720 FROM blocks WHERE chain = 'stellar')
+  AND o.block_number > (SELECT MAX(block_number) - 120 FROM blocks WHERE chain = 'stellar')
   AND o.type = 'invoke_host_function'
 GROUP BY o.contract, o.function
 ORDER BY calls DESC
 LIMIT 10;
 ```
 
-`o` and `t` are short **aliases** for the two tables.
+`o` and `t` are short **aliases** for the two tables. Matching on `block_number` as well as the hash isn't needed for correctness, but it lets SQLite use the index on `(chain, block_number)`, which makes the join many times faster.
 
 ## 10. WITH: name a step
 
@@ -165,7 +166,7 @@ WITH per_contract AS (
   SELECT contract, COUNT(DISTINCT user_account) AS users
   FROM operations
   WHERE chain = 'stellar'
-    AND block_number > (SELECT MAX(block_number) - 720 FROM blocks WHERE chain = 'stellar')
+    AND block_number > (SELECT MAX(block_number) - 120 FROM blocks WHERE chain = 'stellar')
     AND type = 'invoke_host_function'
   GROUP BY contract
 )
@@ -205,7 +206,7 @@ LIMIT 10;
 
 ## 12. Ranking with RANK and PARTITION BY
 
-`RANK()` numbers rows in order; ties share a rank. Contracts ranked by users in the last hour:
+`RANK()` numbers rows in order; ties share a rank. Contracts ranked by users in the last few minutes:
 
 ```sql try
 SELECT contract, users, RANK() OVER (ORDER BY users DESC) AS rank
@@ -213,7 +214,7 @@ FROM (
   SELECT contract, COUNT(DISTINCT user_account) AS users
   FROM operations
   WHERE chain = 'stellar'
-    AND block_number > (SELECT MAX(block_number) - 720 FROM blocks WHERE chain = 'stellar')
+    AND block_number > (SELECT MAX(block_number) - 120 FROM blocks WHERE chain = 'stellar')
     AND type = 'invoke_host_function'
   GROUP BY contract
 )
