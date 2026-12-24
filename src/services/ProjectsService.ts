@@ -76,9 +76,16 @@ export interface RecipeRun {
   sql_or_path?: string;
 }
 
-/** True when the server answered "no such route" (feature not deployed yet). */
+/**
+ * True when the server answered "no such route" (feature not deployed yet).
+ * An unknown route comes back as a bare 404 with no JSON message; a real
+ * "this project or source doesn't exist" carries the backend's message, so
+ * it is reported as not found rather than as a missing feature.
+ */
 export function isMissing(err: unknown): boolean {
-  return err instanceof ApiError && (err.status === 404 || err.status === 405 || err.status === 501);
+  if (!(err instanceof ApiError)) return false;
+  if (err.status === 405 || err.status === 501) return true;
+  return err.status === 404 && err.message === "HTTP 404";
 }
 
 export function errorText(err: unknown, fallback = "Something went wrong"): string {
