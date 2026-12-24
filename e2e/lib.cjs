@@ -47,7 +47,12 @@ async function newContext(browser, { width = 1440, theme = "dark", touch } = {})
 function watch(page) {
   const errors = [];
   page.on("console", (m) => {
-    if (m.type() === "error" && !IGNORED_CONSOLE.some((r) => r.test(m.text()))) errors.push(m.text());
+    if (m.type() !== "error" || IGNORED_CONSOLE.some((r) => r.test(m.text()))) return;
+    // A 400 from the SQL endpoint is the server rejecting the SQL in the
+    // editor; the page shows it in its "Query error" box. Not an app fault.
+    const at = (m.location() && m.location().url) || "";
+    if (/status of 400/.test(m.text()) && at.includes("/api/query/run")) return;
+    errors.push(m.text());
   });
   page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
   page.on("response", (r) => {

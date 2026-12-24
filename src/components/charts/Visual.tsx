@@ -83,7 +83,7 @@ export function Donut({ data, height = 180, unit, empty = "No data", stacked = f
         <div aria-hidden="true" className="h-full w-full">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={data} dataKey="value" nameKey="name" innerRadius="70%" outerRadius="100%" paddingAngle={data.length > 1 ? 1.5 : 0} stroke="none" startAngle={90} endAngle={-270} animationDuration={500}>
+            <Pie rootTabIndex={-1} data={data} dataKey="value" nameKey="name" innerRadius="70%" outerRadius="100%" paddingAngle={data.length > 1 ? 1.5 : 0} stroke="none" startAngle={90} endAngle={-270} animationDuration={500}>
               {data.map((d) => <Cell key={d.name} fill={d.color} />)}
             </Pie>
             <Tooltip formatter={(v: number, n: string) => [`${v.toLocaleString()}${unit ? ` ${unit}` : ""} (${((v / total) * 100).toFixed(1)}%)`, n]} />

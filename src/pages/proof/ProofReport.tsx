@@ -233,7 +233,7 @@ export default function ProofReport() {
                 <>
                   <dt className="text-muted-foreground">Registry</dt>
                   <dd>
-                    <a className="inline-flex items-center gap-1 text-primary hover:underline" href={`${EXPLORER_BASE}/tx/${r.publication.tx_hash}`} target="_blank" rel="noreferrer">
+                    <a className="inline-flex items-center gap-1 text-link hover:underline" href={`${EXPLORER_BASE}/tx/${r.publication.tx_hash}`} target="_blank" rel="noreferrer">
                       <ShieldCheck className="h-3.5 w-3.5" />
                       {r.publication.registry_id ? `Report #${r.publication.registry_id} · ` : ""}
                       <span className="font-mono">{shortHash(r.publication.tx_hash)}</span>
@@ -341,7 +341,7 @@ function Actions({ report, docRef, fileBase }: { report: Report; docRef: React.R
       {share && (
         <p className="flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
           <Download className="h-3.5 w-3.5" />
-          <a className="break-all text-primary hover:underline" href={share.url} target="_blank" rel="noreferrer">{share.url}</a>
+          <a className="break-all text-link hover:underline" href={share.url} target="_blank" rel="noreferrer">{share.url}</a>
         </p>
       )}
       {emailOpen && (

@@ -20,7 +20,7 @@ export function ApiReferenceList() {
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">
         {api.endpoints.length} documented endpoints in {api.title} {api.version}, generated from{" "}
-        <code className="font-mono">/api/openapi.json</code>. Try them on the <Link to="/book/api" className="text-sys-blue hover:underline">API page</Link>.
+        <code className="font-mono">/api/openapi.json</code>. Try them on the <Link to="/book/api" className="text-link underline underline-offset-2">API page</Link>.
       </p>
       {tags.map((tag) => {
         const eps = api.endpoints.filter((e) => e.tag === tag);

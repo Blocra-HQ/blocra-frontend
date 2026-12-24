@@ -315,7 +315,7 @@ export default function ApiReference() {
             <p className="max-w-2xl text-body text-muted-foreground">
               Every figure in BlocRA comes from these endpoints. Responses are JSON. Public endpoints need no key, so plain <code className="font-mono">curl</code> works. Account
               endpoints use your signed-in browser session; scoped API keys for scripts arrive with projects. A machine-readable description is at{" "}
-              <a href={buildApiUrl("openapi.json")} className="font-mono text-sys-blue hover:underline">
+              <a href={buildApiUrl("openapi.json")} className="font-mono text-link hover:underline">
                 /api/openapi.json
               </a>
               .

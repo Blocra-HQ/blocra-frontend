@@ -84,7 +84,7 @@ export default function VerifiedReports() {
       header: "Author",
       hideOnMobile: true,
       cell: (r) => (
-        <a className="font-mono text-primary hover:underline" href={`${EXPLORER_BASE}/account/${r.author}`} target="_blank" rel="noreferrer" title={r.author}>
+        <a className="font-mono text-link hover:underline" href={`${EXPLORER_BASE}/account/${r.author}`} target="_blank" rel="noreferrer" title={r.author}>
           {shortHash(r.author)}
         </a>
       ),
@@ -109,7 +109,7 @@ export default function VerifiedReports() {
     <Page title="Verified Reports" subtitle="Reports whose fingerprints are recorded on-chain">
       <p className="max-w-3xl text-[13px] text-muted-foreground">
         Each row is a report file whose sha256 its author recorded in the BlocRA report registry. To check a copy you were sent,
-        drop it on <Link to="/verify" className="text-primary hover:underline">Verify a report</Link>: if its hash matches a row
+        drop it on <Link to="/verify" className="text-link underline underline-offset-2">Verify a report</Link>: if its hash matches a row
         here, the file is unchanged since it was published.
       </p>
 

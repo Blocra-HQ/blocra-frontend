@@ -115,7 +115,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 240 3% 12%;
     --muted: 240 11% 91%;      /* #E5E5EA */
-    --muted-foreground: 240 2% 44%; /* #6E6E73 */
+    --muted-foreground: 240 2% 38%; /* #5F5F64: AA (≥4.5:1) on white, #F2F2F7 and the #E5E5EA muted fill */
     --border: 240 6% 87%;
     --input: 240 6% 83%;
 
@@ -441,11 +441,11 @@ html.reduce-motion *::after {
   [role="tablist"] {
     height: auto;
   }
-  a[href]:not(p a):not(li a):not(td a):not(.prose a) {
+  a[href]:not(p a):not(li a):not(.prose a) {
     min-height: 44px;
     min-width: 44px;
   }
-  a[href]:not(p a):not(li a):not(td a):not(.prose a):not([class*="flex"]):not([class*="block"]):not([class*="grid"]) {
+  a[href]:not(p a):not(li a):not(.prose a):not([class*="flex"]):not([class*="block"]):not([class*="grid"]) {
     display: inline-flex;
     align-items: center;
   }

@@ -158,7 +158,7 @@ function Contents({ current, read, onPick }: { current?: string; read: string[];
                       : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
                   )}
                 >
-                  <span className="w-5 shrink-0 text-right tabular-nums opacity-70">{c.n}</span>
+                  <span className="w-5 shrink-0 text-right tabular-nums text-muted-foreground">{c.n}</span>
                   <span className="min-w-0 flex-1">{c.title}</span>
                   {read.includes(c.slug) && <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sys-green" aria-label="Read" />}
                 </Link>

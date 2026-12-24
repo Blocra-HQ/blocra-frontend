@@ -33,7 +33,9 @@ const tried = new Set(); // a button label in the shared layout is tested once
     }
     await L.settle(page, 1000);
     if (!res || res.status() >= 400) failures.push(`${route}: HTTP ${res && res.status()}`);
-    if (await page.locator("text=/page not found|404/i").first().isVisible().catch(() => false)) failures.push(`${route}: renders the not-found page`);
+    // The not-found page's own heading; a bare "404" would also match ledger
+    // numbers such as 66,154,404 on the landing page and in the explorer.
+    if (await page.getByRole("heading", { name: /^page not found$/i }).first().isVisible().catch(() => false)) failures.push(`${route}: renders the not-found page`);
     // Internal links
     const hrefs = await page.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href")));
     for (const h of hrefs) {

@@ -209,6 +209,8 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
   const [loading, setLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+  // null while checking; false when this server has no AI analyst configured.
+  const [aiEnabled, setAiEnabled] = useState<boolean | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 50;
   const [error, setError] = useState<string | null>(null);
@@ -251,6 +253,11 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
   }, []);
 
   useEffect(() => { loadSchema(); }, [loadSchema]);
+  useEffect(() => {
+    let live = true;
+    AIService.status().then((s) => live && setAiEnabled(s.enabled)).catch(() => live && setAiEnabled(false));
+    return () => { live = false; };
+  }, []);
 
   const insertAtCursor = (text: string) => {
     const el = textareaRef.current;
@@ -452,7 +459,7 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
             <AlertCircle className="w-4 h-4" /> Query error
           </h4>
           <p className="text-sm text-destructive/80 mb-3 break-words font-mono">{error}</p>
-          <Button
+          {aiEnabled !== false && <Button
             size="sm"
             variant="outline"
             disabled={aiLoading}
@@ -461,7 +468,7 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
           >
             <Wand2 className="w-4 h-4 mr-2" />
             {aiLoading ? 'Asking the AI analyst…' : 'Fix with AI'}
-          </Button>
+          </Button>}
         </div>
         <Button variant="ghost" size="sm" onClick={() => setError(null)} className="text-destructive hover:bg-destructive/10">
           ×
@@ -554,7 +561,7 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
                 ) : (
                   <Button onClick={executeQuery} size="sm" disabled={!query.trim()} title="Ctrl+Enter">
                     <Play className="mr-1.5 h-4 w-4" /> Run
-                    <kbd className="ml-2 hidden rounded bg-primary-foreground/15 px-1.5 text-[10px] sm:inline">Ctrl ↵</kbd>
+                    <kbd className="ml-2 hidden rounded bg-black/25 px-1.5 text-[10px] text-white sm:inline">Ctrl ↵</kbd>
                   </Button>
                 )}
               </div>
@@ -612,6 +619,11 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
               </div>
             ) : (
               <div className="space-y-4 p-4 animate-fade-in">
+                {aiEnabled === false && (
+                  <p role="status" className="rounded-lg border bg-muted/40 p-3 text-sm">
+                    The AI analyst isn't switched on for this server. Write SQL in the editor; the tables are listed on the left.
+                  </p>
+                )}
                 <p className="text-sm text-muted-foreground">
                   Describe the data in plain English. The AI analyst writes SQL for the tables on the left and puts it in the editor for you to check and run.
                 </p>
@@ -634,7 +646,7 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
                     </button>
                   ))}
                 </div>
-                <Button onClick={generateSQLFromPrompt} disabled={aiLoading || !prompt.trim()}>
+                <Button onClick={generateSQLFromPrompt} disabled={aiEnabled === false || aiLoading || !prompt.trim()}>
                   <Wand2 className="mr-2 h-4 w-4" />
                   {aiLoading ? 'Writing SQL…' : 'Write the SQL'}
                 </Button>

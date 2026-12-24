@@ -60,7 +60,7 @@ export function Reconciliation({ recon }: { recon: Recon }) {
         <div className="mb-2 flex items-baseline justify-between gap-2 text-[12px] text-muted-foreground">
           <span>{bucket ? `${recon.buckets.find((b) => b.key === bucket)?.label ?? bucket}: ${records.length.toLocaleString()} ${records.length === 1 ? "record" : "records"}` : `All records: ${records.length.toLocaleString()}`}</span>
           {bucket && (
-            <button type="button" className="text-primary hover:underline" onClick={() => setBucket(null)}>
+            <button type="button" className="text-link hover:underline" onClick={() => setBucket(null)}>
               Show all
             </button>
           )}
@@ -86,7 +86,7 @@ export function Reconciliation({ recon }: { recon: Recon }) {
                     <td className="px-3 py-1.5 font-mono" title={r.record_id ?? undefined}>{r.order_id ? shortHash(r.order_id, 14, 4) : r.record_id ? shortHash(r.record_id, 10, 4) : DASH}</td>
                     <td className="px-3 py-1.5 font-mono">
                       {r.tx_hash ? (
-                        <a className="text-primary hover:underline" href={`${EXPLORER_BASE}/tx/${r.tx_hash}`} target="_blank" rel="noreferrer">
+                        <a className="text-link hover:underline" href={`${EXPLORER_BASE}/tx/${r.tx_hash}`} target="_blank" rel="noreferrer">
                           {shortHash(r.tx_hash)}
                         </a>
                       ) : (
@@ -112,7 +112,7 @@ export function Reconciliation({ recon }: { recon: Recon }) {
           </div>
         )}
         {records.length > shown && (
-          <button type="button" className="mt-2 text-[12px] text-primary hover:underline" onClick={() => setShown((s) => s + PAGE * 4)}>
+          <button type="button" className="mt-2 text-[12px] text-link hover:underline" onClick={() => setShown((s) => s + PAGE * 4)}>
             Show more ({(records.length - shown).toLocaleString()} left)
           </button>
         )}

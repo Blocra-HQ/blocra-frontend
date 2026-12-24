@@ -206,7 +206,7 @@ function Body({ data }: { data: Data }) {
       header: "",
       cell: (r) =>
         r.url ? (
-          <a className="inline-flex items-center gap-1 text-primary hover:underline" href={r.url} target="_blank" rel="noreferrer">
+          <a className="inline-flex items-center gap-1 text-link hover:underline" href={r.url} target="_blank" rel="noreferrer">
             JSON <ExternalLink className="h-3 w-3" />
           </a>
         ) : null,
