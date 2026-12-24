@@ -17,7 +17,7 @@
       "method": "GET",
       "path": "/api/admin/signups",
       "tag": "admin",
-      "summary": "where sign-ups come from.",
+      "summary": "Where sign-ups come from.",
       "auth": true,
       "params": []
     },
@@ -25,7 +25,7 @@
       "method": "GET",
       "path": "/api/auth/me",
       "tag": "auth",
-      "summary": "Signed out is a normal state, not an error: `data` is null (so browsers\ndon't log a failed request on every visit).",
+      "summary": "Signed out is a normal state, not an error: `data` is null (so browsers don't log a failed request on every visit).",
       "auth": false,
       "params": []
     },
@@ -205,7 +205,7 @@
       "method": "GET",
       "path": "/api/dashboards/history",
       "tag": "network",
-      "summary": ": stored blocks, oldest first,\neach in the /stats response shape.",
+      "summary": "Stored blocks, oldest first, each in the /stats response shape.",
       "auth": false,
       "params": [
         {
@@ -410,7 +410,7 @@
       "method": "POST",
       "path": "/api/projects/{id}/sources/{sid}/verify",
       "tag": "projects",
-      "summary": "Finish owner verification.",
+      "summary": "Finish owner verification. Contracts and assets: send `{challenge_id, signature}`.",
       "auth": true,
       "params": [
         {
@@ -431,7 +431,7 @@
       "method": "POST",
       "path": "/api/projects/{id}/sources/{sid}/verify/challenge",
       "tag": "projects",
-      "summary": "Start owner verification for a contract or asset source: returns the account that must sign and the message.",
+      "summary": "Start owner verification for a contract or asset source: returns the account that must sign and the message. The account is the contract's stored admin (an `Admin` key in its storage) or the asset's issuer.",
       "auth": true,
       "params": [
         {
@@ -452,7 +452,7 @@
       "method": "POST",
       "path": "/api/v1/events",
       "tag": "public api",
-      "summary": "Send events (scope `events:write`).",
+      "summary": "Send events (scope `events:write`). Each event needs a `name` and an `idempotency_key`; an event whose key the project has already seen is counted in `duplicates` and not stored again.",
       "auth": true,
       "params": []
     },
@@ -495,7 +495,7 @@
       "method": "POST",
       "path": "/api/query/run",
       "tag": "query",
-      "summary": "{sql}: read-only SQL, at most 1000 rows.",
+      "summary": "Read-only SQL, at most 1000 rows.",
       "auth": false,
       "params": []
     },
@@ -503,7 +503,7 @@
       "method": "GET",
       "path": "/api/query/schema",
       "tag": "query",
-      "summary": "tables, columns and how much data is stored.",
+      "summary": "Tables, columns and how much data is stored.",
       "auth": false,
       "params": []
     },
@@ -511,7 +511,7 @@
       "method": "GET",
       "path": "/api/attestation/key",
       "tag": "reports",
-      "summary": "the public key reports are signed with.\nThe public key reports are signed with.",
+      "summary": "The public key reports are signed with.",
       "auth": false,
       "params": []
     },
@@ -564,7 +564,7 @@
       "method": "GET",
       "path": "/api/reports/traction",
       "tag": "reports",
-      "summary": "(or range=today|7d|2w|1m|1y|all, or from=YYYY-MM-DD[&to=YYYY-MM-DD] instead of days)",
+      "summary": "With signed=true the response is `{success, signed: {report_json, attestation}}`, where attestation is BlocRA's Ed25519 signature over report_json.",
       "auth": false,
       "params": [
         {

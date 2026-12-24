@@ -17,7 +17,7 @@ import { tryHref, type Block } from "./parse";
 
 // ---------------------------------------------------------------- inline
 
-function Inline({ text }: { text: string }): ReactNode {
+export function Inline({ text }: { text: string }): ReactNode {
   const parts: ReactNode[] = [];
   const re = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(\[[^\]]+\]\([^)\s]+\))/g;
   let last = 0;

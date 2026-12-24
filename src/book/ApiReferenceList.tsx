@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Lock } from "lucide-react";
 import api from "./generated/api.json";
 import { cn } from "@/lib/utils";
+import { Inline } from "./markdown";
 
 const METHOD: Record<string, string> = {
   GET: "bg-sys-blue/10 text-sys-blue",
@@ -26,8 +27,8 @@ export function ApiReferenceList() {
         if (eps.length === 0) return null;
         return (
           <section key={tag} className="space-y-2">
-            <h3 className="text-base font-semibold capitalize text-foreground">
-              {tag} <span className="font-normal text-muted-foreground">· {api.tags[tag]}</span>
+            <h3 className="text-base font-semibold text-foreground">
+              <span className="capitalize">{tag}</span> <span className="font-normal text-muted-foreground">· {api.tags[tag]}</span>
             </h3>
             <ul className="divide-y divide-foreground/[0.06] rounded-xl border border-foreground/[0.08]">
               {eps.map((e) => (
@@ -37,7 +38,7 @@ export function ApiReferenceList() {
                     <code className="break-all font-mono text-[13px] text-foreground">{e.path}</code>
                     {e.auth && <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label="Needs sign-in" />}
                   </p>
-                  {e.summary && <p className="text-sm text-muted-foreground">{e.summary}</p>}
+                  {e.summary && <p className="text-sm text-muted-foreground"><Inline text={e.summary} /></p>}
                   {e.params.length > 0 && (
                     <p className="text-xs text-muted-foreground">
                       {e.params.map((p) => (
