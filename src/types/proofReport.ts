@@ -143,8 +143,8 @@ export interface ReportSection {
   empty?: boolean;
 }
 
-/** "mismatch" = underpaid / amount mismatch: settled, but not the amount owed. */
-export type ReconBucket = "matched" | "failed" | "missing" | "mismatch" | "unrecorded" | string;
+/** "underpaid": settled, but not the amount owed ("mismatch" in reports made before 25 Dec 2026). */
+export type ReconBucket = "matched" | "failed" | "missing" | "underpaid" | "mismatch" | "unrecorded" | string;
 
 export interface ReconRecord {
   bucket: ReconBucket;
