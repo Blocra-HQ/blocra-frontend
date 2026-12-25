@@ -1,5 +1,6 @@
 // The BlocRA Book: 20 chapters in four parts, written as Markdown in
-// src/book/. /book is the contents; /book/<slug> a chapter, with the parts
+// src/book/. /book is the cover (progress, start or continue, the parts as
+// compact lists); /book/<slug> a chapter, with the parts
 // and chapters on the left (a menu on phones), search, reading progress,
 // reading time, previous/next and a dark/light switch.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -257,8 +258,8 @@ function ChapterView({ chapter, read, markRead }: { chapter: Chapter; read: stri
 
   const sections = chapter.sections.filter((s) => s.id);
   return (
-    <div className="min-w-0 xl:grid xl:grid-cols-[minmax(0,72ch)_220px] xl:gap-12">
-    <article className="w-full max-w-[72ch] min-w-0">
+    <div className="min-w-0 xl:grid xl:grid-cols-[minmax(0,68ch)_200px] xl:gap-12 2xl:gap-16">
+    <article className="w-full max-w-[68ch] min-w-0">
       <div className="fixed inset-x-0 top-0 z-50 h-0.5" aria-hidden="true">
         <div className="h-full bg-sys-blue" style={{ width: `${scrolled * 100}%` }} />
       </div>
@@ -266,8 +267,8 @@ function ChapterView({ chapter, read, markRead }: { chapter: Chapter; read: stri
         <p className="text-xs font-semibold uppercase tracking-wide text-sys-blue">
           Part {PARTS.indexOf(chapter.part as (typeof PARTS)[number]) + 1} · {chapter.part} · Chapter {chapter.n}
         </p>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">{chapter.title}</h1>
-        {chapter.summary && <p className="text-base text-muted-foreground">{chapter.summary}</p>}
+        <h1 className="text-[28px] font-bold leading-tight tracking-tight text-foreground sm:text-[32px]">{chapter.title}</h1>
+        {chapter.summary && <p className="text-[17px] leading-relaxed text-muted-foreground">{chapter.summary}</p>}
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Clock className="h-3.5 w-3.5" aria-hidden="true" /> {chapter.minutes} min read
         </p>
@@ -284,7 +285,7 @@ function ChapterView({ chapter, read, markRead }: { chapter: Chapter; read: stri
           </ul>
         </nav>
       )}
-      <div className="book-prose mt-6 space-y-4 break-words text-[16px] leading-[1.7] text-foreground/85">
+      <div className="book-prose mt-6 space-y-5 break-words text-[16.5px] leading-[1.75] text-foreground/[0.88]">
         <Blocks blocks={chapter.blocks} api={<ApiReferenceList />} />
       </div>
       <div ref={endRef} />
@@ -328,46 +329,115 @@ function ChapterView({ chapter, read, markRead }: { chapter: Chapter; read: stri
 
 function Cover({ read }: { read: string[] }) {
   const nextUp = CHAPTERS.find((c) => !read.includes(c.slug)) ?? CHAPTERS[0];
+  const done = read.filter((s) => CHAPTERS.some((c) => c.slug === s)).length;
+  const progress = Math.round((done / CHAPTERS.length) * 100);
+  const finished = done === CHAPTERS.length;
   return (
-    <div className="w-full max-w-6xl min-w-0 space-y-8">
-      <header className="space-y-3">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">The BlocRA Book</h1>
-        <p className="max-w-[75ch] text-base leading-relaxed text-muted-foreground">
-          Twenty chapters to read in an afternoon, with every example to try: what Stellar is, how BlocRA turns its ledgers into evidence you can check,
-          and how to use it in your own work, from a first query to a signed report.
-        </p>
-        <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-          <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> About {TOTAL_MINUTES} min</span>
-          <Link
-            to={`/book/${nextUp.slug}`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sys-blue px-3 py-1.5 font-medium text-white dark:bg-[#0071E3] hover:opacity-90"
-          >
-            {read.length ? "Continue" : "Start reading"}: {nextUp.n}. {nextUp.title} <ArrowRight className="h-4 w-4" />
-          </Link>
-        </p>
+    <div className="min-w-0 space-y-6">
+      <header className="glass grid gap-6 rounded-[18px] p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
+        <div className="min-w-0 space-y-4">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sys-blue/15 text-sys-blue">
+            <BookOpen className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="space-y-2">
+            <h1 className="text-[30px] font-bold leading-tight tracking-tight text-foreground sm:text-[36px]">The BlocRA Book</h1>
+            <p className="max-w-[62ch] text-[16px] leading-relaxed text-muted-foreground">
+              Twenty short chapters to read in an afternoon, with every example to try: how the network works, how BlocRA turns its ledgers into evidence
+              you can check, and how to use it in your own work, from a first query to a signed report.
+            </p>
+          </div>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+            <span>{CHAPTERS.length} chapters</span>
+            <span>{PARTS.length} parts</span>
+            <span className="flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" /> About {TOTAL_MINUTES} min
+            </span>
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to={`/book/${nextUp.slug}`}
+              className="inline-flex h-10 max-w-full items-center gap-2 rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground transition-transform hover:opacity-90 active:scale-[0.97]"
+            >
+              <span className="truncate">{finished ? "Read again" : done ? "Continue reading" : "Start reading"}</span>
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </Link>
+            <span className="min-w-0 text-[13px] text-muted-foreground">
+              {finished ? "You've read every chapter." : `Next: ${nextUp.n}. ${nextUp.title}`}
+            </span>
+          </div>
+        </div>
+        <div className="min-w-0 space-y-4 lg:border-l lg:border-border/60 lg:pl-8">
+          <div>
+            <div className="flex items-center justify-between text-[13px]">
+              <span className="font-medium text-foreground">Your progress</span>
+              <span className="tabular-nums text-muted-foreground">
+                {done} of {CHAPTERS.length} read
+              </span>
+            </div>
+            <div
+              className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/[0.08]"
+              role="progressbar"
+              aria-label="Chapters read"
+              aria-valuenow={progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div className="h-full rounded-full bg-sys-blue transition-all" style={{ width: `${progress}%` }} />
+            </div>
+            <p className="mt-1.5 text-[12px] text-muted-foreground">Saved in this browser. A chapter counts once you reach its end.</p>
+          </div>
+          <SearchBox onPick={() => undefined} />
+          <div className="flex items-center justify-between gap-2 text-[13px]">
+            <Link to="/book/api" className="text-link hover:underline">
+              Looking for the REST API?
+            </Link>
+            <ThemeSwitch />
+          </div>
+        </div>
       </header>
-      {PARTS.map((part, pi) => (
-        <section key={part} aria-labelledby={`part-${pi}`} className="space-y-3">
-          <h2 id={`part-${pi}`} className="text-lg font-semibold text-foreground">Part {pi + 1}: {part}</h2>
-          <ol className="grid gap-2 xl:grid-cols-2">
-            {CHAPTERS.filter((c) => c.part === part).map((c) => (
-              <li key={c.slug}>
-                <Link to={`/book/${c.slug}`} className="glass glass-hover flex items-start gap-3 rounded-xl p-3">
-                  <span className="w-6 shrink-0 text-right text-sm tabular-nums text-muted-foreground">{c.n}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium text-foreground">{c.title}</span>
-                    <span className="block text-sm text-muted-foreground">{c.summary}</span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                    {read.includes(c.slug) && <Check className="h-3.5 w-3.5 text-sys-green" aria-label="Read" />}
-                    {c.minutes} min
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ))}
+
+      <div className="space-y-4">
+        {PARTS.map((part, pi) => {
+          const chapters = CHAPTERS.filter((c) => c.part === part);
+          const minutes = chapters.reduce((s, c) => s + c.minutes, 0);
+          const partRead = chapters.filter((c) => read.includes(c.slug)).length;
+          return (
+            <section key={part} aria-labelledby={`part-${pi}`} className="glass min-w-0 overflow-hidden rounded-[18px]">
+              <div className="flex items-baseline justify-between gap-3 border-b border-border/60 px-5 py-3.5">
+                <h2 id={`part-${pi}`} className="text-[15px] font-semibold text-foreground">
+                  <span className="mr-1.5 text-muted-foreground">Part {pi + 1}</span>
+                  {part}
+                </h2>
+                <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">
+                  {partRead ? `${partRead}/${chapters.length} read · ` : `${chapters.length} ${chapters.length === 1 ? "chapter" : "chapters"} · `}
+                  {minutes} min
+                </span>
+              </div>
+              <ol className="grid gap-x-2 p-1.5 lg:grid-cols-2">
+                {chapters.map((c) => (
+                  <li key={c.slug}>
+                    <Link
+                      to={`/book/${c.slug}`}
+                      title={c.summary}
+                      className="group flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-foreground/[0.05]"
+                    >
+                      <span className="w-5 shrink-0 text-right text-[13px] tabular-nums text-muted-foreground">{c.n}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[14px] font-medium leading-snug text-foreground">{c.title}</span>
+                        <span className="mt-0.5 line-clamp-1 text-[12px] text-muted-foreground">{c.summary}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1.5 text-[12px] tabular-nums text-muted-foreground">
+                        {read.includes(c.slug) && <Check className="h-3.5 w-3.5 text-sys-green" aria-label="Read" />}
+                        {c.minutes} min
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -393,11 +463,15 @@ export default function Book() {
   if (slug && !chapter) return <Navigate to="/book" replace />;
 
   return (
-    <Page title="The Book" subtitle="Stellar, BlocRA and how to use them">
-      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
-        <Sidebar current={chapter?.slug} read={read} />
-        {chapter ? <ChapterView key={chapter.slug} chapter={chapter} read={read} markRead={markRead} /> : <Cover read={read} />}
-      </div>
+    <Page title="The Book" subtitle="Guides and chapters, from a first look to a signed report">
+      {chapter ? (
+        <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
+          <Sidebar current={chapter.slug} read={read} />
+          <ChapterView key={chapter.slug} chapter={chapter} read={read} markRead={markRead} />
+        </div>
+      ) : (
+        <Cover read={read} />
+      )}
     </Page>
   );
 }
