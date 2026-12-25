@@ -154,8 +154,21 @@ function SchemaPanel({ project, source, onSuggested }: { project: Project; sourc
       const by = r.method === "rules" || r.method === "rule-based" ? "Suggested by rules (no AI configured)" : r.method ? `Suggested by ${r.method}` : null;
       setNote([by, r.note].filter(Boolean).join(". ") || null);
       if (r.recipes.length) {
-        onSuggested(r.recipes);
-        toast.success(`${r.recipes.length} recipe${r.recipes.length === 1 ? "" : "s"} suggested`);
+        // Save the proposals so each gets an id: Run, Edit and Delete need one.
+        const saved = await Promise.all(
+          r.recipes.map((x) =>
+            ProjectsService.saveRecipe(project.id, {
+              source_id: source.id,
+              name: x.name,
+              category: x.category ?? "other",
+              kind: x.kind,
+              definition: x.definition,
+              origin: r.method === "rules" || r.method === "rule-based" ? "user" : "ai",
+            }),
+          ),
+        );
+        onSuggested(saved);
+        toast.success(`${saved.length} recipe${saved.length === 1 ? "" : "s"} suggested and saved`);
       } else toast.message("No metrics to suggest from this source yet");
     } catch (e) {
       toast.error(isMissing(e) ? "Suggesting metrics isn't available on this server yet." : errorText(e, "Suggesting metrics failed"));
