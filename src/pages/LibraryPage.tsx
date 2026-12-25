@@ -1,12 +1,11 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect, type ReactNode } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Page } from '@/components/layout/Page';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
+import { Segmented } from '@/components/ui/segmented';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { deleteLocalDashboard, listLocalDashboards } from '@/lib/localDashboards';
@@ -14,8 +13,6 @@ import {
   Database, 
   Layout, 
   Search, 
-  FileText, 
-  Folder, 
   Star, 
   Trash2,
   Plus,
@@ -23,6 +20,7 @@ import {
   Clock,
   Play,
   Save,
+  ArrowRight,
 } from 'lucide-react';
 
 export default function LibraryPage() {
@@ -55,8 +53,15 @@ export default function LibraryPage() {
 
   const loadLibraryItems = () => {
     // Load saved queries
-    const queries = JSON.parse(localStorage.getItem('saved_queries') || '[]')
-      .filter((q: any) => q.name && !q.name.startsWith('Query '));
+    // Every named save is listed, including ones that kept the editor's
+    // default name ("Query 25/12/2026"); those used to be hidden.
+    let queries: any[] = [];
+    try {
+      const list = JSON.parse(localStorage.getItem('saved_queries') || '[]');
+      queries = Array.isArray(list) ? list.filter((q: any) => q && typeof q.name === 'string' && q.name && typeof q.query === 'string') : [];
+    } catch {
+      queries = [];
+    }
     setSavedQueries(queries);
   };
 
@@ -93,106 +98,134 @@ export default function LibraryPage() {
   };
   const when = (d?: string) => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
+  const totalCount = savedQueries.length + savedDashboards.length + localDashboards.length;
+  const dashboardCount = savedDashboards.length + localDashboards.length;
+
+  const sectionEmpty = (text: ReactNode) => (
+    <div className="glass flex items-start gap-3 rounded-[var(--radius)] px-4 py-4 text-sm text-muted-foreground">
+      {text}
+    </div>
+  );
+
   return (
     <Page title="Library" subtitle="Your saved queries and dashboards">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="inline-flex rounded-lg border bg-muted/50 p-0.5" role="tablist" aria-label="Show">
-            {([
-              ['all', 'All', savedQueries.length + savedDashboards.length + localDashboards.length],
-              ['queries', 'Queries', savedQueries.length],
-              ['dashboards', 'Dashboards', savedDashboards.length + localDashboards.length],
-            ] as const).map(([id, label, n]) => (
-              <button
-                key={id}
-                role="tab"
-                aria-selected={filter === id}
-                onClick={() => setFilter(id)}
-                className={`rounded-md px-3 py-1.5 text-sm transition-all ${filter === id ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-              >
-                {label} <span className="text-xs text-muted-foreground">{n}</span>
-              </button>
-            ))}
-          </div>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+          <Segmented
+            label="Show"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { id: 'all', label: 'All', count: totalCount },
+              { id: 'queries', label: 'Queries', count: savedQueries.length },
+              { id: 'dashboards', label: 'Dashboards', count: dashboardCount },
+            ]}
+          />
           <div className="relative sm:w-64">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Filter by name" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9" aria-label="Filter by name" />
+            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input
+              placeholder="Filter by name"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-8 rounded-full border-transparent bg-foreground/[0.05] pl-8 text-[13px] focus-visible:border-border"
+              aria-label="Filter by name"
+              disabled={nothingSaved}
+            />
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => navigate('/app/query')}>
-            <Plus className="mr-1.5 h-4 w-4" /> Query
+          <Button variant="outline" size="sm" className="rounded-full" onClick={() => navigate('/app/query')}>
+            <Plus className="h-4 w-4" /> Query
           </Button>
-          <Button onClick={() => navigate('/app/builder')}>
-            <Plus className="mr-1.5 h-4 w-4" /> Dashboard
+          <Button size="sm" className="rounded-full" onClick={() => navigate('/app/builder')}>
+            <Plus className="h-4 w-4" /> Dashboard
           </Button>
         </div>
       </div>
 
       {nothingSaved ? (
-        <Card className="animate-fade-up">
-          <CardContent className="py-12">
-            <div className="mx-auto max-w-2xl text-center">
-              <h2 className="text-xl font-semibold">Your library is empty</h2>
-              <p className="mt-1 text-muted-foreground">Saved queries and dashboards appear here. This is how they come together:</p>
-            </div>
-            <div className="mx-auto mt-8 grid max-w-3xl gap-4 sm:grid-cols-3 stagger">
-              {[
-                { icon: Database, title: '1. Write a query', body: 'Start from a sample in the Query Editor and run it.', to: '/app/query' },
-                { icon: Save, title: '2. Save it', body: 'Saved queries live in this browser and show up here.', to: '/app/query' },
-                { icon: Layout, title: '3. Build a dashboard', body: 'Turn queries into charts and KPIs, and save it.', to: '/app/builder' },
-              ].map((s) => (
-                <button key={s.title} onClick={() => navigate(s.to)} className="lift rounded-xl border p-4 text-left">
-                  <s.icon className="h-5 w-5 text-muted-foreground" />
-                  <p className="mt-3 font-medium">{s.title}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{s.body}</p>
-                </button>
-              ))}
-            </div>
-            {!signedIn && (
-              <p className="mt-6 text-center text-sm text-muted-foreground">
-                Signed out, everything is kept in this browser. <button className="underline underline-offset-4" onClick={() => navigate('/auth')}>Sign in</button> to keep dashboards in your account.
-              </p>
-            )}
-          </CardContent>
-        </Card>
+        <section className="space-y-4 animate-fade-up" aria-labelledby="library-empty">
+          <div>
+            <h2 id="library-empty" className="text-h2">Your library is empty</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Saved queries and dashboards appear here. This is how they come together.
+              {!signedIn && <> Signed out, everything is kept in this browser; <Link to="/auth" className="text-link hover:underline">sign in</Link> to keep dashboards in your account.</>}
+            </p>
+          </div>
+          <div className="grid auto-rows-fr gap-3 sm:grid-cols-3 stagger">
+            {[
+              { icon: Database, step: 1, title: 'Write a query', body: 'Start from a sample in the Query Editor and run it.', cta: 'Open the Query Editor', to: '/app/query', primary: true },
+              { icon: Save, step: 2, title: 'Save it', body: 'Press Save above the editor. Saved queries live in this browser and show up here.', cta: 'Save a query', to: '/app/query' },
+              { icon: Layout, step: 3, title: 'Build a dashboard', body: 'Turn queries into charts and KPIs, then save the dashboard.', cta: 'Go to the Builder', to: '/app/builder' },
+            ].map((s) => (
+              <button
+                key={s.title}
+                type="button"
+                onClick={() => navigate(s.to)}
+                className={`glass lift group flex h-full flex-col items-start gap-3 rounded-[var(--radius)] p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${s.primary ? 'ring-1 ring-primary/50' : ''}`}
+              >
+                <span className="flex w-full items-center justify-between">
+                  <span className={`flex h-9 w-9 items-center justify-center rounded-[7px] ${s.primary ? 'bg-sys-blue/15 text-sys-blue' : 'bg-foreground/[0.06] text-muted-foreground'}`}>
+                    <s.icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </span>
+                  <span className="text-xs tabular-nums text-muted-foreground">Step {s.step}</span>
+                </span>
+                <span className="space-y-1">
+                  <span className="block text-h3">{s.title}</span>
+                  <span className="block text-sm leading-snug text-muted-foreground">{s.body}</span>
+                </span>
+                <span className={`mt-auto inline-flex items-center gap-1 pt-1 text-sm font-medium ${s.primary ? 'text-link' : 'text-foreground/80 group-hover:text-foreground'}`}>
+                  {s.cta} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-6">
           {showQueries && (
-            <section className="space-y-3">
-              <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                <Database className="h-4 w-4" /> Queries <span className="font-normal">{filteredQueries.length}</span>
+            <section className="space-y-3" aria-labelledby="library-queries">
+              <h2 id="library-queries" className="flex items-center gap-2 text-h3">
+                Queries
+                <span className="rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">{filteredQueries.length}</span>
               </h2>
               {filteredQueries.length === 0 ? (
-                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                  {searchQuery ? 'No query matches that name.' : <>No saved queries. <button className="underline" onClick={() => navigate('/app/query')}>Write one</button>.</>}
-                </p>
+                sectionEmpty(
+                  <>
+                    <Database className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    {searchQuery ? <p>No query matches “{searchQuery}”.</p> : <p>No saved queries. <Link to="/app/query" className="text-link hover:underline">Write one</Link>.</p>}
+                  </>,
+                )
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 stagger">
+                <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-3 stagger">
                   {filteredQueries.map((query) => (
-                    <Card key={query.id} className="group flex flex-col transition-colors hover:border-foreground/20">
-                      <CardContent className="flex flex-1 flex-col gap-3 p-4">
-                        <div className="flex items-start justify-between gap-2">
-                          <button className="min-w-0 text-left" onClick={() => openQuery(query)}>
-                            <p className="truncate font-medium">{query.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              Saved {when(query.createdAt)}{query.results?.length ? ` · ${query.results.length} ${query.results.length === 1 ? "row" : "rows"} kept` : ''}
-                            </p>
-                          </button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground opacity-60 hover:text-destructive group-hover:opacity-100" onClick={() => setPendingDelete({ kind: 'query', id: query.id, name: query.name })} aria-label={`Delete ${query.name}`}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                        <pre className="line-clamp-3 flex-1 whitespace-pre-wrap rounded-md bg-muted/60 p-2.5 font-mono text-xs text-muted-foreground">{query.query}</pre>
-                        <div className="flex gap-2">
-                          <Button size="sm" className="flex-1" onClick={() => openQuery(query)}>
-                            <Play className="mr-1.5 h-3.5 w-3.5" /> Open
-                          </Button>
-                          <Button size="sm" variant="outline" className="flex-1" onClick={() => navigate(`/app/builder?sql=${encodeURIComponent(query.query)}&title=${encodeURIComponent(query.name)}`)}>
-                            <Layout className="mr-1.5 h-3.5 w-3.5" /> To dashboard
-                          </Button>
-                        </div>
-                      </CardContent>
+                    <Card key={query.id} className="glass-hover group flex flex-col gap-3 p-4">
+                      <div className="flex items-start gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px] bg-sys-blue/15 text-sys-blue">
+                          <Database className="h-[18px] w-[18px]" aria-hidden="true" />
+                        </span>
+                        <button className="min-w-0 flex-1 text-left" onClick={() => openQuery(query)}>
+                          <p className="truncate text-h3">{query.name}</p>
+                          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <Calendar className="h-3 w-3" aria-hidden="true" />
+                            Saved {when(query.createdAt)}{query.results?.length ? ` · ${query.results.length} ${query.results.length === 1 ? 'row' : 'rows'} kept` : ''}
+                          </p>
+                        </button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground opacity-60 hover:text-destructive group-hover:opacity-100" onClick={() => setPendingDelete({ kind: 'query', id: query.id, name: query.name })} aria-label={`Delete ${query.name}`}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="flex-1 rounded-xl bg-foreground/[0.04] p-2.5">
+                        <pre className="line-clamp-3 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-muted-foreground">{query.query}</pre>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" className="flex-1 rounded-full" onClick={() => openQuery(query)}>
+                          <Play className="h-3.5 w-3.5" /> Open
+                        </Button>
+                        <Button size="sm" variant="outline" className="flex-1 rounded-full" onClick={() => navigate(`/app/builder?sql=${encodeURIComponent(query.query)}&title=${encodeURIComponent(query.name)}`)}>
+                          <Layout className="h-3.5 w-3.5" /> To dashboard
+                        </Button>
+                      </div>
                     </Card>
                   ))}
                 </div>
@@ -201,42 +234,56 @@ export default function LibraryPage() {
           )}
 
           {showDashboards && (
-            <section className="space-y-3">
-              <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                <Layout className="h-4 w-4" /> Dashboards <span className="font-normal">{filteredDashboards.length + filteredLocal.length}</span>
+            <section className="space-y-3" aria-labelledby="library-dashboards">
+              <h2 id="library-dashboards" className="flex items-center gap-2 text-h3">
+                Dashboards
+                <span className="rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">{filteredDashboards.length + filteredLocal.length}</span>
               </h2>
-              {dashboardsError && <p className="text-sm text-destructive">Could not load dashboards: {dashboardsError}</p>}
+              {dashboardsError && (
+                <div className="flex items-center gap-2 text-sm text-destructive" role="alert">
+                  <span>Could not load your account's dashboards: {dashboardsError}</span>
+                  <Button variant="ghost" size="sm" onClick={loadDashboards}>Try again</Button>
+                </div>
+              )}
               {filteredDashboards.length === 0 && filteredLocal.length === 0 ? (
-                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                  {searchQuery ? 'No dashboard matches that name.' : <>No saved dashboards. <button className="underline" onClick={() => navigate('/app/builder')}>Build one</button>.</>}
-                  {!signedIn && !searchQuery && <> Signed-out dashboards are kept in this browser; <button className="underline" onClick={() => navigate('/auth')}>sign in</button> to keep them in your account.</>}
-                </p>
+                sectionEmpty(
+                  <>
+                    <Layout className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <p>
+                      {searchQuery ? <>No dashboard matches “{searchQuery}”.</> : <>No saved dashboards. <Link to="/app/builder" className="text-link hover:underline">Build one</Link>.</>}
+                      {!signedIn && !searchQuery && <> Signed-out dashboards are kept in this browser; <Link to="/auth" className="text-link hover:underline">sign in</Link> to keep them in your account.</>}
+                    </p>
+                  </>,
+                )
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 stagger">
+                <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-3 stagger">
                   {[
                     ...filteredDashboards.map((d) => ({ key: `a${d.id}`, to: `/app/builder?id=${d.id}`, name: d.name as string, sub: d.description || `Updated ${when(d.updated_at)}`, where: 'Account', del: { kind: 'dashboard' as const, id: d.id, name: d.name } })),
-                    ...filteredLocal.map((d) => ({ key: d.id, to: `/app/builder?local=${d.id}`, name: d.file.name, sub: `${d.file.widgets.length} widgets · updated ${when(d.updated_at)}`, where: 'This browser', del: { kind: 'local' as const, id: d.id, name: d.file.name } })),
+                    ...filteredLocal.map((d) => ({ key: d.id, to: `/app/builder?local=${d.id}`, name: d.file.name, sub: `${d.file.widgets.length} ${d.file.widgets.length === 1 ? 'widget' : 'widgets'} · updated ${when(d.updated_at)}`, where: 'This browser', del: { kind: 'local' as const, id: d.id, name: d.file.name } })),
                   ].map((d) => (
-                    <Card key={d.key} className="group overflow-hidden transition-colors hover:border-foreground/20">
-                      <button className="block w-full text-left" onClick={() => navigate(d.to)}>
-                        <div className="grid h-20 grid-cols-4 gap-1.5 bg-gradient-to-br from-sys-blue/10 via-sys-indigo/10 to-sys-teal/10 p-3" aria-hidden="true">
-                          <span className="col-span-2 rounded bg-background/70" />
-                          <span className="rounded bg-background/70" />
-                          <span className="rounded bg-background/70" />
-                          <span className="col-span-3 rounded bg-background/70" />
-                          <span className="rounded bg-background/70" />
+                    <Card key={d.key} className="glass-hover group flex flex-col overflow-hidden">
+                      <button className="block w-full text-left" onClick={() => navigate(d.to)} aria-label={`Open ${d.name}`}>
+                        <div className="grid h-20 grid-cols-4 gap-1.5 border-b border-border/60 bg-foreground/[0.03] p-3" aria-hidden="true">
+                          <span className="col-span-2 rounded-md bg-sys-blue/15" />
+                          <span className="rounded-md bg-foreground/[0.07]" />
+                          <span className="rounded-md bg-foreground/[0.07]" />
+                          <span className="col-span-3 rounded-md bg-foreground/[0.07]" />
+                          <span className="rounded-md bg-foreground/[0.07]" />
                         </div>
                       </button>
-                      <CardContent className="flex items-start justify-between gap-2 p-4">
+                      <div className="flex flex-1 items-start justify-between gap-2 p-4">
                         <button className="min-w-0 text-left" onClick={() => navigate(d.to)}>
-                          <p className="truncate font-medium">{d.name}</p>
+                          <p className="truncate text-h3">{d.name}</p>
                           <p className="line-clamp-1 text-xs text-muted-foreground">{d.sub}</p>
-                          <Badge variant="secondary" className="mt-1.5 text-[10px]">{d.where}</Badge>
+                          <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] text-muted-foreground">
+                            {d.where === 'Account' ? <Star className="h-3 w-3" aria-hidden="true" /> : <Clock className="h-3 w-3" aria-hidden="true" />}
+                            {d.where}
+                          </span>
                         </button>
                         <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground opacity-60 hover:text-destructive group-hover:opacity-100" onClick={() => setPendingDelete(d.del)} aria-label={`Delete ${d.name}`}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
-                      </CardContent>
+                      </div>
                     </Card>
                   ))}
                 </div>
