@@ -53,6 +53,10 @@ import {
   ArrowUp,
   ArrowDown,
   Hash,
+  ArrowRight,
+  LayoutGrid,
+  Sparkles,
+  Activity,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -365,9 +369,9 @@ const DashboardBuilder = (): JSX.Element => {
       .catch(() => setSavedDashboards([]));
   }, [signedIn, dashboard.id]);
 
-  const openAddDialog = () => {
+  const openAddDialog = (tab: 'samples' | 'saved' | 'sql' = 'samples') => {
     setSavedQueries(readLocalQueries());
-    setSourceTab('samples');
+    setSourceTab(tab);
     setIsQueryDialogOpen(true);
   };
 
@@ -700,41 +704,32 @@ const DashboardBuilder = (): JSX.Element => {
   const typeLabels: Record<WidgetType, string> = { bar: 'Bar Chart', line: 'Line Chart', pie: 'Pie Chart', table: 'Table', number: 'Number' };
 
   const savedQueryCount = readLocalQueries().length;
+  const pulseWidgetCount = pulseTemplate.widgets.length;
 
   return (
     <Page
       title={previewMode ? dashboard.name || 'Dashboard' : 'Dashboard Builder'}
       subtitle={previewMode ? dashboard.description || 'Preview' : 'Turn queries into charts, KPIs and tables'}
     >
-      {/* Toolbar */}
+      {/* Toolbar: name and open on the left; view, export and save on the right */}
       <Card className="print:hidden">
-        <div className="flex flex-col gap-3 p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-1 flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2 p-2 sm:p-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <Input
               value={dashboard.name}
               onChange={(e) => setDashboard({ ...dashboard, name: e.target.value })}
-              className="h-9 w-full font-medium sm:w-64"
+              className="h-9 w-full rounded-full border-transparent bg-foreground/[0.05] px-4 font-medium focus-visible:border-border sm:w-64"
               placeholder="Dashboard name"
               disabled={previewMode}
               aria-label="Dashboard name"
             />
-            {!previewMode && (
-              <Button size="sm" onClick={openAddDialog}>
-                <Plus className="mr-1.5 h-4 w-4" /> Add widget
-              </Button>
-            )}
-            {dashboard.widgets.some((w) => w.query) && (
-              <Button variant="outline" size="sm" onClick={() => dashboard.widgets.filter((w) => w.query).forEach((w) => { void runWidget(w); })}>
-                <RefreshCw className="mr-1.5 h-4 w-4" /> Refresh all
-              </Button>
-            )}
             {(savedDashboards.length > 0 || listLocalDashboards().length > 0) && (
               <Select
                 value={dashboard.id !== null ? String(dashboard.id) : localId ?? undefined}
-                onValueChange={(v) => navigate(v.startsWith('local-') ? `/builder?local=${v}` : `/builder?id=${v}`)}
+                onValueChange={(v) => navigate(v.startsWith('local-') ? `/app/builder?local=${v}` : `/app/builder?id=${v}`)}
               >
-                <SelectTrigger className="h-9 w-full sm:w-52">
-                  <FolderOpen className="mr-2 h-4 w-4" />
+                <SelectTrigger className="h-9 w-full rounded-full border-transparent bg-foreground/[0.05] px-4 sm:w-52" aria-label="Open a saved dashboard">
+                  <FolderOpen className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
                   <SelectValue placeholder="Open saved…" />
                 </SelectTrigger>
                 <SelectContent>
@@ -747,8 +742,13 @@ const DashboardBuilder = (): JSX.Element => {
                 </SelectContent>
               </Select>
             )}
+            {dashboard.widgets.length > 0 && (
+              <span className="hidden px-1 text-xs tabular-nums text-muted-foreground sm:inline">
+                {dashboard.widgets.length} {dashboard.widgets.length === 1 ? 'widget' : 'widgets'}
+              </span>
+            )}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1">
             <input
               ref={importRef}
               type="file"
@@ -760,11 +760,16 @@ const DashboardBuilder = (): JSX.Element => {
                 if (f) void importJson(f);
               }}
             />
+            {dashboard.widgets.some((w) => w.query) && (
+              <Button variant="ghost" size="sm" onClick={() => dashboard.widgets.filter((w) => w.query).forEach((w) => { void runWidget(w); })}>
+                <RefreshCw className="h-4 w-4" /> <span className="hidden sm:inline">Refresh all</span><span className="sm:hidden">Refresh</span>
+              </Button>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" disabled={exporting}>
-                  {exporting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Download className="mr-1.5 h-4 w-4" />}
-                  Export
+                <Button variant="ghost" size="sm" disabled={exporting} aria-label="Export or import">
+                  {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  <span className="hidden sm:inline">Export</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -780,29 +785,35 @@ const DashboardBuilder = (): JSX.Element => {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="ghost" size="sm" onClick={() => setPreviewMode(!previewMode)} disabled={dashboard.widgets.length === 0}>
-              {previewMode ? <Code className="mr-1.5 h-4 w-4" /> : <Eye className="mr-1.5 h-4 w-4" />}
-              {previewMode ? 'Edit' : 'Preview'}
+            <Button variant="ghost" size="sm" onClick={() => setPreviewMode(!previewMode)} disabled={dashboard.widgets.length === 0} aria-label={previewMode ? 'Edit' : 'Preview'}>
+              {previewMode ? <Code className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              <span className="hidden sm:inline">{previewMode ? 'Edit' : 'Preview'}</span>
             </Button>
-            <Button size="sm" onClick={handleSaveDashboard} disabled={saving} title={signedIn ? 'Save to your account' : 'Save in this browser (sign in to save to your account)'}>
-              {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
+            <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
+            {!previewMode && (
+              <Button variant="outline" size="sm" className="rounded-full" onClick={() => openAddDialog()}>
+                <Plus className="h-4 w-4" /> Add widget
+              </Button>
+            )}
+            <Button size="sm" className="rounded-full" onClick={handleSaveDashboard} disabled={saving} title={signedIn ? 'Save to your account' : 'Save in this browser (sign in to save to your account)'}>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               {dashboard.id !== null || localId ? 'Save changes' : 'Save'}
             </Button>
           </div>
         </div>
         {notice && (
-          <div className="flex items-center gap-2 border-t px-4 py-2.5 text-sm text-muted-foreground animate-fade-in">
+          <div className="flex items-center gap-2 border-t border-border/60 px-4 py-2.5 text-sm text-muted-foreground animate-fade-in">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{notice}</span>
             {!signedIn && notice.startsWith('Sign in') && (
-              <a href="/auth" className="font-medium text-foreground underline underline-offset-4">Sign in</a>
+              <a href="/auth" className="font-medium text-link underline-offset-4 hover:underline">Sign in</a>
             )}
           </div>
         )}
       </Card>
 
       {/* Canvas */}
-      <div ref={gridRef} className="relative rounded-xl bg-muted/20 p-2 sm:p-3">
+      <div ref={gridRef} className={`relative ${dashboard.widgets.length > 0 ? 'rounded-[var(--radius)] bg-foreground/[0.02] p-2 sm:p-3' : ''}`}>
         {loadingDashboard && (
           <div className="flex items-center justify-center gap-2 py-24 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" /> Loading dashboard…
@@ -810,35 +821,70 @@ const DashboardBuilder = (): JSX.Element => {
         )}
 
         {!loadingDashboard && dashboard.widgets.length === 0 && (
-          <div className="mx-auto max-w-4xl py-12 text-center animate-fade-up">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-background shadow-sm ring-1 ring-border">
-              <BarChart3 className="h-6 w-6" />
-            </span>
-            <h3 className="mt-4 text-lg font-semibold">Start your dashboard</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Each widget is a query shown as a chart, a number or a table. It refreshes with new ledgers.</p>
-            <div className="mt-6 grid gap-3 text-left sm:grid-cols-2 lg:grid-cols-4 stagger">
-              <button onClick={useTemplate} className="lift rounded-xl border border-primary/30 bg-card p-4">
-                <BarChart3 className="h-5 w-5 text-muted-foreground" />
-                <p className="mt-2 font-medium">Network Pulse</p>
-                <p className="text-xs text-muted-foreground">A ready 12-widget dashboard of live network activity.</p>
-              </button>
-              <button onClick={openAddDialog} className="lift rounded-xl border bg-card p-4">
-                <Plus className="h-5 w-5 text-muted-foreground" />
-                <p className="mt-2 font-medium">From a sample</p>
-                <p className="text-xs text-muted-foreground">Ready-made queries, one click each.</p>
-              </button>
-              <button onClick={openAddDialog} className="lift rounded-xl border bg-card p-4">
-                <Save className="h-5 w-5 text-muted-foreground" />
-                <p className="mt-2 font-medium">From your queries</p>
-                <p className="text-xs text-muted-foreground">{savedQueryCount ? `${savedQueryCount} saved in the Query Editor.` : 'Save one in the Query Editor first.'}</p>
-              </button>
-              <button onClick={() => navigate('/app/contracts')} className="lift rounded-xl border bg-card p-4">
-                <BarChart3 className="h-5 w-5 text-muted-foreground" />
-                <p className="mt-2 font-medium">From a contract</p>
-                <p className="text-xs text-muted-foreground">Analyze one, then “Open in Dashboard Builder”.</p>
-              </button>
+          <section className="space-y-4 animate-fade-up" aria-labelledby="builder-start">
+            <div>
+              <h2 id="builder-start" className="text-h2">Start your dashboard</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Each widget is a query shown as a chart, a number or a table. It refreshes with new ledgers.</p>
             </div>
-          </div>
+            <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-4 stagger">
+              {[
+                {
+                  key: 'pulse',
+                  icon: LayoutGrid,
+                  title: 'Network Pulse',
+                  body: `A ready ${pulseWidgetCount}-widget dashboard of live network activity: volume, success rate, accounts and fees.`,
+                  cta: 'Use this template',
+                  onClick: useTemplate,
+                  primary: true,
+                },
+                {
+                  key: 'sample',
+                  icon: Sparkles,
+                  title: 'From a sample',
+                  body: `${SAMPLE_QUERIES.length} ready-made queries. Pick one and it becomes a widget.`,
+                  cta: 'Browse samples',
+                  onClick: () => openAddDialog('samples'),
+                },
+                {
+                  key: 'saved',
+                  icon: Save,
+                  title: 'From your queries',
+                  body: savedQueryCount ? `${savedQueryCount} saved in the Query Editor.` : 'Save a query in the Query Editor, then add it here.',
+                  cta: savedQueryCount ? 'Choose a query' : 'Open the Query Editor',
+                  onClick: savedQueryCount ? () => openAddDialog('saved') : () => navigate('/app/query'),
+                },
+                {
+                  key: 'contract',
+                  icon: Activity,
+                  title: 'From a contract',
+                  body: 'Analyze a smart contract, then choose “Open in Dashboard Builder”.',
+                  cta: 'Go to Contracts',
+                  onClick: () => navigate('/app/contracts'),
+                },
+              ].map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={c.onClick}
+                  className={`glass lift group flex h-full flex-col items-start gap-3 rounded-[var(--radius)] p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${c.primary ? 'ring-1 ring-primary/50' : ''}`}
+                >
+                  <span className="flex w-full items-center justify-between gap-2">
+                    <span className={`flex h-9 w-9 items-center justify-center rounded-[7px] ${c.primary ? 'bg-sys-blue/15 text-sys-blue' : 'bg-foreground/[0.06] text-muted-foreground'}`}>
+                      <c.icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </span>
+                    {c.primary && <span className="rounded-full bg-sys-blue/15 px-2 py-0.5 text-[11px] font-medium text-sys-blue">Recommended</span>}
+                  </span>
+                  <span className="space-y-1">
+                    <span className="block text-h3">{c.title}</span>
+                    <span className="block text-sm leading-snug text-muted-foreground">{c.body}</span>
+                  </span>
+                  <span className={`mt-auto inline-flex items-center gap-1 pt-1 text-sm font-medium ${c.primary ? 'text-link' : 'text-foreground/80 group-hover:text-foreground'}`}>
+                    {c.cta} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
         )}
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12 sm:gap-4">
