@@ -1,12 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Segmented, type SegmentedOption } from '@/components/ui/segmented';
 import {
   Play, Save, Download, Wand2, BarChart3, Lightbulb, RefreshCw, Search, ChevronLeft, ChevronRight,
-  Plus, Clock, Eye, Sparkles, Database, AlertCircle, ChevronDown,
+  Plus, Clock, Sparkles, Database, AlertCircle, Table as TableIcon,
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -31,6 +30,8 @@ import { toCSV, downloadText } from '@/lib/csv';
 interface QueryEditorProps {
   onQueryComplete?: (results: QueryRow[], query: string) => void;
 }
+
+type RailTab = 'tables' | 'samples' | 'saved';
 
 interface RunInfo {
   columns: string[];
@@ -67,59 +68,129 @@ function readSavedQueries(): SavedQueryEntry[] {
   }
 }
 
-function SchemaPanel({ schema, error, onInsert }: { schema: QuerySchema | null; error: string | null; onInsert: (text: string) => void }) {
-  const [open, setOpen] = useState<string | null>('blocks');
+function SchemaPanel({
+  schema, error, loading, onRetry, onInsert,
+}: {
+  schema: QuerySchema | null;
+  error: string | null;
+  loading: boolean;
+  onRetry: () => void;
+  onInsert: (text: string) => void;
+}) {
+  const [open, setOpen] = useState<string[]>(['blocks']);
+  const [filter, setFilter] = useState('');
   if (error) {
-    return <p className="text-xs text-destructive">Schema unavailable: {error}</p>;
+    return (
+      <div className="flex flex-col items-center gap-3 px-2 py-8 text-center" role="alert">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sys-orange/15 text-sys-orange">
+          <AlertCircle className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="space-y-1">
+          <p className="text-sm font-medium">Couldn't load the tables</p>
+          <p className="break-words text-xs text-muted-foreground">{error}</p>
+        </div>
+        <Button size="sm" variant="outline" onClick={onRetry} disabled={loading}>
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Try again
+        </Button>
+      </div>
+    );
   }
   if (!schema) {
-    return <div className="h-16 animate-pulse bg-foreground/[0.05] rounded" />;
-  }
-  return (
-    <div className="space-y-3">
-      <div className="space-y-1">
-        <p className="text-xs font-medium">Data stored</p>
-        {schema.coverage.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No blocks stored yet.</p>
-        ) : (
-          schema.coverage.map((c) => (
-            <p key={c.chain} className="text-xs text-muted-foreground font-mono">{formatCoverage(c)}</p>
-          ))
-        )}
-      </div>
-      <div className="space-y-1">
-        {schema.tables.map((t) => (
-          <div key={t.name} className="border border-border rounded-md">
-            <button
-              type="button"
-              className="w-full flex items-center justify-between px-2 py-1.5 text-left"
-              onClick={() => setOpen(open === t.name ? null : t.name)}
-            >
-              <span className="font-mono text-sm font-medium">{t.name}</span>
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open === t.name ? 'rotate-180' : ''}`} />
-            </button>
-            {open === t.name && (
-              <div className="px-2 pb-2 space-y-1">
-                {t.description && <p className="text-xs text-muted-foreground">{t.description}</p>}
-                {t.columns.map((c) => (
-                  <div key={c.name} className="text-xs">
-                    <button
-                      type="button"
-                      className="font-mono text-link hover:underline"
-                      title="Insert into the editor"
-                      onClick={() => onInsert(c.name)}
-                    >
-                      {c.name}
-                    </button>
-                    <span className="text-muted-foreground"> {c.type}</span>
-                    {c.description && <p className="text-muted-foreground pl-2">{c.description}</p>}
-                  </div>
-                ))}
-              </div>
-            )}
+    return (
+      <div className="space-y-1.5" aria-busy="true" aria-label="Loading tables">
+        <div className="mb-3 h-3 w-2/3 animate-pulse rounded bg-foreground/[0.06]" />
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="flex h-8 items-center gap-2 px-2" style={{ animationDelay: `${i * 80}ms` }}>
+            <span className="h-3.5 w-3.5 animate-pulse rounded bg-foreground/[0.06]" />
+            <span className="h-3 animate-pulse rounded bg-foreground/[0.06]" style={{ width: `${40 + ((i * 17) % 35)}%` }} />
           </div>
         ))}
       </div>
+    );
+  }
+  const q = filter.trim().toLowerCase();
+  const tables = schema.tables
+    .map((t) => {
+      if (!q || t.name.toLowerCase().includes(q)) return { table: t, columns: t.columns };
+      return { table: t, columns: t.columns.filter((c) => c.name.toLowerCase().includes(q)) };
+    })
+    .filter((t) => !q || t.columns.length > 0 || t.table.name.toLowerCase().includes(q));
+  const toggle = (name: string) => setOpen((o) => (o.includes(name) ? o.filter((n) => n !== name) : [...o, name]));
+  return (
+    <div className="space-y-3">
+      <div className="space-y-0.5 px-1">
+        <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Data stored</p>
+        {schema.coverage.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No ledgers stored yet.</p>
+        ) : (
+          schema.coverage.map((c) => (
+            <p key={c.chain} className="text-xs tabular-nums text-foreground/80">{formatCoverage(c)}</p>
+          ))
+        )}
+      </div>
+      <div className="relative">
+        <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder="Filter tables and columns"
+          aria-label="Filter tables and columns"
+          className="h-8 rounded-full pl-8 text-xs"
+        />
+      </div>
+      {schema.tables.length === 0 ? (
+        <p className="px-1 py-4 text-center text-xs text-muted-foreground">No tables are available yet.</p>
+      ) : tables.length === 0 ? (
+        <p className="px-1 py-4 text-center text-xs text-muted-foreground">Nothing matches “{filter}”.</p>
+      ) : (
+        <ul className="space-y-0.5" role="tree" aria-label="Tables">
+          {tables.map(({ table: t, columns }) => {
+            const expanded = Boolean(q) || open.includes(t.name);
+            return (
+              <li key={t.name} role="treeitem" aria-expanded={expanded}>
+                <div className="group flex items-center rounded-lg hover:bg-foreground/[0.05]">
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 items-center gap-1.5 px-1.5 py-1.5 text-left"
+                    onClick={() => toggle(t.name)}
+                    title={t.description || t.name}
+                  >
+                    <ChevronRight className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-90' : ''}`} />
+                    <TableIcon className="h-3.5 w-3.5 shrink-0 text-sys-blue" aria-hidden="true" />
+                    <span className="truncate font-mono text-[13px] font-medium">{t.name}</span>
+                    <span className="ml-auto pl-1 text-[11px] tabular-nums text-muted-foreground">{t.columns.length}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="mr-1 rounded-md px-1.5 py-0.5 text-[11px] text-link opacity-0 transition-opacity hover:bg-foreground/[0.06] focus-visible:opacity-100 group-hover:opacity-100"
+                    onClick={() => onInsert(t.name)}
+                    aria-label={`Insert ${t.name} into the editor`}
+                  >
+                    Insert
+                  </button>
+                </div>
+                {expanded && (
+                  <div className="mb-1 ml-[1.15rem] border-l border-border/60 pl-2">
+                    {t.description && !q && <p className="px-1.5 pb-1 pt-0.5 text-[11px] leading-snug text-muted-foreground">{t.description}</p>}
+                    {columns.map((c) => (
+                      <button
+                        key={c.name}
+                        type="button"
+                        className="flex w-full items-baseline gap-2 rounded-md px-1.5 py-1 text-left hover:bg-foreground/[0.05]"
+                        title={c.description ? `${c.description} (click to insert)` : 'Click to insert'}
+                        onClick={() => onInsert(c.name)}
+                      >
+                        <span className="min-w-0 truncate font-mono text-xs text-foreground/90">{c.name}</span>
+                        <span className="ml-auto shrink-0 font-mono text-[10px] uppercase text-muted-foreground">{c.type}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
@@ -136,45 +207,39 @@ function SavedQueriesList({ onLoad, onViewAll }: { onLoad: (q: SavedQueryEntry) 
 
   if (saved.length === 0) {
     return (
-      <div className="text-center py-4">
-        <Save className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
-        <p className="text-xs text-muted-foreground">No saved queries yet</p>
+      <div className="flex flex-col items-center gap-2 px-2 py-8 text-center">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-foreground/[0.06] text-muted-foreground">
+          <Save className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <p className="text-sm font-medium">No saved queries yet</p>
+        <p className="text-xs text-muted-foreground">Press Save above the editor to keep a query here and in the Library.</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1">
       {saved.map((q, index) => (
-        <div
+        <button
+          type="button"
           key={q.id || index}
-          className="p-3 border border-border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer group"
+          className="group w-full rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-foreground/[0.05]"
           onClick={() => onLoad(q)}
+          title="Load into the editor"
         >
-          <div className="flex items-start justify-between mb-2">
-            <h4 className="text-sm font-medium truncate flex-1 pr-2">{q.name}</h4>
-            <Badge variant={q.isPublic ? 'default' : 'secondary'} className="text-xs">
-              {q.isPublic ? 'Public' : 'Private'}
-            </Badge>
-          </div>
-          <p className="text-xs text-muted-foreground mb-2 line-clamp-2 font-mono">{q.query.slice(0, 80)}</p>
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <div className="flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              {new Date(q.createdAt).toLocaleDateString()}
-            </div>
-            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <Eye className="w-3 h-3" />
-              Load
-            </div>
-          </div>
-        </div>
+          <span className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">{q.name}</span>
+            <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+              <Clock className="h-3 w-3" aria-hidden="true" />
+              {new Date(q.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+            </span>
+          </span>
+          <span className="mt-0.5 block truncate font-mono text-[11px] text-muted-foreground">{q.query.replace(/\s+/g, ' ').slice(0, 80)}</span>
+        </button>
       ))}
-      {saved.length >= 5 && (
-        <Button variant="outline" size="sm" className="w-full mt-2" onClick={onViewAll}>
-          View All Saved Queries
-        </Button>
-      )}
+      <Button variant="ghost" size="sm" className="mt-1 w-full text-link" onClick={onViewAll}>
+        Open the Library
+      </Button>
     </div>
   );
 }
@@ -221,6 +286,8 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
   const [sqlJustGenerated, setSqlJustGenerated] = useState(false);
   const [schema, setSchema] = useState<QuerySchema | null>(null);
   const [schemaError, setSchemaError] = useState<string | null>(null);
+  const [schemaLoading, setSchemaLoading] = useState(false);
+  const [railTab, setRailTab] = useState<RailTab>('tables');
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveName, setSaveName] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -245,11 +312,23 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
     }
   }, []);
 
+  // A request that hangs would leave the browser on a skeleton forever, so
+  // it gives up after 20 s and offers a retry.
   const loadSchema = useCallback(() => {
     setSchemaError(null);
-    fetchQuerySchema({ apiUrl: API_CONFIG.apiUrl })
-      .then(setSchema)
-      .catch((e: Error) => setSchemaError(e.message));
+    setSchemaLoading(true);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 20000);
+    fetchQuerySchema({ apiUrl: API_CONFIG.apiUrl, signal: controller.signal })
+      .then((s) => setSchema(s))
+      .catch((e: Error) => {
+        setSchema(null);
+        setSchemaError(e?.name === 'AbortError' ? 'The server took too long to answer.' : e.message || 'Request failed');
+      })
+      .finally(() => {
+        window.clearTimeout(timer);
+        setSchemaLoading(false);
+      });
   }, []);
 
   useEffect(() => { loadSchema(); }, [loadSchema]);
@@ -480,88 +559,90 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
   const lineCount = Math.max(query.split('\n').length, 12);
   const savedCount = readSavedQueries().length;
 
+  const railOptions: SegmentedOption<RailTab>[] = [
+    { id: 'tables', label: 'Tables', count: schema?.tables.length },
+    { id: 'samples', label: 'Samples', count: SAMPLE_QUERIES.length },
+    { id: 'saved', label: 'Saved', count: savedCount || undefined },
+  ];
+
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <div className="grid gap-4 sm:gap-6 xl:grid-cols-[17rem_minmax(0,1fr)]">
-        {/* Explorer rail: tables, samples, saved */}
-        <Card className="order-2 xl:order-1 xl:sticky xl:top-20 xl:self-start xl:max-h-[calc(100vh-6.5rem)] xl:overflow-hidden flex flex-col">
-          <Tabs defaultValue="tables" className="flex min-h-0 flex-1 flex-col">
-            <div className="border-b p-2">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="tables" className="text-xs">Tables</TabsTrigger>
-                <TabsTrigger value="samples" className="text-xs">Samples</TabsTrigger>
-                <TabsTrigger value="saved" className="text-xs">Saved{savedCount ? ` (${savedCount})` : ''}</TabsTrigger>
-              </TabsList>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-3 max-h-[28rem] xl:max-h-none">
-              <TabsContent value="tables" className="mt-0">
-                <div className="mb-2 flex items-center justify-between">
-                  <p className="text-xs text-muted-foreground">Click a name to insert it.</p>
-                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={loadSchema} title="Refresh schema and coverage">
-                    <RefreshCw className="h-3 w-3" />
+    <div className="space-y-4">
+      <div className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
+        {/* Schema browser: tables, samples, saved */}
+        <Card className="order-2 flex flex-col overflow-hidden xl:order-1 xl:sticky xl:top-20 xl:h-[calc(100vh-6.5rem)] xl:min-h-[28rem] xl:self-start">
+          <div className="flex items-center gap-2 border-b border-border/60 p-2">
+            <Segmented label="Browse" value={railTab} onChange={setRailTab} options={railOptions} stretch />
+          </div>
+          <div className="min-h-0 max-h-[26rem] flex-1 overflow-y-auto p-2.5 xl:max-h-none">
+            {railTab === 'tables' && (
+              <div className="animate-fade-in">
+                <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                  <p className="text-[11px] text-muted-foreground">Click a column to insert it.</p>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={loadSchema} disabled={schemaLoading} title="Reload tables and coverage" aria-label="Reload tables and coverage">
+                    <RefreshCw className={`h-3.5 w-3.5 ${schemaLoading ? 'animate-spin' : ''}`} />
                   </Button>
                 </div>
-                <SchemaPanel schema={schema} error={schemaError} onInsert={insertAtCursor} />
-              </TabsContent>
-              <TabsContent value="samples" className="mt-0 space-y-2">
+                <SchemaPanel schema={schema} error={schemaError} loading={schemaLoading} onRetry={loadSchema} onInsert={insertAtCursor} />
+              </div>
+            )}
+            {railTab === 'samples' && (
+              <div className="space-y-1 animate-fade-in">
                 {SAMPLE_QUERIES.map((s) => (
                   <button
                     key={s.title}
                     type="button"
-                    className="w-full rounded-lg border p-2.5 text-left transition-colors hover:bg-muted/50"
+                    className={`w-full rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-foreground/[0.05] ${query === s.sql ? 'bg-sys-blue/10' : ''}`}
                     onClick={() => {
                       setQuery(s.sql);
                       setError(null);
                       setActiveTab('editor');
                     }}
                   >
-                    <span className="block text-sm font-medium">{s.title}</span>
-                    <span className="block text-xs text-muted-foreground">{s.description}</span>
-                  </button>
-                ))}
-              </TabsContent>
-              <TabsContent value="saved" className="mt-0">
-                <SavedQueriesList onLoad={loadSaved} onViewAll={() => navigate('/app/library')} />
-              </TabsContent>
-            </div>
-          </Tabs>
-        </Card>
-
-        {/* Workspace */}
-        <div className="order-1 min-w-0 space-y-4 sm:space-y-6 xl:order-2">
-          <Card className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 sm:px-4">
-              <div className="inline-flex rounded-lg border bg-muted/50 p-0.5" role="tablist" aria-label="Editor mode">
-                {[
-                  { id: 'editor', label: 'SQL', icon: Database },
-                  { id: 'ai-prompt', label: 'Ask AI', icon: Wand2 },
-                ].map((m) => (
-                  <button
-                    key={m.id}
-                    role="tab"
-                    aria-selected={activeTab === m.id}
-                    onClick={() => setActiveTab(m.id)}
-                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-all ${activeTab === m.id ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-                  >
-                    <m.icon className="h-4 w-4" /> {m.label}
+                    <span className="flex items-center gap-2 text-sm font-medium">
+                      <Lightbulb className={`h-3.5 w-3.5 shrink-0 ${query === s.sql ? 'text-sys-blue' : 'text-muted-foreground'}`} aria-hidden="true" />
+                      <span className="truncate">{s.title}</span>
+                    </span>
+                    <span className="mt-0.5 block pl-[1.35rem] text-xs leading-snug text-muted-foreground">{s.description}</span>
                   </button>
                 ))}
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
+            )}
+            {railTab === 'saved' && (
+              <div className="animate-fade-in">
+                <SavedQueriesList onLoad={loadSaved} onViewAll={() => navigate('/app/library')} />
+              </div>
+            )}
+          </div>
+        </Card>
+
+        {/* Workspace: editor, then results */}
+        <div className="order-1 flex min-w-0 flex-col gap-4 xl:order-2">
+          <Card className="overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-2.5 py-2 sm:px-3">
+              <Segmented
+                label="Editor mode"
+                value={activeTab as 'editor' | 'ai-prompt'}
+                onChange={setActiveTab}
+                options={[
+                  { id: 'editor', label: 'SQL', icon: Database },
+                  { id: 'ai-prompt', label: 'Ask AI', icon: Wand2 },
+                ]}
+              />
+              <div className="flex flex-wrap items-center gap-1">
                 <Button onClick={saveQuery} variant="ghost" size="sm" disabled={!query.trim()}>
-                  <Save className="mr-1.5 h-4 w-4" /> Save
+                  <Save className="h-4 w-4" /> Save
                 </Button>
                 <Button onClick={addToDashboard} variant="ghost" size="sm" disabled={!query.trim()}>
-                  <Plus className="mr-1.5 h-4 w-4" /> <span className="hidden sm:inline">Add to dashboard</span><span className="sm:hidden">Dashboard</span>
+                  <Plus className="h-4 w-4" /> <span className="hidden sm:inline">Add to dashboard</span><span className="sm:hidden">Dashboard</span>
                 </Button>
                 {loading ? (
-                  <Button onClick={cancelQuery} variant="destructive" size="sm">
-                    <RefreshCw className="mr-1.5 h-4 w-4 animate-spin" /> Cancel
+                  <Button onClick={cancelQuery} variant="destructive" size="sm" className="rounded-full">
+                    <RefreshCw className="h-4 w-4 animate-spin" /> Cancel
                   </Button>
                 ) : (
-                  <Button onClick={executeQuery} size="sm" disabled={!query.trim()} title="Ctrl+Enter">
-                    <Play className="mr-1.5 h-4 w-4" /> Run
-                    <kbd className="ml-2 hidden rounded bg-black/25 px-1.5 text-[10px] text-white sm:inline">Ctrl ↵</kbd>
+                  <Button onClick={executeQuery} size="sm" className="rounded-full pl-3.5" disabled={!query.trim()} title="Ctrl+Enter">
+                    <Play className="h-4 w-4" /> Run
+                    <kbd className="hidden rounded bg-black/20 px-1.5 font-sans text-[10px] font-normal text-white/90 sm:inline">Ctrl ↵</kbd>
                   </Button>
                 )}
               </div>
@@ -570,14 +651,14 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
             {activeTab === 'editor' ? (
               <div className="animate-fade-in">
                 {sqlJustGenerated && (
-                  <div className="flex items-center gap-2 border-b bg-primary/5 px-4 py-2 text-sm">
-                    <Sparkles className="h-4 w-4" /> AI-written SQL. Review it, then run it.
+                  <div className="flex items-center gap-2 border-b border-border/60 bg-sys-blue/10 px-4 py-2 text-sm">
+                    <Sparkles className="h-4 w-4 text-sys-blue" /> AI-written SQL. Review it, then run it.
                   </div>
                 )}
-                <div className={`relative flex bg-muted/30 font-mono text-sm leading-6 ${sqlJustGenerated ? 'ring-2 ring-inset ring-primary/40' : ''}`}>
+                <div className={`relative flex bg-foreground/[0.025] font-mono text-sm leading-6 ${sqlJustGenerated ? 'ring-2 ring-inset ring-primary/40' : ''}`}>
                   <div
                     aria-hidden="true"
-                    className="select-none overflow-hidden border-r bg-muted/40 py-3 pl-3 pr-2 text-right text-xs leading-6 text-muted-foreground"
+                    className="select-none overflow-hidden border-r border-border/60 py-3 pl-3 pr-2.5 text-right text-xs leading-6 tabular-nums text-muted-foreground/70"
                     id="sql-gutter"
                   >
                     {Array.from({ length: lineCount }, (_, i) => (
@@ -605,27 +686,27 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
                         insertAtCursor('  ');
                       }
                     }}
-                    placeholder="SELECT ... FROM blocks WHERE chain = 'stellar' ..."
+                    placeholder="SELECT ... FROM blocks ..."
                     spellCheck={false}
                     aria-label="SQL query"
-                    className="h-72 w-full resize-y overflow-auto bg-transparent px-3 py-3 leading-6 outline-none sm:h-80"
+                    className="h-56 w-full resize-y overflow-auto bg-transparent px-3 py-3 leading-6 outline-none sm:h-64"
                   />
                 </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-2 text-[11px] text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/60 px-4 py-2 text-[11px] text-muted-foreground">
                   <span>SQLite · read-only (SELECT / WITH) · up to 1,000 rows</span>
-                  <span className="hidden sm:inline">Times are unix seconds: <code>strftime('%H:%M', timestamp, 'unixepoch')</code></span>
+                  <span className="hidden lg:inline">Times are unix seconds: <code className="font-mono">strftime('%H:%M', timestamp, 'unixepoch')</code></span>
                   <span className="hidden md:inline">Ctrl ↑ / ↓: history</span>
                 </div>
               </div>
             ) : (
               <div className="space-y-4 p-4 animate-fade-in">
                 {aiEnabled === false && (
-                  <p role="status" className="rounded-lg border bg-muted/40 p-3 text-sm">
-                    The AI analyst isn't switched on for this server. Write SQL in the editor; the tables are listed on the left.
+                  <p role="status" className="rounded-xl bg-foreground/[0.05] p-3 text-sm">
+                    The AI analyst isn't switched on for this server. Write SQL in the editor; the tables are listed in the browser.
                   </p>
                 )}
                 <p className="text-sm text-muted-foreground">
-                  Describe the data in plain English. The AI analyst writes SQL for the tables on the left and puts it in the editor for you to check and run.
+                  Describe the data in plain English. The AI analyst writes SQL for the available tables and puts it in the editor for you to check and run.
                 </p>
                 <Textarea
                   value={prompt}
@@ -641,68 +722,58 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
                 />
                 <div className="flex flex-wrap gap-2">
                   {examplePrompts.map((p) => (
-                    <button key={p} type="button" onClick={() => setPrompt(p)} className="rounded-full border px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                    <button key={p} type="button" onClick={() => setPrompt(p)} className="rounded-full bg-foreground/[0.05] px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-foreground/[0.09] hover:text-foreground">
                       {p}
                     </button>
                   ))}
                 </div>
-                <Button onClick={generateSQLFromPrompt} disabled={aiEnabled === false || aiLoading || !prompt.trim()}>
-                  <Wand2 className="mr-2 h-4 w-4" />
+                <Button onClick={generateSQLFromPrompt} className="rounded-full" disabled={aiEnabled === false || aiLoading || !prompt.trim()}>
+                  <Wand2 className="h-4 w-4" />
                   {aiLoading ? 'Writing SQL…' : 'Write the SQL'}
                 </Button>
               </div>
             )}
-            {error && <div className="border-t p-4">{errorBox}</div>}
+            {error && <div className="border-t border-border/60 p-4">{errorBox}</div>}
           </Card>
 
           {/* Results */}
-          <Card className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 sm:px-4">
-              <div className="flex items-center gap-3">
-                <div className="inline-flex rounded-lg border bg-muted/50 p-0.5" role="tablist" aria-label="Results view">
-                  {[
-                    { id: 'table', label: 'Table' },
-                    { id: 'chart', label: 'Chart' },
-                  ].map((m) => (
-                    <button
-                      key={m.id}
-                      role="tab"
-                      aria-selected={resultsTab === m.id}
-                      disabled={!results.length}
-                      onClick={() => setResultsTab(m.id)}
-                      className={`rounded-md px-3 py-1 text-sm transition-all disabled:opacity-50 ${resultsTab === m.id ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-                <span className="text-xs text-muted-foreground">
-                  {results.length
-                    ? `${totalResults.toLocaleString()} rows${runInfo ? `${runInfo.elapsedMs !== null ? ` · ${runInfo.elapsedMs} ms` : ''} · ${runInfo.at.toLocaleTimeString()}` : ' · saved results'}`
-                    : 'Results'}
-                </span>
-              </div>
-              <Button onClick={exportCSV} size="sm" variant="ghost" disabled={!results.length}>
-                <Download className="mr-1.5 h-4 w-4" /> CSV
+          <Card className="flex flex-col overflow-hidden">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border/60 px-2.5 py-2 sm:px-3">
+              <Segmented
+                label="Results view"
+                value={resultsTab as 'table' | 'chart'}
+                onChange={setResultsTab}
+                options={[
+                  { id: 'table', label: 'Table', icon: TableIcon, disabled: !results.length, title: results.length ? undefined : 'Run a query first' },
+                  { id: 'chart', label: 'Chart', icon: BarChart3, disabled: !results.length, title: results.length ? 'Chart these results' : 'Run a query first' },
+                ]}
+              />
+              <span className="order-3 basis-full px-1 text-xs tabular-nums text-muted-foreground sm:order-none sm:basis-auto">
+                {results.length
+                  ? `${totalResults.toLocaleString()} ${totalResults === 1 ? 'row' : 'rows'}${runInfo ? `${runInfo.elapsedMs !== null ? ` · ${runInfo.elapsedMs} ms` : ''} · ${runInfo.at.toLocaleTimeString()}` : ' · saved results'}`
+                  : loading ? 'Running…' : 'No results yet'}
+              </span>
+              <Button onClick={exportCSV} size="sm" variant="ghost" className="ml-auto" disabled={!results.length}>
+                <Download className="h-4 w-4" /> CSV
               </Button>
             </div>
             {runInfo?.truncated && (
-              <p className="border-b bg-sys-orange/10 px-4 py-2 text-xs text-sys-orange ">
+              <p className="border-b border-border/60 bg-sys-orange/10 px-4 py-2 text-xs text-sys-orange">
                 More rows matched; only the first 1,000 are shown. Add a LIMIT or aggregate to narrow it down.
               </p>
             )}
 
             {loading && !results.length ? (
               <div className="space-y-2 p-4">
-                {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-8 animate-pulse rounded bg-foreground/[0.05]" style={{ animationDelay: `${i * 70}ms` }} />)}
+                {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-7 animate-pulse rounded-md bg-foreground/[0.05]" style={{ animationDelay: `${i * 70}ms` }} />)}
               </div>
             ) : !results.length ? (
-              <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted">
-                  <BarChart3 className="h-5 w-5 text-muted-foreground" />
+              <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-foreground/[0.06]">
+                  <TableIcon className="h-5 w-5 text-muted-foreground" />
                 </span>
-                <p className="font-medium">Run a query to see results</p>
-                <p className="max-w-md text-sm text-muted-foreground">Press Run (or Ctrl+Enter), pick a sample on the left, or ask the AI in plain English.</p>
+                <p className="text-sm font-medium">Run a query to see results</p>
+                <p className="max-w-sm text-xs text-muted-foreground">Press Run or Ctrl+Enter. Results show as a table; switch to Chart to plot them.</p>
               </div>
             ) : resultsTab === 'chart' ? (
               <div className="p-3 sm:p-4 animate-fade-in">
@@ -710,12 +781,12 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
               </div>
             ) : (
               <div className="animate-fade-in">
-                <div className="max-h-[560px] overflow-auto">
+                <div className="max-h-[min(560px,60vh)] overflow-auto">
                   <table className="w-full text-sm">
-                    <thead className="sticky top-0 z-10 bg-muted/80 backdrop-blur">
+                    <thead className="sticky top-0 z-10 bg-card/95 backdrop-blur">
                       <tr>
                         {columns.map((key) => (
-                          <th key={key} className="whitespace-nowrap border-b px-3 py-2 text-left font-mono text-xs font-semibold">
+                          <th key={key} className="whitespace-nowrap border-b border-border/60 px-3 py-2 text-left font-mono text-xs font-semibold text-muted-foreground">
                             {key}
                           </th>
                         ))}
@@ -723,9 +794,9 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
                     </thead>
                     <tbody>
                       {pageRows.map((row, i) => (
-                        <tr key={i} className="border-b border-border/50 transition-colors hover:bg-muted/40">
+                        <tr key={i} className="border-b border-border/40 transition-colors hover:bg-foreground/[0.03]">
                           {columns.map((key) => (
-                            <td key={key} className="px-3 py-2">
+                            <td key={key} className="px-3 py-1.5">
                               <CellValue column={key} value={row[key] ?? null} />
                             </td>
                           ))}
@@ -735,8 +806,8 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
                   </table>
                 </div>
                 {totalResults > pageSize && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-sm">
-                    <span className="text-muted-foreground">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-4 py-2 text-sm">
+                    <span className="text-muted-foreground tabular-nums">
                       {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalResults)} of {totalResults.toLocaleString()}
                     </span>
                     <div className="flex items-center gap-1">

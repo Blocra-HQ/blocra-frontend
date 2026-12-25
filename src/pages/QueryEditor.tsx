@@ -4,7 +4,7 @@ import { QueryEditor as QueryEditorComponent } from "@/components/query/QueryEdi
 const QueryEditor = () => (
   <Page title="Query Editor" subtitle="SQL over every collected ledger">
     <PageTip id="query" title="Start from a sample">
-      Pick a sample on the Samples tab, press Run (Ctrl+Enter), then switch the results to Chart. Save a query to reuse it, or add it to a dashboard.
+      Pick one in Samples, press Run, then switch the results to Chart.
     </PageTip>
     <QueryEditorComponent />
   </Page>
