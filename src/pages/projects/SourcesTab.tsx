@@ -146,19 +146,20 @@ function SourceRow({ project, source: s, onChange, onDeleted }: { project: Proje
 
   const verify = () =>
     run("Verification", async () => {
+      if (s.kind === "github") {
+        // No signature: the server checks the linked GitHub account against the repo.
+        const v = await ProjectsService.verify(project.id, s.id, {});
+        if (v) onChange(v);
+        toast.success("Ownership verified");
+        return;
+      }
       const ch = await ProjectsService.verifyChallenge(project.id, s.id);
       if (ch.source) {
         onChange({ ...s, ...ch.source });
         if (ch.source.verified_at) toast.success("Ownership verified");
         return;
       }
-      if (!ch.message || !ch.account) {
-        // GitHub: the server checks the linked GitHub account directly.
-        const v = await ProjectsService.verify(project.id, s.id, { challenge_id: ch.challenge_id });
-        if (v) onChange(v);
-        toast.success("Ownership verified");
-        return;
-      }
+      if (!ch.message || !ch.account) throw new Error("The server sent no message to sign");
       toast.message(`Sign the message in Varial with ${ch.account.slice(0, 6)}…${ch.account.slice(-6)}`);
       const signature = await signOwnership(ch.message, ch.account);
       const v = await ProjectsService.verify(project.id, s.id, { challenge_id: ch.challenge_id, signature });
