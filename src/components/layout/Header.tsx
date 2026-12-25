@@ -18,6 +18,7 @@ import { usePreferences } from "@/contexts/PreferencesContext";
 import { UserAvatar } from "@/components/UserAvatar";
 import { openCommandPalette } from "@/components/CommandPalette";
 import { cn } from "@/lib/utils";
+import { useScrolled } from "@/hooks/useScrolled";
 import { LiveLedger } from "@/components/brand";
 
 interface HeaderProps {
@@ -28,6 +29,7 @@ interface HeaderProps {
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 export function Header({ title, subtitle }: HeaderProps) {
+  const scrolled = useScrolled();
   const { user, identities, signOut, refreshProfile } = useAuth();
   const { address: walletAddress, isConnected, linkWallet, disconnectWallet } = useStellarWallet();
   const { toggleSidebar } = useSidebar();
@@ -63,14 +65,14 @@ export function Header({ title, subtitle }: HeaderProps) {
 
 
   return (
-    <header className="glass-strong print:hidden sticky top-0 z-30 w-full h-14 border-b">
+    <header data-scrolled={scrolled} className="glass-strong header-fade print:hidden sticky top-0 z-30 w-full h-14 border-b">
       <div className="flex h-full items-center justify-between gap-2 px-3 sm:px-4 lg:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={toggleSidebar} aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </Button>
           <Link to="/app" className="lg:hidden shrink-0" aria-label="BlocRA home">
-            <img src="/logo.svg" alt="" className="h-8 w-8" />
+            <img src="/mark.svg" alt="" className="h-7 w-7" />
           </Link>
           <div className="min-w-0">
             <h1 className="truncate text-[15px] font-semibold tracking-tight text-foreground lg:text-[17px]">{title}</h1>

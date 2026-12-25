@@ -88,8 +88,8 @@ export default function Auth() {
       <AuthBackdrop />
       <div className="glass-strong relative w-full max-w-sm rounded-[1.75rem] p-8 sm:p-10">
         <Link to="/" className="mb-8 flex items-center gap-2.5">
-          <img src="/logo.svg" alt="" className="h-8 w-8" />
-          <span className="text-lg font-semibold tracking-tight">BlocRA</span>
+          <img src="/mark.svg" alt="" className="h-7 w-7" />
+          <span className="text-lg font-semibold tracking-tight text-foreground">BlocRA</span>
         </Link>
         <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">
           Sign in <span className="text-muted-foreground">to continue.</span>

@@ -344,6 +344,17 @@ html.reduce-motion *::after {
     -webkit-backdrop-filter: blur(40px) saturate(160%);
     backdrop-filter: blur(40px) saturate(160%);
   }
+  /* Sticky headers: clear at the top of the page; the frosted fill and the
+     bottom line fade in once the page scrolls (data-scrolled="true"). */
+  .header-fade {
+    transition: background-color 200ms ease, border-color 200ms ease, backdrop-filter 200ms ease, -webkit-backdrop-filter 200ms ease;
+  }
+  .header-fade[data-scrolled="false"] {
+    background: transparent;
+    border-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
   /* Hover: the edge brightens. No lifting or scaling. */
   .glass-hover {
     transition: border-color 150ms ease, background-color 150ms ease;

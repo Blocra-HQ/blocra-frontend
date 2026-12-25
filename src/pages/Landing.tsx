@@ -10,6 +10,7 @@ import { ArrowRight, BadgeCheck, BookOpen, Bot, Code2, Database, FileBarChart, G
 import { Button } from "@/components/ui/button";
 import { buildApiUrl, BACKEND_CONFIGURED } from "@/config/api";
 import { REGISTRY_EXPLORER_URL } from "@/config/registry";
+import { useScrolled } from "@/hooks/useScrolled";
 
 interface Ledger {
   n: number;
@@ -129,6 +130,7 @@ function LivePanel({ ledgers }: { ledgers: Ledger[] }) {
 }
 
 export default function Landing() {
+  const scrolled = useScrolled();
   const ledgers = useRecentLedgers();
 
   useEffect(() => {
@@ -139,11 +141,11 @@ export default function Landing() {
     <div className="min-h-screen text-foreground">
       <div className="ambient ambient-vivid" aria-hidden="true"><div className="ambient-b" /></div>
 
-      <header className="glass-strong sticky top-0 z-40 border-x-0 border-t-0 border-b">
+      <header data-scrolled={scrolled} className="glass-strong header-fade sticky top-0 z-40 border-x-0 border-t-0 border-b">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5" aria-label="BlocRA home">
-            <img src="/logo.svg" alt="" className="h-7 w-7" />
-            <span className="font-semibold tracking-tight">BlocRA</span>
+            <img src="/mark.svg" alt="" className="h-6 w-6" />
+            <span className="text-[17px] font-semibold tracking-tight text-foreground">BlocRA</span>
           </Link>
           <nav className="flex items-center gap-1 text-[14px]" aria-label="Site">
             <Link to="/verified" className="hidden rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground sm:block">Verified Reports</Link>
