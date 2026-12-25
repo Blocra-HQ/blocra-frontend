@@ -112,12 +112,22 @@ export async function listReports(start: number, limit = 50): Promise<PublishedR
 /** Looks a file up by its hash; null if it was never published. */
 export async function findReport(file: Blob): Promise<{ hash: string; report: PublishedReport | null }> {
   const digest = await sha256(file);
+  return { hash: toHex(digest), report: await lookupDigest(digest) };
+}
+
+/** Looks a sha256 (64 hex characters) up directly; null if never published. */
+export async function findReportByHash(hex: string): Promise<PublishedReport | null> {
+  const clean = hex.trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(clean)) throw new Error("A sha256 is 64 hex characters.");
+  return lookupDigest(Uint8Array.from(clean.match(/../g)!, (b) => parseInt(b, 16)));
+}
+
+async function lookupDigest(digest: Uint8Array): Promise<PublishedReport | null> {
   const raw = await readContract<RawReport | null | undefined>(
     REPORT_REGISTRY_ID,
     "get_report_by_hash",
     [bytesArg(digest)],
     ERRORS,
   );
-  if (!raw) return { hash: toHex(digest), report: null };
-  return { hash: toHex(digest), report: fromRaw(raw) };
+  return raw ? fromRaw(raw) : null;
 }
