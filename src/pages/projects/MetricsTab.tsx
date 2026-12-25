@@ -57,7 +57,9 @@ export default function MetricsTab({ project }: { project: Project }) {
 
   useEffect(() => {
     ProjectsService.sources(project.id)
-      .then((s) => {
+      .then((all) => {
+        // Only these kinds have tables to profile; contracts, assets and GitHub don't.
+        const s = all.filter((x) => ["file", "rest", "postgres", "events"].includes(x.kind));
         setSources(s);
         if (s.length) setSid(s[0].id);
       })
@@ -82,7 +84,7 @@ export default function MetricsTab({ project }: { project: Project }) {
       ) : sources.length === 0 ? (
         <div className="glass rounded-lg p-6 text-center">
           <p className="text-[13px] font-medium">No sources to measure yet</p>
-          <p className="mt-1 text-[12px] text-muted-foreground">Add a source on the Sources tab, then come back to see its schema and suggested metrics.</p>
+          <p className="mt-1 text-[12px] text-muted-foreground">Add a file, REST API, Postgres or app-events source on the Sources tab, then come back to see its schema and suggested metrics.</p>
         </div>
       ) : (
         <>
