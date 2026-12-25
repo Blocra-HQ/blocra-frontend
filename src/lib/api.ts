@@ -1,5 +1,8 @@
 import { API_CONFIG } from '@/config/api';
 
+/** Fired on window when an API call answers 401. */
+export const SESSION_ENDED_EVENT = 'blocra:session-ended';
+
 /** An API error with its HTTP status, so callers can tell 401 from 500. */
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -22,6 +25,11 @@ class ApiClient {
     };
     const response = await fetch(`${this.baseURL}${endpoint}`, { ...options, headers, credentials: 'same-origin' });
     if (!response.ok) {
+      // The session ended on the server (signed out elsewhere, or the server
+      // restarted): tell AuthContext to re-check instead of staying "signed in".
+      if (response.status === 401 && endpoint !== '/auth/me') {
+        window.dispatchEvent(new Event(SESSION_ENDED_EVENT));
+      }
       const error = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
       throw new ApiError(error.message || `HTTP ${response.status}`, response.status);
     }

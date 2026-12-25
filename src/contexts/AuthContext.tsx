@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
-import { apiClient } from '@/lib/api';
+import { apiClient, SESSION_ENDED_EVENT } from '@/lib/api';
 import { attributionParams } from '@/lib/attribution';
 
 /** The signed-in account, from GET /api/auth/me. */
@@ -120,6 +120,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     refreshProfile().finally(() => setLoading(false));
+  }, [refreshProfile]);
+
+  // Any 401 means the server no longer knows this session: re-check, which
+  // clears the user so pages show their signed-out state and Sign in.
+  useEffect(() => {
+    const onEnded = () => { void refreshProfile(); };
+    window.addEventListener(SESSION_ENDED_EVENT, onEnded);
+    return () => window.removeEventListener(SESSION_ENDED_EVENT, onEnded);
   }, [refreshProfile]);
 
   const signInWith = (provider: Provider, next?: string) => {
