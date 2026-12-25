@@ -2,11 +2,12 @@
 // Every endpoint listed here exists in blocra-backend; public GET endpoints
 // can be tried live against this site's backend.
 import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, Loader2, Lock, Play } from "lucide-react";
+import { Check, Copy, Loader2, Lock, Play, Terminal } from "lucide-react";
 import { Page } from "@/components/layout/Page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { buildApiUrl, BACKEND_CONFIGURED } from "@/config/api";
+import { REPORT_REGISTRY_ID } from "@/config/registry";
 import { cn } from "@/lib/utils";
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";
@@ -196,7 +197,7 @@ function CopyButton({ text }: { text: string }) {
 }
 
 function EndpointCard({ e, contractId }: { e: Endpoint; contractId: string }) {
-  const [out, setOut] = useState<{ status: number; body: string } | null>(null);
+  const [out, setOut] = useState<{ status: number; body: string; ms: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const url = exampleUrl(e, e.path.includes("{id}") || e.id === "traction" ? contractId : "");
   // Account endpoints use the browser's signed-in session (an HttpOnly
@@ -209,6 +210,7 @@ function EndpointCard({ e, contractId }: { e: Endpoint; contractId: string }) {
 
   const run = async () => {
     setBusy(true);
+    const t0 = performance.now();
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
       const text = await res.text();
@@ -218,77 +220,104 @@ function EndpointCard({ e, contractId }: { e: Endpoint; contractId: string }) {
       } catch {
         /* not JSON */
       }
-      setOut({ status: res.status, body: body.length > 6000 ? `${body.slice(0, 6000)}\n…` : body });
+      setOut({ status: res.status, body: body.length > 6000 ? `${body.slice(0, 6000)}\n…` : body, ms: Math.round(performance.now() - t0) });
     } catch (err) {
-      setOut({ status: 0, body: err instanceof Error ? err.message : String(err) });
+      setOut({ status: 0, body: err instanceof Error ? err.message : String(err), ms: Math.round(performance.now() - t0) });
     } finally {
       setBusy(false);
     }
   };
 
+  const ok = out && out.status >= 200 && out.status < 300;
   return (
-    <article id={e.id} className="scroll-mt-24 glass rounded-[var(--radius)] p-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={cn("rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold", METHOD_STYLE[e.method])}>{e.method}</span>
-        <code className="font-mono text-body">{e.path}</code>
-        {e.auth && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-            <Lock className="h-3 w-3" /> Signed in
-          </span>
-        )}
-      </div>
-      <h3 className="mt-3 text-h3">{e.title}</h3>
-      <p className="mt-1 text-body text-muted-foreground">{e.desc}</p>
-
-      {e.params && e.params.length > 0 && (
-        <dl className="mt-4 divide-y divide-border/60 rounded-xl border border-border/60">
-          {e.params.map((p) => (
-            <div key={p.name} className="grid gap-1 px-3 py-2 sm:grid-cols-[10rem_1fr]">
-              <dt className="font-mono text-small">
-                {p.name} <span className="text-muted-foreground">· {p.where}</span>
-              </dt>
-              <dd className="text-small text-muted-foreground">{p.desc}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-
-      <div className="relative mt-4 rounded-xl bg-muted/60">
-        <div className="absolute right-2 top-2">
-          <CopyButton text={curl} />
-        </div>
-        <pre className="overflow-x-auto p-3 pr-10 font-mono text-[12px] leading-relaxed">{curl}</pre>
-      </div>
-
-      {e.tryable && BACKEND_CONFIGURED && (
-        <div className="mt-3 space-y-2">
-          <Button size="sm" variant="secondary" onClick={run} disabled={busy}>
-            {busy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Play className="mr-1.5 h-3.5 w-3.5" />} Try it
-          </Button>
-          {out && (
-            <div className="rounded-xl border border-border/60">
-              <p className={cn("border-b border-border/60 px-3 py-1.5 font-mono text-[11px]", out.status >= 200 && out.status < 300 ? "text-sys-green" : "text-sys-red")}>
-                {out.status || "Network error"}
-              </p>
-              <pre className="max-h-80 overflow-auto p-3 font-mono text-[12px] leading-relaxed">{out.body}</pre>
-            </div>
+    <article id={e.id} className="glass scroll-mt-24 overflow-hidden rounded-[18px]">
+      <div className="space-y-2 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={cn("w-14 rounded-md py-0.5 text-center font-mono text-[11px] font-semibold", METHOD_STYLE[e.method])}>{e.method}</span>
+          <code className="min-w-0 break-all font-mono text-[14px] text-foreground">{e.path}</code>
+          {e.auth && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] text-muted-foreground">
+              <Lock className="h-3 w-3" /> Signed in
+            </span>
           )}
         </div>
+        <div>
+          <h3 className="text-h3">{e.title}</h3>
+          <p className="mt-0.5 text-body text-muted-foreground">{e.desc}</p>
+        </div>
+      </div>
+
+      {e.params && e.params.length > 0 && (
+        <div className="border-t border-border/60 px-4 py-3 sm:px-5">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Parameters</p>
+          <dl className="divide-y divide-border/50">
+            {e.params.map((p) => (
+              <div key={p.name} className="grid gap-0.5 py-1.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-3">
+                <dt className="font-mono text-small text-foreground">
+                  {p.name} <span className="font-sans text-[11px] text-muted-foreground">{p.where}</span>
+                </dt>
+                <dd className="text-small text-muted-foreground">
+                  {p.desc}
+                  {p.example && <span className="ml-1.5 font-mono text-[11px] text-foreground/70">e.g. {p.example}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       )}
+
+      <div className="space-y-3 border-t border-border/60 bg-foreground/[0.02] px-4 py-3 sm:px-5">
+        <div className="relative rounded-xl bg-foreground/[0.05]">
+          <div className="flex items-center justify-between border-b border-border/50 py-1 pl-3 pr-1">
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <Terminal className="h-3 w-3" aria-hidden="true" /> curl
+            </span>
+            <CopyButton text={curl} />
+          </div>
+          <pre className="overflow-x-auto p-3 font-mono text-[12px] leading-relaxed text-foreground">{curl}</pre>
+        </div>
+
+        {e.tryable && BACKEND_CONFIGURED && (
+          <div className="space-y-2">
+            <Button size="sm" onClick={run} disabled={busy}>
+              {busy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Play className="mr-1.5 h-3.5 w-3.5" />} Try it
+            </Button>
+            {out && (
+              <div className="overflow-hidden rounded-xl border border-border/60">
+                <p className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-1.5 text-[11px]">
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <span className={cn("h-1.5 w-1.5 rounded-full", ok ? "bg-sys-green" : "bg-sys-red")} aria-hidden="true" />
+                    <span className={ok ? "text-sys-green" : "text-sys-red"}>{out.status || "Network error"}</span>
+                    <span className="text-muted-foreground">Response</span>
+                  </span>
+                  <span className="tabular-nums text-muted-foreground">{out.ms} ms</span>
+                </p>
+                <pre className="max-h-80 overflow-auto p-3 font-mono text-[12px] leading-relaxed">{out.body}</pre>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </article>
   );
 }
 
 export default function ApiReference() {
-  const [contractId, setContractId] = useState("");
-  // Prefill the contract id with the most active contract BlocRA has seen.
+  // Examples start with BlocRA's report registry contract (a real deployed
+  // contract); the most active contract BlocRA has seen is offered too.
+  const [contractId, setContractId] = useState(REPORT_REGISTRY_ID);
+  const [mostActive, setMostActive] = useState<{ id: string; label?: string } | null>(null);
   useEffect(() => {
     if (!BACKEND_CONFIGURED) return;
     fetch(buildApiUrl("reports/subjects?kind=contract&limit=1"), { signal: AbortSignal.timeout(10000) })
       .then((r) => (r.ok ? r.json() : null))
-      .then((b) => b?.subjects?.[0]?.id && setContractId((v) => v || b.subjects[0].id))
+      .then((b) => b?.subjects?.[0]?.id && setMostActive({ id: b.subjects[0].id, label: b.subjects[0].label }))
       .catch(() => undefined);
   }, []);
+  const picks = [
+    { id: REPORT_REGISTRY_ID, label: "Report registry" },
+    ...(mostActive && mostActive.id !== REPORT_REGISTRY_ID ? [{ id: mostActive.id, label: "Most active" }] : []),
+  ];
   const toc = useMemo(() => GROUPS.map((g) => ({ name: g.name, items: g.endpoints.map((e) => ({ id: e.id, title: e.title, method: e.method })) })), []);
 
   return (
@@ -320,18 +349,44 @@ export default function ApiReference() {
               </a>
               .
             </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="glass rounded-[var(--radius)] p-4">
-                <p className="text-small font-semibold text-sys-blue">Base URL</p>
-                <div className="mt-1 flex items-center justify-between gap-2">
-                  <code className="truncate font-mono text-body">{apiBase()}</code>
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="glass min-w-0 rounded-[18px] p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Base URL</p>
+                <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-foreground/[0.05] py-1 pl-3 pr-1">
+                  <code className="min-w-0 truncate font-mono text-[13px] text-foreground">{apiBase()}</code>
                   <CopyButton text={apiBase()} />
                 </div>
               </div>
-              <label className="glass rounded-[var(--radius)] p-4">
-                <span className="text-small font-semibold text-sys-purple">Contract id used in examples</span>
-                <Input value={contractId} onChange={(ev) => setContractId(ev.target.value.trim())} placeholder="C…" className="mt-1 h-8 font-mono text-small" />
-              </label>
+              <div className="glass min-w-0 rounded-[18px] p-4">
+                <label htmlFor="example-contract" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Contract id used in examples
+                </label>
+                <Input
+                  id="example-contract"
+                  value={contractId}
+                  onChange={(ev) => setContractId(ev.target.value.trim())}
+                  placeholder="C… (56 characters)"
+                  spellCheck={false}
+                  className="mt-2 h-8 font-mono text-[12px]"
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {picks.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setContractId(p.id)}
+                      aria-pressed={contractId === p.id}
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 text-[11px] transition-colors",
+                        contractId === p.id ? "bg-sys-blue/15 font-medium text-foreground" : "bg-foreground/[0.05] text-muted-foreground hover:text-foreground",
+                      )}
+                      title={p.id}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </section>
 
