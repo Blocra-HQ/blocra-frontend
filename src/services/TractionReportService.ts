@@ -63,6 +63,17 @@ export const TractionReportService = {
     }
   },
 
+  /** Emails a report PDF (POST /api/reports/email). Needs a signed-in user. */
+  async emailPdf(input: { to: string; pdf: Blob; filename: string; title: string }): Promise<{ sent_to: string[] }> {
+    const bytes = new Uint8Array(await input.pdf.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return apiClient.request<{ sent_to: string[] }>("/reports/email", {
+      method: "POST",
+      body: JSON.stringify({ to: input.to, pdf_base64: btoa(bin), filename: input.filename, title: input.title }),
+    });
+  },
+
   /** The key this server signs reports with (GET /api/attestation/key). */
   async signingKey(): Promise<SigningKey> {
     return getJson<SigningKey>("/attestation/key");

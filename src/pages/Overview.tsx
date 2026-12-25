@@ -46,7 +46,10 @@ export default function Overview() {
   const sum = (k: "total_transactions" | "successful_txs" | "operations") => points?.reduce((a, p) => a + (p.stats?.[k] ?? 0), 0) ?? 0;
   const total = sum("total_transactions");
   const ok = sum("successful_txs");
-  const fee = last?.stats?.avg_fee ? Number(last.stats.avg_fee) : null;
+  // Mean fee per transaction over the same ledgers as the other tiles
+  // (each ledger's average weighted by its transaction count).
+  const feeTotal = points?.reduce((a, p) => a + (Number(p.stats?.avg_fee) || 0) * (p.stats?.total_transactions ?? 0), 0) ?? 0;
+  const fee = total ? feeTotal / total : null;
 
   return (
     <Page title={user?.displayName ? `Welcome back, ${user.displayName.split(" ")[0]}` : "Overview"} subtitle={user ? "Your projects and the network right now" : "The network right now, and where to start"}>
@@ -66,7 +69,7 @@ export default function Overview() {
             <StatTile color="blue" icon={Box} label="Latest ledger" value={last ? last.block_number.toLocaleString() : null} source="onchain" />
             <StatTile color="purple" icon={ArrowLeftRight} label={`Transactions · last ${n || "—"} ledgers`} value={points ? total.toLocaleString() : null} spark={txs} source="onchain" />
             <StatTile color="green" icon={CheckCircle2} label="Succeeded" value={points && total ? ((ok / total) * 100).toFixed(1) : null} unit="%" hint={`of ${total.toLocaleString()} transactions`} source="computed" />
-            <StatTile color="orange" icon={Coins} label="Average fee" value={fee !== null && Number.isFinite(fee) ? fee.toFixed(5) : null} unit="XLM" source="onchain" />
+            <StatTile color="orange" icon={Coins} label={`Average fee · last ${n || "—"} ledgers`} value={fee !== null && Number.isFinite(fee) ? fee.toFixed(5) : null} unit="XLM" source="onchain" />
           </div>
         )}
       </section>

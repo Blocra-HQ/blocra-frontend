@@ -8,7 +8,8 @@
 // The PDF is a rendering for people and says so.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, Bot, Download, FileBarChart, Loader2, Printer, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Bot, Download, FileBarChart, Loader2, Mail, Printer, ShieldCheck } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 import { Page, PageTip } from "@/components/layout/Page";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { Button } from "@/components/ui/button";
@@ -47,8 +48,9 @@ interface ExportedFile {
   registry: { state: "checking" } | { state: "found"; report: PublishedReport } | { state: "missing" } | { state: "error"; message: string };
 }
 
-const FORMATS: Format[] = ["md", "json", "pdf"];
-const SIGNED_LABEL: Record<Format, string> = { md: "Verifiable report (.md)", json: "Signed data (.json)", pdf: "PDF (rendering)" };
+// PDF first: it is what most people want to download or send.
+const FORMATS: Format[] = ["pdf", "md", "json"];
+const SIGNED_LABEL: Record<Format, string> = { md: "Verifiable report (.md)", json: "Signed data (.json)", pdf: "Download PDF" };
 const UNSIGNED_LABEL: Record<Format, string> = { md: "Markdown (unsigned)", json: "JSON (unsigned)", pdf: "PDF (unsigned)" };
 const ACCOUNT_RE = /^G[A-Z2-7]{55}$/;
 /** Comma/space-separated G... accounts, like the CLI's repeated --relayer. */
@@ -99,6 +101,10 @@ export default function Reports() {
 
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [aiState, setAiState] = useState<{ loading: boolean; error: string | null }>({ loading: false, error: null });
+  const { user } = useAuth();
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [emailTo, setEmailTo] = useState("");
+  const [emailState, setEmailState] = useState<{ sending: boolean; done: string | null; error: string | null }>({ sending: false, done: null, error: null });
 
   // Exported files are generated once per report state; the same Blob is
   // downloaded, hashed and published.
@@ -275,6 +281,19 @@ export default function Reports() {
   const removeAiSummary = () => {
     setAiSummary(null);
     resetPdf();
+  };
+
+  const sendEmail = async () => {
+    if (!report) return;
+    setEmailState({ sending: true, done: null, error: null });
+    try {
+      const file = await buildFile("pdf");
+      setFiles((f) => ({ ...f, pdf: file }));
+      const { sent_to } = await TractionReportService.emailPdf({ to: emailTo, pdf: file.blob, filename: file.name, title: report.subject.label });
+      setEmailState({ sending: false, done: `Sent to ${sent_to.join(", ")}`, error: null });
+    } catch (e) {
+      setEmailState({ sending: false, done: null, error: errText(e) });
+    }
   };
 
   const last = lastFormat ? files[lastFormat] : undefined;
@@ -578,6 +597,9 @@ export default function Reports() {
                     {FORMAT_LABEL[f]}
                   </Button>
                 ))}
+                <Button variant="outline" size="sm" onClick={() => setEmailOpen((o) => !o)} aria-expanded={emailOpen} data-testid="email-open">
+                  <Mail className="h-4 w-4 mr-2" /> Email PDF
+                </Button>
                 <Button variant="outline" size="sm" onClick={() => window.print()}>
                   <Printer className="h-4 w-4 mr-2" /> Print / Save as PDF
                 </Button>
@@ -596,6 +618,54 @@ export default function Reports() {
                   {last ? `Publish ${FORMAT_LABEL[last.format]} on-chain` : "Publish on-chain"}
                 </Button>
               </div>
+              {emailOpen && (
+                <div className="space-y-2 rounded-lg border bg-muted/30 p-3" data-testid="email-panel">
+                  {user ? (
+                    <form
+                      className="flex flex-col gap-2 sm:flex-row sm:items-center"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void sendEmail();
+                      }}
+                    >
+                      <label htmlFor="email-to" className="sr-only">
+                        Email address
+                      </label>
+                      <Input
+                        id="email-to"
+                        type="text"
+                        inputMode="email"
+                        autoComplete="email"
+                        placeholder="name@example.com (up to 3, separated by commas)"
+                        value={emailTo}
+                        onChange={(e) => setEmailTo(e.target.value)}
+                        className="sm:max-w-md"
+                      />
+                      <Button type="submit" size="sm" disabled={!emailTo.trim() || emailState.sending}>
+                        {emailState.sending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Mail className="h-4 w-4 mr-2" />}
+                        Send PDF
+                      </Button>
+                    </form>
+                  ) : (
+                    <p className="text-sm">
+                      <Link to={`/auth?next=${encodeURIComponent(location.pathname + location.search)}`} className="text-link underline underline-offset-2">
+                        Sign in
+                      </Link>{" "}
+                      to email this report. Downloading the PDF works without an account.
+                    </p>
+                  )}
+                  {emailState.done && (
+                    <p role="status" className="text-sm text-verified">
+                      {emailState.done}. Replies go to your address.
+                    </p>
+                  )}
+                  {emailState.error && (
+                    <p role="alert" className="text-sm text-destructive">
+                      Couldn't send: {emailState.error}
+                    </p>
+                  )}
+                </div>
+              )}
               <p className="text-xs text-muted-foreground">
                 {last
                   ? `Publishing records the sha256 of the ${FORMAT_LABEL[last.format]} file you exported last; only that exact file matches the registry. Requires the Varial wallet${address ? "" : " (you will be asked to connect)"}.`
