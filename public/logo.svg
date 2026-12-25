@@ -1,16 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="BlocRA">
   <defs>
-    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="51" x2="0" y2="13">
-      <stop offset="0" stop-color="#14B8A6"/>
-      <stop offset="1" stop-color="#6366F1"/>
+    <linearGradient id="blocra-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0A84FF"/>
+      <stop offset="1" stop-color="#5E5CE6"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="15" fill="#0B1220"/>
-  <!-- stem: three stacked blocks -->
-  <rect x="14" y="13" width="10" height="11" rx="2.5" fill="url(#g)" />
-  <rect x="14" y="26.5" width="10" height="11" rx="2.5" fill="url(#g)" />
-  <rect x="14" y="40" width="10" height="11" rx="2.5" fill="url(#g)"/>
-  <!-- bowls of the B -->
-  <path d="M25.5 17.5 H36 a6.25 6.25 0 0 1 0 12.5 H25.5" fill="none" stroke="#F8FAFC" stroke-width="7" stroke-linejoin="round"/>
-  <path d="M25.5 34 H38 a6.75 6.75 0 0 1 0 13.5 H25.5" fill="none" stroke="#F8FAFC" stroke-width="7" stroke-linejoin="round"/>
+  <rect width="64" height="64" rx="15" fill="url(#blocra-bg)"/>
+  <!-- blocks of data, rising -->
+  <g fill="#FFFFFF">
+    <rect x="11" y="38" width="9" height="15" rx="2.5"/>
+    <rect x="23" y="30" width="9" height="23" rx="2.5"/>
+    <rect x="35" y="24" width="9" height="29" rx="2.5"/>
+  </g>
+  <!-- verified badge, cut out from the tallest block -->
+  <circle cx="44" cy="22" r="13" fill="#3F73F2"/>
+  <circle cx="44" cy="22" r="10.5" fill="#FFFFFF"/>
+  <path d="M39 22.2 L42.6 25.8 L49.2 18.6" fill="none" stroke="#2F6BF0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
