@@ -30,7 +30,7 @@ Or start from the ready-made **Network Pulse** template and change it.
 
 The grid has 12 columns; set each widget's width and arrange them. Results from Contract Analysis can also be opened as widgets. Those are **snapshots** of fixed figures, labelled as such, and they don't refresh.
 
-![A dashboard built from saved queries](screenshot:audit/screenshots/app-builder-dark-1440.png)
+![A dashboard built from saved queries](screenshot:audit/screenshots/app-builder-dark-1440.jpg)
 
 ## Charts that read well
 

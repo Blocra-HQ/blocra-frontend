@@ -65,4 +65,4 @@ Three parts matter most when you read one:
 
 Proof Reports can be shared with a link that expires, or sent by email, and published on-chain like any report (chapter 12).
 
-![A Proof Report's cover and first section](screenshot:audit/screenshots/app-reports-light-1440.png)
+![A Proof Report's cover and first section](screenshot:audit/screenshots/app-reports-light-1440.jpg)

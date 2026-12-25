@@ -17,7 +17,7 @@ summary: Who uses a smart contract and how, from its functions and events to its
 
 BlocRA reads the contract's interface, its calls and its events, and builds the panels below.
 
-![Contract Analysis for a busy contract](screenshot:audit/screenshots/app-contracts-dark-1440.png)
+![Contract Analysis for a busy contract](screenshot:audit/screenshots/app-contracts-dark-1440.jpg)
 
 ## The panels
 

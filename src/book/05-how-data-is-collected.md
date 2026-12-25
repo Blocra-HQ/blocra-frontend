@@ -21,7 +21,7 @@ Ledgers, transactions and operations come from **Horizon**, Stellar's history AP
 
 Each day the raw rows are rolled up into **daily tables**: activity per account per contract or asset, events per contract and name, token flows per contract, and users per contract. Reports read the daily tables.
 
-![The Network Dashboard showing the latest ledgers](screenshot:audit/screenshots/app-network-dark-1440.png)
+![The Network Dashboard showing the latest ledgers](screenshot:audit/screenshots/app-network-dark-1440.jpg)
 
 ## How long data is kept
 

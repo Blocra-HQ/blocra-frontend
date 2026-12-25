@@ -36,7 +36,7 @@ On-chain sources are **verified** when you prove you control them (chapter 8). O
 3. Add your own data if you want reconciliation: an API, a read-only database user, an uploaded file or an event stream.
 4. Create an API key if your app will send events or read metrics (chapter 18).
 
-![The project page with its sources](screenshot:audit/screenshots/app-projects-light-1440.png)
+![The project page with its sources](screenshot:audit/screenshots/app-projects-light-1440.jpg)
 
 ## Secrets
 

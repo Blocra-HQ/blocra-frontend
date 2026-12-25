@@ -23,7 +23,7 @@ The [Network Dashboard](/app/network) shows the latest ledger and charts of rece
 
 Charts start from the ledgers BlocRA has stored and grow as new ones arrive. A figure the backend couldn't read exactly shows as a dash with a note.
 
-![The Network Dashboard in light mode on a phone](screenshot:audit/screenshots/app-network-light-390.png)
+![The Network Dashboard in light mode on a phone](screenshot:audit/screenshots/app-network-light-390.jpg)
 
 The same numbers are in the `blocks` table, so anything on this page can be recomputed in SQL. This query gives a ten-ledger moving average of transactions per ledger:
 

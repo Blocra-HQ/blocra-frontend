@@ -3,7 +3,7 @@
 // document. API paths inside `:::new` blocks describe work in progress and
 // are reported as warnings until they reach the spec.
 //   npm run check:book
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 const app = readFileSync("src/App.tsx", "utf8");
 const routes = new Set();
@@ -30,10 +30,21 @@ for (const f of files) {
     const where = `${f}:${i + 1}`;
     if (/^:::new\b/.test(line)) inNew = true;
     else if (/^:::\s*$/.test(line)) inNew = false;
+    // Screenshots must have been copied into public/screenshots.
+    for (const m of line.matchAll(/\]\(screenshot:([^)]+)\)/g)) {
+      const name = m[1].split("/").pop();
+      if (!existsSync(`public/screenshots/${name}`)) errors.push(`${where}: screenshot ${name} is not in public/screenshots (run npm run book:screenshots after the UI audit)`);
+    }
     // Page links: markdown links, and "try" targets
     const targets = [...line.matchAll(/\]\((\/[^)\s#?]*)[^)]*\)/g), ...line.matchAll(/^:::try (\/[^\s#?]*)/g)];
     for (const m of targets) {
       const p = m[1].replace(/\/$/, "") || "/";
+      // Images and other static files must exist in public/ (screenshots come
+      // from `npm run book:screenshots` after the UI audit).
+      if (/\.(jpg|jpeg|png|webp|svg|gif)$/i.test(p)) {
+        if (!existsSync(`public${p}`)) errors.push(`${where}: shows ${p}, which is not in public/ (run npm run book:screenshots)`);
+        continue;
+      }
       if (p.startsWith("/api/")) continue;
       if (!pageExists(p)) errors.push(`${where}: links to ${p}, which the app doesn't route`);
     }

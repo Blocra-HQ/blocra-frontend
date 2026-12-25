@@ -4,14 +4,14 @@
 // Supported: front matter, # ## ### headings, paragraphs, - and 1. lists,
 // > quotes, ``` code blocks (```sql try adds a "Try it" button that opens
 // the Query Editor with the query loaded), | tables |, `code`, **bold**,
-// *italic*, [links](/path), ![alt](screenshot:path) placeholders, and
+// *italic*, [links](/path), ![alt](screenshot:path) screenshots, and
 // directive blocks:
 //   :::new Title / :::note Title / :::limit Title  ...  :::
 //   :::try /app/network Open the Network Dashboard
 //   :::api-reference
 import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowUpRight, ImageIcon, Info, Play, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Info, Play, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { tryHref, type Block } from "./parse";
 
@@ -179,14 +179,19 @@ function renderBlock(b: Block, api?: ReactNode): ReactNode {
           </Link>
         </p>
       );
-    case "shot":
+    case "shot": {
+      // Screenshots are copied from the UI audit into public/screenshots by
+      // `npm run book:screenshots`; check:book fails if one is missing.
+      const src = `/screenshots/${b.path.split("/").pop()}`;
       return (
-        <figure className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-foreground/15 px-4 py-8 text-center text-sm">
-          <ImageIcon className="h-5 w-5" aria-hidden="true" />
-          <figcaption>{b.alt}</figcaption>
-          <span className="break-all font-mono text-xs opacity-70">Screenshot: {b.path}</span>
+        <figure className="space-y-2">
+          <a href={src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-border/60 bg-muted/30">
+            <img src={src} alt={b.alt} loading="lazy" decoding="async" className="block h-auto w-full" />
+          </a>
+          <figcaption className="text-center text-xs text-muted-foreground">{b.alt}</figcaption>
         </figure>
       );
+    }
     case "api":
       return api ?? null;
   }
