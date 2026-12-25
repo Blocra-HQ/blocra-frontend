@@ -344,16 +344,31 @@ html.reduce-motion *::after {
     -webkit-backdrop-filter: blur(40px) saturate(160%);
     backdrop-filter: blur(40px) saturate(160%);
   }
-  /* Sticky headers: clear at the top of the page; the frosted fill and the
-     bottom line fade in once the page scrolls (data-scrolled="true"). */
+  /* Sticky headers: no line, ever. At the top of the page they are clear;
+     once it scrolls (data-scrolled="true") a frosted layer fades in behind
+     them and its bottom edge dissolves into the page instead of ending in
+     a hard line. The layer is a pseudo-element so the mask never touches
+     the header's own buttons and text. */
   .header-fade {
-    transition: background-color 200ms ease, border-color 200ms ease, backdrop-filter 200ms ease, -webkit-backdrop-filter 200ms ease;
-  }
-  .header-fade[data-scrolled="false"] {
     background: transparent;
     border-color: transparent;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  }
+  .header-fade::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -16px 0;
+    z-index: -1;
+    pointer-events: none;
+    background: hsl(var(--glass-bg-strong));
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    opacity: 0;
+    transition: opacity 250ms ease;
+  }
+  .header-fade[data-scrolled="true"]::before {
+    opacity: 1;
   }
   /* Hover: the edge brightens. No lifting or scaling. */
   .glass-hover {

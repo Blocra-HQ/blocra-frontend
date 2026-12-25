@@ -65,7 +65,7 @@ export function Header({ title, subtitle }: HeaderProps) {
 
 
   return (
-    <header data-scrolled={scrolled} className="glass-strong header-fade print:hidden sticky top-0 z-30 w-full h-14 border-b">
+    <header data-scrolled={scrolled} className="header-fade print:hidden sticky top-0 z-30 w-full h-14">
       <div className="flex h-full items-center justify-between gap-2 px-3 sm:px-4 lg:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={toggleSidebar} aria-label="Open menu">

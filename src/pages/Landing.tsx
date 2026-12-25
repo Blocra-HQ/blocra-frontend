@@ -141,7 +141,7 @@ export default function Landing() {
     <div className="min-h-screen text-foreground">
       <div className="ambient ambient-vivid" aria-hidden="true"><div className="ambient-b" /></div>
 
-      <header data-scrolled={scrolled} className="glass-strong header-fade sticky top-0 z-40 border-x-0 border-t-0 border-b">
+      <header data-scrolled={scrolled} className="header-fade sticky top-0 z-40">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5" aria-label="BlocRA home">
             <img src="/mark.svg" alt="" className="h-6 w-6" />

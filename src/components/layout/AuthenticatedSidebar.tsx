@@ -102,7 +102,7 @@ export function AuthenticatedSidebar({ className }: { className?: string }) {
         aria-label="Main navigation"
       >
         <div className="flex h-full flex-col">
-          <div className="flex h-14 items-center justify-between gap-3 border-b border-foreground/[0.06] px-4">
+          <div className="flex h-14 items-center justify-between gap-3 px-4">
             <Link to="/app" onClick={closeSidebar} className="flex items-center gap-3">
               <img src="/mark.svg" alt="" className="h-7 w-7" />
               <span className="text-base font-semibold tracking-tight text-foreground">BlocRA</span>
