@@ -252,6 +252,8 @@ export default function Landing() {
               <Github className="h-3.5 w-3.5" /> GitHub
             </a>
             <Link to="/book" className="hover:text-foreground">The Book</Link>
+            <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link to="/terms" className="hover:text-foreground">Terms</Link>
           </div>
         </div>
       </footer>

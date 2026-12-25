@@ -36,6 +36,8 @@ const LibraryPage = lazy(() => import("./pages/LibraryPage"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const DashboardBuilder = lazy(() => import("./pages/DashboardBuilder"));
 const VerifyReport = lazy(() => import("./pages/VerifyReport"));
+const Privacy = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Privacy })));
+const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms })));
 const Reports = lazy(() => import("./pages/Reports"));
 const ProofReport = lazy(() => import("./pages/proof/ProofReport"));
 const VerifiedReports = lazy(() => import("./pages/VerifiedReports"));
@@ -91,6 +93,8 @@ const App = () => (
                         <Route path="/book/api" element={<ApiReference />} />
                         <Route path="/book/*" element={<Book />} />
                         <Route path="/verify" element={<VerifyReport />} />
+                        <Route path="/privacy" element={<Privacy />} />
+                        <Route path="/terms" element={<Terms />} />
                         <Route path="/verified" element={<VerifiedReports />} />
                         <Route path="/r/:token" element={<ProofReport />} />
 
