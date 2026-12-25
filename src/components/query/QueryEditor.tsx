@@ -577,7 +577,7 @@ export function QueryEditor({ onQueryComplete }: QueryEditorProps) {
                 <div className={`relative flex bg-muted/30 font-mono text-sm leading-6 ${sqlJustGenerated ? 'ring-2 ring-inset ring-primary/40' : ''}`}>
                   <div
                     aria-hidden="true"
-                    className="select-none overflow-hidden border-r bg-muted/40 py-3 pl-3 pr-2 text-right text-xs leading-6 text-muted-foreground/70"
+                    className="select-none overflow-hidden border-r bg-muted/40 py-3 pl-3 pr-2 text-right text-xs leading-6 text-muted-foreground"
                     id="sql-gutter"
                   >
                     {Array.from({ length: lineCount }, (_, i) => (

@@ -340,7 +340,7 @@ function Cover({ read }: { read: string[] }) {
           <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> About {TOTAL_MINUTES} min</span>
           <Link
             to={`/book/${nextUp.slug}`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sys-blue px-3 py-1.5 font-medium text-white hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-sys-blue px-3 py-1.5 font-medium text-white dark:bg-[#0071E3] hover:opacity-90"
           >
             {read.length ? "Continue" : "Start reading"}: {nextUp.n}. {nextUp.title} <ArrowRight className="h-4 w-4" />
           </Link>

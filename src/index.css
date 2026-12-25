@@ -126,6 +126,8 @@
     --accent: 240 11% 91%;
     --accent-foreground: 240 3% 12%;
     --link: 210 100% 40%;      /* #0066CC */
+    /* Text-strength green: AA (5.4:1) on white. Chart fills keep --green. */
+    --verified: 135 59% 30%;
     --verified-foreground: 0 0% 100%;
 
     --chart-grid: 240 6% 87%;

@@ -118,7 +118,7 @@ function renderBlock(b: Block, api?: ReactNode): ReactNode {
               {b.tryIt && (
                 <Link
                   to={tryHref(b.code)}
-                  className="inline-flex items-center gap-1 rounded-md bg-sys-blue px-2 py-1 font-medium text-white hover:opacity-90"
+                  className="inline-flex items-center gap-1 rounded-md bg-sys-blue px-2 py-1 font-medium text-white dark:bg-[#0071E3] hover:opacity-90"
                 >
                   <Play className="h-3 w-3" aria-hidden="true" /> Try it
                 </Link>
@@ -173,7 +173,7 @@ function renderBlock(b: Block, api?: ReactNode): ReactNode {
         <p>
           <Link
             to={b.href}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sys-blue px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-sys-blue px-3 py-1.5 text-sm font-medium text-white dark:bg-[#0071E3] hover:opacity-90"
           >
             {b.label} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
