@@ -41,16 +41,18 @@ We aim to reply within 3 working days.
 
 ## Quality gate results
 
-**24 December 2026**
+**25 December 2026** (browser checks rerun on build `042b7e1`; supply-chain rows from 24 December)
 
 | Check | Result |
 |------|--------|
 | `npm audit --omit=dev` (what users download) | 0 high or critical. 5 moderate, already listed under "Known and accepted". |
 | `npm audit` (dev dependencies included) | 1 critical, 12 moderate. The critical one is in **Vite's dev server**: path traversal in optimised-deps `.map` handling, plus two Windows-only `launch-editor` issues. It affects `vite dev` only, never the built site. The fix needs a Vite major upgrade. Don't expose `vite dev` on a network until then. |
 | gitleaks 8.30.1, working tree | No leaks in the source. The only finding is the accepted Alchemy key inside the git-ignored `dist/` build output. |
-| Browser sign-in E2E (`e2e/auth.cjs`, mock OAuth) | 17/17 pass: Google and GitHub sign-up, the sign-up question (answer and skip), link and unlink (last method blocked), protected routes redirect and return, and sign-out revokes the server session (the old cookie stops working). |
+| Browser sign-in E2E (`e2e/auth.cjs`, mock OAuth) | All 30 checks pass: Google and GitHub sign-up, the sign-up question (answer and skip), signed-out visitors see "Sign in to use…" on personal pages and return there after signing in, link and unlink (last method blocked), and sign-out revokes the server session (the old cookie stops working). |
 | Keyboard focus (`e2e/a11y.cjs`) | Every focusable element reached with Tab on every route shows a focus ring. |
-| axe-core 4.14 (`e2e/a11y.cjs`) | **20 serious findings, all colour contrast:** the `kbd` shortcut hint in light mode (every page), the explorer tab trigger in light mode, `/book/api` method badges and `/app/query` "Insert into the editor" links in dark mode, and one `/book` heading in dark mode. To fix. |
+| axe-core 4.14 (`e2e/a11y.cjs`) | **0 serious or critical findings** on every route, light and dark (down from 28). Fixed: contrast of links, muted text, shortcut hints, badges and buttons; every chart has a text alternative; unnamed buttons named; no focusable element inside hidden chart drawings. |
+| Layout (`e2e/ui-audit.cjs`) | **0 problems**: every route × 7 widths (360–1920 px) × light/dark. No horizontal scroll, no clipped or overlapping text, every tap target ≥ 44 px below 1024 px. Screenshots in the submission repo's `audit/after/`. |
+| Crawler (`e2e/crawl.cjs`) | **0 problems**: 60 pages reached, 93 buttons clicked; no not-found pages, console errors, server errors or dead buttons. |
 
 ## Known and accepted
 
