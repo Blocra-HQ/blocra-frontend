@@ -160,7 +160,7 @@ export const ProjectsService = {
     const r = await apiClient.get<{ columns?: ColumnStats[]; schema?: { columns?: ColumnStats[] } }>(`/projects/${id}/sources/${sid}/schema`);
     return r.columns ?? r.schema?.columns ?? [];
   },
-  async upload(id: number, sid: number, file: File): Promise<{ rows?: number; message?: string }> {
+  async upload(id: number, sid: number, file: File): Promise<{ rows?: number; filename?: string; message?: string }> {
     const form = new FormData();
     form.append("file", file);
     const res = await fetch(`${API_CONFIG.apiUrl}/projects/${id}/sources/${sid}/upload`, { method: "POST", body: form, credentials: "same-origin" });

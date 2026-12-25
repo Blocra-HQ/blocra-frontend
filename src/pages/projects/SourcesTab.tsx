@@ -254,6 +254,7 @@ function AddSource({ project, onAdded, onCancel }: { project: Project; onAdded: 
   const [cfg, setCfg] = useState<Record<string, string>>({});
   const [secret, setSecret] = useState("");
   const [saving, setSaving] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setCfg((c) => ({ ...c, [k]: e.target.value }));
   const val = (k: string) => cfg[k] ?? "";
 
@@ -273,7 +274,7 @@ function AddSource({ project, onAdded, onCancel }: { project: Project; onAdded: 
       case "postgres":
         return { host: val("host").trim(), port: Number(val("port") || 5432), database: val("database").trim(), user: val("user").trim(), sslmode: val("sslmode") || "require" };
       case "file":
-        return { filename: "" };
+        return { filename: file?.name ?? "" };
       case "github":
         return { repo: val("repo").trim().replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, "") };
       default:
@@ -289,9 +290,19 @@ function AddSource({ project, onAdded, onCancel }: { project: Project; onAdded: 
     try {
       const body: Parameters<typeof ProjectsService.addSource>[1] = { kind, name: name.trim() || KIND_LABEL[kind], config: config() };
       if (needsSecret && secret) body.secret = kind === "postgres" ? { password: secret } : { token: secret };
-      const s = await ProjectsService.addSource(project.id, body);
+      let s = await ProjectsService.addSource(project.id, body);
       setSecret("");
-      toast.success("Source added");
+      if (kind === "file" && file) {
+        try {
+          const r = await ProjectsService.upload(project.id, s.id, file);
+          s = { ...s, status: "ok", config: { ...s.config, filename: r.filename ?? file.name } };
+          toast.success(r.rows !== undefined ? `Source added, ${r.rows.toLocaleString()} rows loaded` : "Source added and file loaded");
+        } catch (err) {
+          toast.error(errorText(err, "Source added, but the file couldn't be loaded. Use Upload file on it to try again."));
+        }
+      } else {
+        toast.success("Source added");
+      }
       onAdded(s);
     } catch (err) {
       toast.error(errorText(err, "Couldn't add the source"));
@@ -407,10 +418,20 @@ function AddSource({ project, onAdded, onCancel }: { project: Project; onAdded: 
           After adding it, create a secret API key with <span className="font-mono">events:write</span> on the API keys tab and send events from your backend with the SDK or <span className="font-mono">POST /api/v1/events</span>.
         </p>
       )}
-      {kind === "file" && <p className="text-[12px] text-muted-foreground">Add the source, then use Upload file on it.</p>}
+      {kind === "file" && (
+        <Field label="File" hint="CSV or JSON, up to 5 MB and 50,000 rows. Uploading again later replaces it.">
+          <input
+            type="file"
+            accept=".csv,.json,text/csv,application/json"
+            required
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            className="block w-full text-[12px] file:mr-3 file:rounded-md file:border-0 file:bg-foreground/[0.08] file:px-3 file:py-1.5 file:text-[12px] file:text-foreground"
+          />
+        </Field>
+      )}
 
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={saving || !httpsOk}>
+        <Button type="submit" size="sm" disabled={saving || !httpsOk || (kind === "file" && !file)}>
           {saving && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}Add source
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
