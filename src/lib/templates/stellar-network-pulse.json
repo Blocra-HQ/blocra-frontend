@@ -2,8 +2,8 @@
   "format": "blocra-dashboard",
   "version": 1,
   "exported_at": "2026-12-02T15:00:00.000Z",
-  "name": "Stellar Network Pulse",
-  "description": "Live Stellar mainnet activity: volume, success rate, accounts, fees, Soroban share, top contracts, fee payers and token movements.",
+  "name": "Network Pulse",
+  "description": "Live mainnet activity: volume, success rate, accounts, fees, smart-contract share, top contracts, fee payers and token movements.",
   "widgets": [
     {
       "title": "Transactions, last hour",
@@ -71,9 +71,9 @@
       }
     },
     {
-      "title": "Soroban vs classic operations (last hour)",
+      "title": "Smart-contract vs classic operations (last hour)",
       "type": "pie",
-      "query": "SELECT CASE WHEN type IN ('invoke_host_function', 'extend_footprint_ttl', 'restore_footprint')\n            THEN 'Soroban (smart contracts)' ELSE 'Classic' END AS kind,\n       COUNT(*) AS operations\nFROM operations\nWHERE chain = 'stellar' AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 3600\nGROUP BY kind\nORDER BY operations DESC",
+      "query": "SELECT CASE WHEN type IN ('invoke_host_function', 'extend_footprint_ttl', 'restore_footprint')\n            THEN 'Smart contracts' ELSE 'Classic' END AS kind,\n       COUNT(*) AS operations\nFROM operations\nWHERE chain = 'stellar' AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 3600\nGROUP BY kind\nORDER BY operations DESC",
       "position": {
         "x": 800,
         "y": 256

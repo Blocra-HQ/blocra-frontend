@@ -22,7 +22,7 @@ export default function Profile() {
   const signedIn = !!user;
   const queries = (() => {
     try {
-      return JSON.parse(localStorage.getItem("saved_queries") || "[]").filter((q: { name?: string }) => q.name && !q.name.startsWith("Query ")).length;
+      return JSON.parse(localStorage.getItem("saved_queries") || "[]").filter((q: { name?: string }) => !!q.name).length;
     } catch {
       return 0;
     }
