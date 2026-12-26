@@ -56,10 +56,16 @@ Scopes: `events:write`, `metrics:read`, `reports:read`, `reports:write`. BlocRA 
 ## The SDK
 
 :::new New in this release
-The TypeScript SDK, `@blocra/sdk`, and its React companion `@blocra/react` are new. They are not yet published to npm.
+The TypeScript SDK, [`@blocra/sdk`](https://www.npmjs.com/package/@blocra/sdk), and its React companion [`@blocra/react`](https://www.npmjs.com/package/@blocra/react) are on npm.
 :::
 
-The SDK has no dependencies and runs on Node 18+, Deno, Bun, edge runtimes and browsers.
+```bash
+npm install @blocra/sdk        # React components: npm install @blocra/react
+```
+
+The SDK has no dependencies and runs on Node 20+, Deno, Bun, edge runtimes and browsers.
+
+It talks to BlocRA's API (`https://blocra-backend.onrender.com`) out of the box. You need one thing from the website: an API key. Open **Projects**, pick your project, then **API keys**, and create one. A `blc_sk_...` key can send events and stays on your server; a `blc_pk_...` key can only read and is safe in a browser. Events you send appear in the project's **Metrics** tab and in its Proof Report. To use your own BlocRA server, pass `baseUrl: "https://your-server"`.
 
 ```ts
 import { BlocRA } from "@blocra/sdk";
