@@ -62,7 +62,7 @@ function SmartLink({ href, children }: { href: string; children: ReactNode }) {
 // ---------------------------------------------------------------- blocks
 
 const CALLOUT = {
-  new: { icon: Sparkles, label: "New", cls: "border-sys-blue/30 bg-sys-blue/[0.06]", chip: "bg-sys-blue/15 text-sys-blue" },
+  new: { icon: Sparkles, label: "New", cls: "border-sys-blue/30 bg-sys-blue/[0.06]", chip: "bg-sys-blue/10 text-link" },
   note: { icon: Info, label: "Note", cls: "border-foreground/10 bg-foreground/[0.03]", chip: "bg-foreground/[0.08] text-muted-foreground" },
   limit: { icon: AlertTriangle, label: "Limit", cls: "border-sys-orange/30 bg-sys-orange/[0.06]", chip: "bg-sys-orange/15 text-sys-orange" },
 } as const;
@@ -111,7 +111,7 @@ function TermCards({ items, ordered }: { items: string[]; ordered: boolean }) {
         return (
           <li key={i} className="glass flex gap-3 rounded-xl p-4 text-[14.5px] leading-relaxed">
             {ordered && (
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-sys-blue/15 text-[12px] font-semibold tabular-nums text-sys-blue">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-sys-blue/10 text-[12px] font-semibold tabular-nums text-link">
                 {i + 1}
               </span>
             )}

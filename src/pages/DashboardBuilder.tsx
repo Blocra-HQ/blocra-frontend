@@ -869,10 +869,10 @@ const DashboardBuilder = (): JSX.Element => {
                   className={`glass lift group flex h-full flex-col items-start gap-3 rounded-[var(--radius)] p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${c.primary ? 'ring-1 ring-primary/50' : ''}`}
                 >
                   <span className="flex w-full items-center justify-between gap-2">
-                    <span className={`flex h-9 w-9 items-center justify-center rounded-[7px] ${c.primary ? 'bg-sys-blue/15 text-sys-blue' : 'bg-foreground/[0.06] text-muted-foreground'}`}>
+                    <span className={`flex h-9 w-9 items-center justify-center rounded-[7px] ${c.primary ? 'bg-sys-blue/10 text-link' : 'bg-foreground/[0.06] text-muted-foreground'}`}>
                       <c.icon className="h-[18px] w-[18px]" aria-hidden="true" />
                     </span>
-                    {c.primary && <span className="rounded-full bg-sys-blue/15 px-2 py-0.5 text-[11px] font-medium text-sys-blue">Recommended</span>}
+                    {c.primary && <span className="rounded-full bg-sys-blue/10 px-2 py-0.5 text-[11px] font-medium text-link">Recommended</span>}
                   </span>
                   <span className="space-y-1">
                     <span className="block text-h3">{c.title}</span>

@@ -274,7 +274,7 @@ function EndpointCard({ e, contractId }: { e: Endpoint; contractId: string }) {
             </span>
             <CopyButton text={curl} />
           </div>
-          <pre className="overflow-x-auto p-3 font-mono text-[12px] leading-relaxed text-foreground">{curl}</pre>
+          <pre tabIndex={0} aria-label="Example request" className="overflow-x-auto p-3 font-mono text-[12px] leading-relaxed text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{curl}</pre>
         </div>
 
         {e.tryable && BACKEND_CONFIGURED && (

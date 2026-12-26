@@ -475,7 +475,7 @@ function ChapterView({
                 aria-pressed={isRead}
                 className={cn(
                   "inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition-transform active:scale-[0.97]",
-                  isRead ? "bg-sys-green/15 text-sys-green" : "border border-foreground/10 text-foreground hover:bg-foreground/[0.05]",
+                  isRead ? "bg-sys-green/10 text-verified" : "border border-foreground/10 text-foreground hover:bg-foreground/[0.05]",
                 )}
               >
                 <Check className="h-4 w-4" aria-hidden="true" /> {isRead ? "Read" : "Mark as read"}
@@ -558,7 +558,7 @@ function Cover({ read }: { read: string[] }) {
     <div className="min-w-0 space-y-6">
       <header className="glass grid gap-6 rounded-[18px] p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
         <div className="min-w-0 space-y-4">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sys-blue/15 text-sys-blue">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sys-blue/10 text-link">
             <BookOpen className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="space-y-2">

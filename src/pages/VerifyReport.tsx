@@ -140,7 +140,7 @@ function verdict(r: Checked): { tone: Tone; title: string; detail: string } {
 }
 
 const TONE: Record<Tone, { ring: string; icon: ReactNode; text: string; chip: string }> = {
-  valid: { ring: "ring-sys-green/40", text: "text-sys-green", chip: "bg-sys-green/15 text-sys-green", icon: <ShieldCheck className="h-6 w-6" /> },
+  valid: { ring: "ring-sys-green/40", text: "text-sys-green", chip: "bg-sys-green/10 text-verified", icon: <ShieldCheck className="h-6 w-6" /> },
   fail: { ring: "ring-sys-red/40", text: "text-sys-red", chip: "bg-sys-red/15 text-sys-red", icon: <ShieldX className="h-6 w-6" /> },
   warn: { ring: "ring-sys-orange/40", text: "text-sys-orange", chip: "bg-sys-orange/15 text-sys-orange", icon: <AlertTriangle className="h-6 w-6" /> },
   pending: { ring: "ring-border", text: "text-foreground", chip: "bg-foreground/[0.06] text-muted-foreground", icon: <Loader2 className="h-6 w-6 animate-spin" /> },
@@ -465,7 +465,7 @@ export default function VerifyReport() {
                     dragging ? "scale-[1.01] border-primary bg-primary/5" : "border-border hover:border-primary/50 hover:bg-foreground/[0.03]",
                   )}
                 >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sys-blue/15 text-sys-blue transition-transform duration-200 group-hover:-translate-y-0.5">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sys-blue/10 text-link transition-transform duration-200 group-hover:-translate-y-0.5">
                     <Upload className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <span className="text-[15px] font-medium text-foreground">{dragging ? "Drop it here" : "Drop a report file, or click to choose"}</span>
@@ -551,7 +551,7 @@ export default function VerifyReport() {
           <section className="glass space-y-4 rounded-[18px] p-5">
             <h2 className="text-h3">Two checks</h2>
             <div className="flex gap-3 text-[13px]">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-sys-green/15 text-sys-green">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-sys-green/10 text-verified">
                 <ShieldCheck className="h-4 w-4" />
               </span>
               <p>
@@ -562,7 +562,7 @@ export default function VerifyReport() {
               </p>
             </div>
             <div className="flex gap-3 text-[13px]">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-sys-blue/15 text-sys-blue">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-sys-blue/10 text-link">
                 <Link2 className="h-4 w-4" />
               </span>
               <p>
@@ -598,7 +598,7 @@ export default function VerifyReport() {
             <h2 className="flex items-center gap-2 text-h3">
               <Terminal className="h-4 w-4 text-muted-foreground" /> From a terminal
             </h2>
-            <pre className="overflow-x-auto rounded-lg bg-foreground/[0.05] px-3 py-2 font-mono text-[12px]">blocra verify report.md</pre>
+            <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-foreground/[0.05] px-3 py-2 font-mono text-[12px]">blocra verify report.md</pre>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
               <Link to="/book/publishing-and-verifying" className="text-link hover:underline">
                 How it works

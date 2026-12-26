@@ -200,7 +200,7 @@ export default function VerifiedReports() {
         r.revoked ? (
           <span className="inline-flex items-center rounded-full bg-sys-orange/15 px-2 py-0.5 text-[12px] font-medium text-sys-orange">Revoked</span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-full bg-sys-green/15 px-2 py-0.5 text-[12px] font-medium text-sys-green">
+          <span className="inline-flex items-center gap-1 rounded-full bg-sys-green/10 px-2 py-0.5 text-[12px] font-medium text-verified">
             <ShieldCheck className="h-3 w-3" aria-hidden="true" /> Active
           </span>
         ),

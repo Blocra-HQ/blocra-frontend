@@ -149,7 +149,7 @@ export default function LibraryPage() {
             <h2 id="library-empty" className="text-h2">Your library is empty</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Saved queries and dashboards appear here. This is how they come together.
-              {!signedIn && <> Signed out, everything is kept in this browser; <Link to="/auth" className="text-link hover:underline">sign in</Link> to keep dashboards in your account.</>}
+              {!signedIn && <> Signed out, everything is kept in this browser; <Link to="/auth" className="text-link underline underline-offset-2">sign in</Link> to keep dashboards in your account.</>}
             </p>
           </div>
           <div className="grid auto-rows-fr gap-3 sm:grid-cols-3 stagger">
@@ -165,7 +165,7 @@ export default function LibraryPage() {
                 className={`glass lift group flex h-full flex-col items-start gap-3 rounded-[var(--radius)] p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${s.primary ? 'ring-1 ring-primary/50' : ''}`}
               >
                 <span className="flex w-full items-center justify-between">
-                  <span className={`flex h-9 w-9 items-center justify-center rounded-[7px] ${s.primary ? 'bg-sys-blue/15 text-sys-blue' : 'bg-foreground/[0.06] text-muted-foreground'}`}>
+                  <span className={`flex h-9 w-9 items-center justify-center rounded-[7px] ${s.primary ? 'bg-sys-blue/10 text-link' : 'bg-foreground/[0.06] text-muted-foreground'}`}>
                     <s.icon className="h-[18px] w-[18px]" aria-hidden="true" />
                   </span>
                   <span className="text-xs tabular-nums text-muted-foreground">Step {s.step}</span>
@@ -201,7 +201,7 @@ export default function LibraryPage() {
                   {filteredQueries.map((query) => (
                     <Card key={query.id} className="glass-hover group flex flex-col gap-3 p-4">
                       <div className="flex items-start gap-3">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px] bg-sys-blue/15 text-sys-blue">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px] bg-sys-blue/10 text-link">
                           <Database className="h-[18px] w-[18px]" aria-hidden="true" />
                         </span>
                         <button className="min-w-0 flex-1 text-left" onClick={() => openQuery(query)}>
@@ -251,7 +251,7 @@ export default function LibraryPage() {
                     <Layout className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <p>
                       {searchQuery ? <>No dashboard matches “{searchQuery}”.</> : <>No saved dashboards. <Link to="/app/builder" className="text-link hover:underline">Build one</Link>.</>}
-                      {!signedIn && !searchQuery && <> Signed-out dashboards are kept in this browser; <Link to="/auth" className="text-link hover:underline">sign in</Link> to keep them in your account.</>}
+                      {!signedIn && !searchQuery && <> Signed-out dashboards are kept in this browser; <Link to="/auth" className="text-link underline underline-offset-2">sign in</Link> to keep them in your account.</>}
                     </p>
                   </>,
                 )

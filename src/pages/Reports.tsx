@@ -527,7 +527,6 @@ export default function Reports() {
                           tabIndex={0}
                           role="button"
                           title={s.id}
-                          aria-label={`Build the report for ${s.label}`}
                           onClick={() => {
                             setSubjectId(s.id);
                             generate(s.id, period, relayersText);
