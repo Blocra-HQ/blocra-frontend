@@ -30,7 +30,7 @@ export interface AgentSummary {
   to_day?: string;
   /** What the figures do and don't include. */
   notes?: string[];
-  coverage?: { ledgers_scanned: number; ledgers_in_range: number; first_ledger?: number | null; last_ledger?: number | null };
+  coverage?: { ledgers_scanned: number; ledgers_in_range: number; first_ledger?: number | null; last_ledger?: number | null; first_day?: string | null };
 }
 
 export interface AgentDay {
@@ -170,7 +170,12 @@ function Body({ data }: { data: Data }) {
         title="No agent payments in this window"
         body={
           <>
-            {s.last_snapshot ? `Last snapshot: ${s.last_snapshot}. Try a longer window.` : "No daily snapshot has been taken yet; the first one is written after the next UTC midnight."}
+            {s.coverage && s.coverage.ledgers_scanned > 0
+              ? `Checked ${s.coverage.ledgers_scanned.toLocaleString()} ledgers${s.coverage.first_ledger && s.coverage.last_ledger ? ` (${s.coverage.first_ledger.toLocaleString()} to ${s.coverage.last_ledger.toLocaleString()})` : ""}${s.coverage.first_day ? ` since ${s.coverage.first_day}` : ""}; none held a confirmed agent payment. The scanner reads new ledgers every minute.`
+              : "The scanner hasn't read any ledgers in this window yet. It starts within a minute of the server starting; refresh shortly."}{" "}
+            {s.last_snapshot
+              ? `Last signed snapshot: ${s.last_snapshot}. Try a longer window.`
+              : "Each finished UTC day gets a signed snapshot; the first is written after 00:00 UTC."}
             {s.notes?.length ? (
               <span className="mt-3 block space-y-1 text-left text-[12px]">
                 {s.notes.map((n) => <span key={n} className="block">• {n}</span>)}
