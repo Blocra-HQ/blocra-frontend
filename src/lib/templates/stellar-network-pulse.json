@@ -110,9 +110,9 @@
       }
     },
     {
-      "title": "Most used smart contracts (last 24 h)",
+      "title": "Most used smart contracts (today and yesterday, UTC)",
       "type": "table",
-      "query": "WITH calls AS (\n  SELECT contract, user_account, relayed\n  FROM operations\n  WHERE chain = 'stellar' AND contract IS NOT NULL\n    AND timestamp > (SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar') - 24 * 3600\n)\nSELECT substr(contract, 1, 6) || '…' || substr(contract, -4) AS contract,\n       COUNT(DISTINCT user_account) AS users,\n       COUNT(*) AS calls,\n       ROUND(1.0 * COUNT(*) / COUNT(DISTINCT user_account), 1) AS calls_per_user,\n       ROUND(100.0 * SUM(relayed) / COUNT(*), 1) AS relayed_pct\nFROM calls\nGROUP BY calls.contract\nORDER BY users DESC, calls DESC\nLIMIT 10",
+      "query": "SELECT substr(contract, 1, 6) || '…' || substr(contract, -4) AS contract,\n       COUNT(DISTINCT account) AS users,\n       SUM(direct_txs) AS direct_calls,\n       SUM(txs) AS transactions,\n       ROUND(1.0 * SUM(txs) / COUNT(DISTINCT account), 1) AS tx_per_user\nFROM contract_reach_daily\nWHERE day >= date((SELECT MAX(timestamp) FROM blocks WHERE chain = 'stellar'), 'unixepoch', '-1 day')\nGROUP BY contract\nORDER BY users DESC, transactions DESC\nLIMIT 10",
       "position": {
         "x": 0,
         "y": 928
