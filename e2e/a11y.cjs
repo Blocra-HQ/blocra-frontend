@@ -28,7 +28,8 @@ function focusVisible() {
   const browser = await L.launch();
   const failures = [];
   for (const theme of L.THEMES) {
-    const ctx = await L.newContext(browser, { width: 1440, theme });
+    // axe is injected inline; the deployed site's CSP rightly blocks that.
+    const ctx = await L.newContext(browser, { width: 1440, theme, bypassCSP: L.PUBLIC_ONLY });
     (await L.signIn(ctx, { sub: `a11y-${theme}` })).page.close();
     const page = await ctx.newPage();
     for (const route of routes) {

@@ -26,4 +26,11 @@ node e2e/ui-audit.cjs
 
 Narrow a run with `ROUTES=/,/book WIDTHS=390,1440 THEMES=dark`.
 
+Against a deployed site, set `PUBLIC_ONLY=1`: it skips sign-in (there is no mock provider) and checks public pages only. `crawl.cjs` and `a11y.cjs` run this way on every push in the Live site checks workflow:
+
+```sh
+export BASE=https://blocra-app.vercel.app PUBLIC_ONLY=1
+node e2e/crawl.cjs && node e2e/a11y.cjs
+```
+
 Needs the dev dependencies `playwright` and `axe-core` (or `AXE_PATH=/path/to/axe.min.js`). `CHROME_PATH` uses an installed Chrome instead of downloading Playwright's browser.

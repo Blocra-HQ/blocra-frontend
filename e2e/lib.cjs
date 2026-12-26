@@ -20,7 +20,10 @@ const PUBLIC_ROUTES = ["/", "/auth", "/book", "/book/api", "/verify", "/verified
   "/app/query", "/app/explorer", "/app/builder", "/app/library", "/no-such-page"];
 const SIGNED_IN_ROUTES = ["/app/projects", "/app/settings", "/app/profile"];
 const PERSONAL_ROUTES = SIGNED_IN_ROUTES;
-const ROUTES = [...PUBLIC_ROUTES, ...SIGNED_IN_ROUTES];
+// PUBLIC_ONLY=1 checks a deployed site: no sign-in (there is no mock
+// provider there), public pages only.
+const PUBLIC_ONLY = !!process.env.PUBLIC_ONLY;
+const ROUTES = PUBLIC_ONLY ? PUBLIC_ROUTES : [...PUBLIC_ROUTES, ...SIGNED_IN_ROUTES];
 const WIDTHS = [360, 390, 768, 1024, 1280, 1440, 1920];
 const THEMES = ["light", "dark"];
 
@@ -32,8 +35,9 @@ async function launch() {
   return chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined });
 }
 
-async function newContext(browser, { width = 1440, theme = "dark", touch } = {}) {
+async function newContext(browser, { width = 1440, theme = "dark", touch, bypassCSP = false } = {}) {
   const ctx = await browser.newContext({
+    bypassCSP,
     viewport: { width, height: width < 768 ? 844 : 900 },
     hasTouch: touch ?? width < 1024,
     isMobile: width < 768,
@@ -62,7 +66,15 @@ function watch(page) {
 }
 
 /** Signs a context in through the mock OAuth server as a chosen person. */
-async function signIn(ctx, { provider = "google", sub, email, next = "/app", link = false, onboard = true } = {}) {
+async function signIn(ctx, opts = {}) {
+  if (PUBLIC_ONLY) {
+    const page = await ctx.newPage();
+    return { page };
+  }
+  return signInMock(ctx, opts);
+}
+
+async function signInMock(ctx, { provider = "google", sub, email, next = "/app", link = false, onboard = true } = {}) {
   sub = sub || `ui-${Date.now()}`;
   email = email || `${sub}@example.com`;
   // Playwright can't rewrite a redirected request, so take the first hop by
@@ -122,5 +134,5 @@ function report(name, failures, extra = "") {
   }
 }
 
-module.exports = { BASE, OUT, ROUTES, PUBLIC_ROUTES, SIGNED_IN_ROUTES, PERSONAL_ROUTES, WIDTHS, THEMES,
+module.exports = { BASE, OUT, PUBLIC_ONLY, ROUTES, PUBLIC_ROUTES, SIGNED_IN_ROUTES, PERSONAL_ROUTES, WIDTHS, THEMES,
   launch, newContext, watch, signIn, settle, slug, ensureDir, report };

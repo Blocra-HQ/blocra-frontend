@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 40
     env:
       BASE: https://blocra-app.vercel.app
+      PUBLIC_ONLY: "1"
       CHROME_PATH: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
