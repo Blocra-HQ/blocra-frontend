@@ -49,9 +49,14 @@ async function fetchRecordedCalls(contract: string, onProgress?: (message: strin
     const activity = activityRes.ok ? await activityRes.json() : null;
     const totalCalls = (activity?.direct_calls ?? []).reduce((n: number, h: { calls: number }) => n + (h.calls || 0), 0);
     const failed = (activity?.direct_calls ?? []).reduce((n: number, h: { failed?: number }) => n + (h.failed || 0), 0);
+    // A very busy contract gets daily figures (whole UTC days), not hourly.
+    const window: string = activity?.interval === 'day' && activity?.span
+      ? `on ${activity.span.from === activity.span.to ? activity.span.from : `${activity.span.from} to ${activity.span.to}`} (whole UTC days)`
+      : 'in the last 24 hours';
     return {
       totalCalls,
       failed,
+      window,
       users: activity?.users_reached as number | undefined,
       calls: calls.map((c: any) => ({
         blockNumber: c.ledger,
@@ -149,7 +154,7 @@ async function fetchEvents(contractAddress: string, chain: any, onProgress?: (me
 
     return {
       events: decodedEvents,
-      recorded: recorded && recorded.calls.length ? { totalCalls: recorded.totalCalls, failed: recorded.failed, users: recorded.users, sample: recorded.calls.length } : null,
+      recorded: recorded && recorded.calls.length ? { totalCalls: recorded.totalCalls, failed: recorded.failed, users: recorded.users, sample: recorded.calls.length, window: recorded.window } : null,
       totalTransactions: result.totalTransactions,
       contractInfo: {
         contractType: 'Smart Contract',
@@ -297,7 +302,7 @@ export default function ContractEventsEDA() {
 
       // REAL DATA FETCHING via backend
       let allEvents: any[] = [];
-      let recordedTotals: { totalCalls: number; failed: number; users?: number; sample: number } | null = null;
+      let recordedTotals: { totalCalls: number; failed: number; users?: number; sample: number; window?: string } | null = null;
       let fetchedContractInfo: any = null;
 
       const primaryContract = validContracts[0];
@@ -505,7 +510,7 @@ export default function ContractEventsEDA() {
         });
 
         setError(recordedTotals
-          ? `✓ ${recordedTotals.totalCalls.toLocaleString()} calls by ${(recordedTotals.users ?? users.length).toLocaleString()} accounts in the last 24 hours (BlocRA's records). Function mix, callers and timeline below use the latest ${recordedTotals.sample.toLocaleString()} calls${allEvents.length > recordedTotals.sample ? ' and the contract\'s own events' : ''}.`
+          ? `✓ ${recordedTotals.totalCalls.toLocaleString()} calls by ${(recordedTotals.users ?? users.length).toLocaleString()} accounts ${recordedTotals.window ?? 'in the last 24 hours'} (BlocRA's records). Function mix, callers and timeline below use the latest ${recordedTotals.sample.toLocaleString()} calls${allEvents.length > recordedTotals.sample ? ' and the contract\'s own events' : ''}.`
           : `✓ Loaded ${evs.length.toLocaleString()} ${totalTransactions > 0 ? 'transactions' : 'events'} from ${validContracts.length} ${currentChain.name} contract(s).`);
 
         // Generate advanced analytics
