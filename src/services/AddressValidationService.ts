@@ -9,7 +9,7 @@ export interface ValidationResult {
     error?: string;
 }
 
-export type ChainType = 'stellar' | 'evm' | 'starknet' | 'solana' | 'cosmos' | 'substrate';
+export type ChainType = 'stellar' | 'evm' | 'solana' | 'cosmos' | 'substrate';
 
 /**
  * Validates a blockchain address based on the chain type
@@ -34,8 +34,6 @@ export function validateAddress(address: string, chainType: ChainType): Validati
         case 'evm':
             return validateEvmAddress(trimmedAddress);
 
-        case 'starknet':
-            return validateStarknetAddress(trimmedAddress);
 
         case 'solana':
             return validateSolanaAddress(trimmedAddress);
@@ -90,36 +88,6 @@ function validateEvmAddress(address: string): ValidationResult {
         return {
             isValid: false,
             error: 'EVM address must contain only hexadecimal characters (0-9, a-f, A-F)'
-        };
-    }
-
-    return { isValid: true };
-}
-
-/**
- * Validates Starknet address
- * Format: 0x + up to 64 hexadecimal characters (felt252)
- */
-function validateStarknetAddress(address: string): ValidationResult {
-    if (!address.startsWith('0x')) {
-        return {
-            isValid: false,
-            error: 'Starknet address must start with 0x'
-        };
-    }
-
-    // Starknet addresses can be 1-64 hex characters after 0x
-    if (address.length < 3 || address.length > 66) {
-        return {
-            isValid: false,
-            error: `Starknet address must be between 3 and 66 characters. Got ${address.length} characters.`
-        };
-    }
-
-    if (!/^0x[0-9a-fA-F]{1,64}$/.test(address)) {
-        return {
-            isValid: false,
-            error: 'Starknet address must contain only hexadecimal characters (0-9, a-f, A-F)'
         };
     }
 
@@ -202,9 +170,6 @@ export function getAddressPlaceholder(chainType: ChainType): string {
         case 'evm':
             return '0x3ca17667BBFC93db8bf2866E167C784B33220ACA';
 
-        case 'starknet':
-            return '0x07070d915635269ea0930fa1c538f2d026e02e5078884aeb007141c39f481eee';
-
         case 'solana':
             return 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 
@@ -229,9 +194,6 @@ export function getAddressFormatDescription(chainType: ChainType): string {
 
         case 'evm':
             return 'EVM addresses are 42 characters: 0x followed by 40 hexadecimal characters';
-
-        case 'starknet':
-            return 'Starknet addresses are 0x followed by up to 64 hexadecimal characters';
 
         case 'solana':
             return 'Solana addresses are 32-44 Base58 encoded characters (no 0x prefix)';

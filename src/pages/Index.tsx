@@ -256,7 +256,7 @@ const Index = () => {
                 color="purple"
                 icon={Layers}
                 value={summary.work}
-                hint={isStellar ? 'In the latest ledger' : type === 'starknet' ? 'L1 + L2 gas in the latest block' : `In the latest ${blockWord}`}
+                hint={isStellar ? 'In the latest ledger' : `In the latest ${blockWord}`}
                 source="onchain"
               />
               <StatTile color="orange" icon={Coins} label="Fees" value={summary.totalFees} hint={`Paid in the latest ${blockWord}`} source="onchain" />

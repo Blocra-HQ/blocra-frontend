@@ -15,7 +15,7 @@ export interface BlockchainStats {
   total_transactions: number;
   active_users: number;
   unique_senders: number;
-  /** Gas (EVM, Cosmos), L1 + L2 gas (Starknet) or compute units (Solana). */
+  /** Gas (EVM, Cosmos) or compute units (Solana). */
   gas_used?: number | null;
   gas_limit?: number | null;
   /** Stellar ledger capacity: operations in the transaction set, and the ledger's limit. */
@@ -25,7 +25,7 @@ export interface BlockchainStats {
   gas_wanted?: number | null;
   total_fees: string | null;
   avg_fee: string | null;
-  /** Token the fees are counted in (STRK on Starknet, the native token elsewhere). */
+  /** Token the fees are counted in (the chain's native token). */
   fee_unit?: string;
   successful_txs: number | null;
   failed_txs: number | null;
@@ -156,7 +156,7 @@ export interface ChainLabels {
   workDescription: string;
   /** Operations are charted as-is; gas and compute units in millions. */
   workInMillions: boolean;
-  /** "Reverted" where a failed transaction still lands in the block (EVM, Starknet), else "Failed". */
+  /** "Reverted" where a failed transaction still lands in the block (EVM), else "Failed". */
   failed: string;
   /** What block utilization measures, for the card and chart. */
   utilization: string;
@@ -171,14 +171,6 @@ export function chainLabels(type: ChainKind): ChainLabels {
         workDescription: 'Operations applied in each ledger',
         workInMillions: false, failed: 'Failed',
         utilization: 'Operations in the ledger of its operation limit',
-      };
-    case 'starknet':
-      return {
-        blockWord: 'block', BlockWord: 'Block',
-        work: 'Gas used', workChart: 'L1 + L2 gas (M)',
-        workDescription: 'L1 + L2 gas consumed in each block (millions)',
-        workInMillions: true, failed: 'Reverted',
-        utilization: 'Gas used of the block gas limit',
       };
     case 'solana':
       return {

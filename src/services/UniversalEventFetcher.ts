@@ -45,7 +45,7 @@ const STELLAR_EVENT_NAMES: Record<string, string> = {
 };
 
 /** Chain types whose contract events this fetcher can read. */
-const EVENT_CHAIN_TYPES: ChainConfig['type'][] = ['stellar', 'starknet', 'evm', 'solana'];
+const EVENT_CHAIN_TYPES: ChainConfig['type'][] = ['stellar', 'evm', 'solana'];
 
 /**
  * Throws a readable error for chains whose contract events are not supported
@@ -56,7 +56,7 @@ export function assertEventsSupported(chain: ChainConfig): void {
     const family = chain.type === 'cosmos' ? 'Cosmos SDK' : chain.type;
     throw new Error(
       `Contract event analysis is not supported for ${chain.name} (${family}) yet; ` +
-      'switch to a Stellar, Starknet, EVM or Solana chain to analyze contracts'
+      'switch to a Stellar, EVM or Solana chain to analyze contracts'
     );
   }
 }
@@ -77,8 +77,6 @@ export class UniversalEventFetcher {
       case 'stellar':
         return this.fetchStellarEvents(chain, contractAddress, fromBlock, toBlock, onProgress);
 
-      case 'starknet':
-        return this.fetchStarknetEvents(chain, contractAddress, fromBlock, toBlock, onProgress);
       
       case 'evm':
         return this.fetchEVMEvents(chain, contractAddress, fromBlock, toBlock, onProgress);
@@ -197,76 +195,6 @@ export class UniversalEventFetcher {
       }
     }
     throw new Error(`All Stellar RPCs failed: ${lastError instanceof Error ? lastError.message : lastError}`);
-  }
-
-  /**
-   * Fetch Starknet events
-   */
-  private async fetchStarknetEvents(
-    chain: ChainConfig,
-    contractAddress: string,
-    fromBlock: number,
-    toBlock: number,
-    onProgress?: (message: string) => void
-  ): Promise<EventFetchResult> {
-    const { RpcProvider } = await import('starknet');
-    
-    let lastError: any;
-    for (const rpcUrl of chain.rpcs) {
-      try {
-        const provider = new RpcProvider({ nodeUrl: rpcUrl });
-        
-        let allEvents: any[] = [];
-        let continuationToken: string | undefined = undefined;
-        let pageCount = 0;
-        const maxPages = 100;
-
-        do {
-          pageCount++;
-          if (onProgress) onProgress(`Fetching page ${pageCount}... (${allEvents.length} events so far)`);
-          
-          const eventsResponse = await provider.getEvents({
-            address: contractAddress,
-            from_block: { block_number: fromBlock },
-            to_block: { block_number: toBlock },
-            chunk_size: 1000,
-            continuation_token: continuationToken
-          });
-
-          const pageEvents = eventsResponse.events || [];
-          allEvents = allEvents.concat(pageEvents);
-          continuationToken = eventsResponse.continuation_token;
-
-          if (pageCount >= maxPages) break;
-        } while (continuationToken);
-
-        if (onProgress) onProgress(`Complete! ${allEvents.length} events fetched.`);
-
-        // Convert to universal format
-        const universalEvents: UniversalEvent[] = allEvents.map(event => ({
-          blockNumber: event.block_number,
-          transactionHash: event.transaction_hash,
-          eventName: this.decodeStarknetEventName(event.keys),
-          address: contractAddress,
-          data: event.data,
-          logIndex: 0
-        }));
-
-        return {
-          events: universalEvents,
-          transactions: [],
-          totalFetched: universalEvents.length,
-          totalTransactions: 0,
-          blockRange: { from: fromBlock, to: toBlock },
-          chainType: 'starknet'
-        };
-      } catch (error) {
-        lastError = error;
-        console.warn(`Starknet RPC ${rpcUrl} failed:`, error);
-      }
-    }
-    
-    throw lastError || new Error('All Starknet RPCs failed');
   }
 
   /**
@@ -753,24 +681,6 @@ export class UniversalEventFetcher {
   }
 
   /**
-   * Decode Starknet event name from keys
-   */
-  private decodeStarknetEventName(keys: string[]): string {
-    if (!keys || keys.length === 0) return 'Unknown Event';
-    
-    const eventKey = keys[0];
-    const knownEvents: Record<string, string> = {
-      '0x99cd8bde557814842a3121e8ddfd433a539b8c9f14bf31ebf108d12e6196e9': 'Transfer',
-      '0x134692b230b9e1ffa39098904722134159652b09c5bc41d88d6698779d228ff': 'Approval',
-      '0x5ad857f66a5b55f1301ff1ed7e098ac6d4433148f0b72ebc4a2945ab85ad53': 'Swap',
-      '0x280bb2099800026f90c334a3a23888ffe718a2920ffbbf4f44c6d3d5efb613c': 'Mint',
-      '0x30ee9e5e8c5c5a4e7e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5': 'Burn'
-    };
-    
-    return knownEvents[eventKey] || 'Custom Event';
-  }
-
-  /**
    * Decode EVM event name from topics
    */
   private decodeEVMEventName(topics: string[]): string {
@@ -808,12 +718,6 @@ export class UniversalEventFetcher {
             return data.result.sequence;
           }
 
-          case 'starknet': {
-            const { RpcProvider } = await import('starknet');
-            const provider = new RpcProvider({ nodeUrl: rpcUrl });
-            return await provider.getBlockNumber();
-          }
-          
           case 'evm': {
             const response = await fetch(rpcUrl, {
               method: 'POST',

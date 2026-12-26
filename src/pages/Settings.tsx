@@ -609,7 +609,7 @@ function NetworkSection() {
   }, []);
 
   const probe = (type: string) =>
-    type === "stellar" ? { method: "getLatestLedger" } : type === "starknet" ? { method: "starknet_chainId", params: [] } : type === "solana" ? { method: "getSlot", params: [] } : type === "cosmos" ? { method: "status", params: {} } : { method: "eth_chainId", params: [] };
+    type === "stellar" ? { method: "getLatestLedger" } : type === "solana" ? { method: "getSlot", params: [] } : type === "cosmos" ? { method: "status", params: {} } : { method: "eth_chainId", params: [] };
 
   const test = async () => {
     setTesting(true);

@@ -361,7 +361,7 @@ export default function ContractEventsEDA() {
         // Calculate value flows (for Transfer events)
         const transferEvents = evs.filter(ev => ev.event_name === 'Transfer');
         // Token amounts are integers in the token's smallest unit: 7 decimals
-        // on Stellar, 18 on EVM/Starknet tokens.
+        // on Stellar, 18 on EVM tokens.
         const unit = currentChain.type === 'stellar' ? 1e7 : 1e18;
         const totalVolume = transferEvents.reduce((sum, ev) => {
           const amount = ev.decoded_data?.amount ? Number(ev.decoded_data.amount) : 0;

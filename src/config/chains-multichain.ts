@@ -6,18 +6,6 @@
 import type { ChainConfig } from "./chains";
 
 export const OTHER_CHAINS: ChainConfig[] = [
-    {
-    id: 'starknet',
-    name: 'Starknet',
-    rpcs: [
-      'https://starknet-rpc.publicnode.com',
-      'https://starknet.api.onfinality.io/public',
-      'https://api.zan.top/public/starknet-mainnet'
-    ],
-    type: 'starknet',
-    nativeCurrency: 'ETH',
-    explorer: 'https://voyager.online'
-  },
   {
     id: 'ethereum',
     name: 'Ethereum',

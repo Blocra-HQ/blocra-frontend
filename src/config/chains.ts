@@ -9,7 +9,7 @@ export interface ChainConfig {
   id: string;
   name: string;
   rpcs: string[];
-  type: 'stellar' | 'evm' | 'cosmos' | 'solana' | 'starknet' | 'substrate';
+  type: 'stellar' | 'evm' | 'cosmos' | 'solana' | 'substrate';
   /** Horizon servers (Stellar only). */
   horizon?: string[];
   nativeCurrency: string;
