@@ -11,6 +11,7 @@ import { apiClient, ApiError } from "@/lib/api";
 import { EXPLORER_BASE } from "@/config/registry";
 import { DASH, fmtValue, shortHash } from "@/components/proof/format";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export interface AgentSummary {
   window_days: number;
@@ -68,15 +69,24 @@ const day = (d: string) => d.slice(5, 10);
 export default function AgentPayments() {
   const [days, setDays] = useState<(typeof WINDOWS)[number]>(30);
   const [load, setLoad] = useState<Load>({ state: "loading" });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
     setLoad((l) => (l.state === "ready" ? l : { state: "loading" }));
+    // One automatic retry: on the free plan a busy or waking server can
+    // answer 502/504 once and then succeed.
+    const get = <T,>(path: string) =>
+      apiClient.get<T>(path).catch(async (e) => {
+        if (e instanceof ApiError && e.status < 500) throw e;
+        await new Promise((r) => setTimeout(r, 2000));
+        return apiClient.get<T>(path);
+      });
     Promise.all([
-      apiClient.get<AgentSummary>(`/agent-payments/summary?days=${days}`),
-      apiClient.get<AgentDay[]>(`/agent-payments/daily?days=${days}`),
-      apiClient.get<Facilitator[]>(`/agent-payments/facilitators?days=${days}`),
-      apiClient.get<Snapshot[]>(`/agent-payments/snapshots?limit=30`),
+      get<AgentSummary>(`/agent-payments/summary?days=${days}`),
+      get<AgentDay[]>(`/agent-payments/daily?days=${days}`),
+      get<Facilitator[]>(`/agent-payments/facilitators?days=${days}`),
+      get<Snapshot[]>(`/agent-payments/snapshots?limit=30`),
     ])
       .then(([summary, daily, facilitators, snapshots]) => live && setLoad({ state: "ready", data: { summary, daily, facilitators, snapshots } }))
       .catch((e) => {
@@ -87,7 +97,7 @@ export default function AgentPayments() {
     return () => {
       live = false;
     };
-  }, [days]);
+  }, [days, attempt]);
 
   const windowPicker = (
     <div className="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="Time window">
@@ -126,7 +136,16 @@ export default function AgentPayments() {
         <EmptyState icon={Bot} title="Agent payment tracking isn't running on this server" body="The backend has no agent-payments service enabled, so there is nothing to show yet." />
       )}
       {load.state === "error" && (
-        <EmptyState icon={AlertTriangle} title="Couldn't load agent payments" body={load.message} />
+        <EmptyState
+          icon={AlertTriangle}
+          title="Couldn't load agent payments"
+          body={load.message}
+          action={
+            <Button variant="outline" size="sm" onClick={() => { setLoad({ state: "loading" }); setAttempt((a) => a + 1); }}>
+              Try again
+            </Button>
+          }
+        />
       )}
       {load.state === "ready" && <Body data={load.data} />}
     </Page>
