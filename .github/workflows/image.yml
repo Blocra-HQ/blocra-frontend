@@ -37,6 +37,24 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/Blocra-HQ/blocra-frontend
             org.opencontainers.image.licenses=MIT
+      # Build once, check that it serves the app and proxies /api, then push.
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: blocra-frontend:smoke
+          cache-from: type=gha
+      - name: Smoke test
+        run: |
+          docker network create smoke
+          docker run -d --network smoke --name backend python:3.13-alpine \
+            sh -c 'mkdir -p api && echo OK > api/health && python -m http.server 5000'
+          docker run -d --network smoke --name web -p 8080:8080 blocra-frontend:smoke
+          for i in $(seq 1 30); do curl -sf localhost:8080/ >/dev/null && break; sleep 1; done
+          curl -sf localhost:8080/ | grep -q '<div id="root">'
+          curl -sf localhost:8080/projects/123 | grep -q '<div id="root">'   # SPA fallback
+          test "$(curl -sf localhost:8080/api/health)" = OK                 # proxied to backend
+          docker logs web
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
