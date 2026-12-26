@@ -132,8 +132,10 @@ export default function ProofReport() {
             change: h.change_pct === null || h.change_pct === undefined ? null : { pct: h.change_pct, upIsGood: h.up_is_good, label: h.change_label },
           }))}
           published={r.publication ? { txHash: r.publication.tx_hash, href: `${EXPLORER_BASE}/tx/${r.publication.tx_hash}` } : null}
+          signed={!!r.attestation}
           ownerVerified={r.cover.owner_verified}
-          coveragePct={coverageOfPeriod(r)}
+          // Nothing on-chain connected: coverage of ledgers doesn't apply, so no amber bar.
+          coveragePct={r.project.subjects?.length === 0 ? undefined : coverageOfPeriod(r)}
           coverageCaption={r.coverage.caption}
           coverageShowPct={!r.coverage.caption}
           logo={r.project.logo_url ? <img src={r.project.logo_url} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" /> : undefined}
