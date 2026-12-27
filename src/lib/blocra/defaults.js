@@ -3,5 +3,5 @@
 // Official BlocRA endpoint and signing keys (newest first, past keys kept so
 // older reports still verify). The CLI builds the same file into its binary.
 
-export const DEFAULT_API = null;
+export const DEFAULT_API = "https://blocra-backend.onrender.com";
 export const OFFICIAL_KEYS = [];
