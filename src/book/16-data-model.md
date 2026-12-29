@@ -15,7 +15,7 @@ The editor's schema panel (served by `GET /api/query/schema`) lists the document
 
 ### `blocks`: one row per ledger
 
-Every ledger on the network is collected. Kept 90 days on the hosted service.
+Ledgers are collected as they close; chapter 5 lists what can be missing. Kept 90 days on the hosted service.
 
 | Column | Meaning |
 |---|---|
