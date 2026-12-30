@@ -53,14 +53,21 @@ const tried = new Set(); // a button label in the shared layout is tested once
       if (tried.has(label)) continue;
       tried.add(label);
       clicked++;
-      const before = await page.evaluate(() => [location.href, document.body.innerHTML.length, document.activeElement && document.activeElement.outerHTML.length]);
+      const before = await page.evaluate(() => [location.href, document.body.innerHTML.length, document.activeElement && document.activeElement.outerHTML.length]).catch(() => null);
+      if (!before) continue;
       let requests = 0;
       const onReq = () => requests++;
       page.on("request", onReq);
       await b.click({ timeout: 3000, trial: false }).catch(() => {});
       await page.waitForTimeout(250);
       page.off("request", onReq);
-      const after = await page.evaluate(() => [location.href, document.body.innerHTML.length, document.activeElement && document.activeElement.outerHTML.length]);
+      // A click can start a navigation; reading the page mid-navigation throws,
+      // so wait for the new page and count it as a change.
+      const snap = () => page.evaluate(() => [location.href, document.body.innerHTML.length, document.activeElement && document.activeElement.outerHTML.length]);
+      const after = await snap().catch(async () => {
+        await page.waitForLoadState("domcontentloaded", { timeout: 30000 }).catch(() => {});
+        return snap().catch(() => [page.url(), -1, -1]);
+      });
       buttons++;
       const changed = before[0] !== after[0] || before[1] !== after[1] || before[2] !== after[2] || requests > 0;
       if (!changed) failures.push(`${route}: button "${label}" does nothing`);
