@@ -35,7 +35,7 @@ On a public blockchain the raw facts are already public, so the claim can be rep
 | Group your contracts, assets and own data into one project | [Projects](/app/projects) |
 
 :::new Projects, Proof Reports and Agent Payments
-Projects, Proof Reports and the Agent Payments page are new in this release. They are described in chapters 7 to 13 as they are designed; where a part is still being finished, the chapter says so.
+Projects, Proof Reports and the Agent Payments page are new in this release, and all three run on the live service. Chapters 7 to 13 describe them; where a part needs something the hosted service doesn't have, such as an email provider, the chapter says so.
 :::
 
 ## What BlocRA is not

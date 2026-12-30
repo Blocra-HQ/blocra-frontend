@@ -8,7 +8,7 @@ summary: A project groups everything about one product (its contracts, assets an
 # Projects and sources
 
 :::new New in this release
-Projects are new. Projects, sources, ownership verification and API keys are live on the [Projects](/app/projects) page. Testing connections to your own API or database, file uploads and proposed metrics depend on the connector service, which is being finished: until it is deployed, the page says these aren't available on the server yet.
+Projects are new. Projects, sources, ownership verification and API keys are live on the [Projects](/app/projects) page. Testing connections to your own API or database, file uploads and proposed metrics run on the connector service, which is live too.
 :::
 
 A traction report about one contract tells part of a story. A real product usually has several contracts, an asset or two, and its own backend: a database of sign-ups, an API with orders, a log of events. A **project** puts them together so BlocRA can report on the product as a whole and compare what your systems say with what the chain shows.

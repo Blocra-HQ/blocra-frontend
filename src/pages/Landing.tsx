@@ -43,7 +43,7 @@ function useRecentLedgers() {
 }
 
 const STEPS = [
-  { title: "Read every ledger", body: "Transactions, operations, fees and contract calls are stored as each ledger closes." },
+  { title: "Read the ledgers", body: "Transactions, operations, fees and contract calls are stored as ledgers close, and every page says which ledgers it covers." },
   { title: "Ask questions", body: "Write SQL, start from a template, or open any contract to see who uses it and how." },
   { title: "Match your own data", body: "Connect your API or database. Days that don't line up are flagged, not hidden." },
   { title: "Publish proof", body: "Export a signed report and record its fingerprint where anyone can check it." },

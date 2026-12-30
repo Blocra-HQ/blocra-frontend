@@ -46,7 +46,7 @@ LIMIT 20;
 ## Agent Payments
 
 :::new New in this release
-The [Agent Payments](/app/agent-payments) page is new. The page is in place; the service that collects agent payments on the server is being finished, and until it runs the page says so instead of showing figures.
+The [Agent Payments](/app/agent-payments) page is new. The server scans every ledger it collects for agent payments and signs a snapshot of each finished UTC day.
 :::
 
 AI agents increasingly pay for what they use (an API call, a dataset, a computation) with small on-chain payments. Two protocols carry most of them: **x402**, which revives the HTTP "402 Payment Required" status so a server can ask for payment and an agent can pay and retry, and **MPP**, a machine payments protocol. In both, a **facilitator** usually verifies and settles the payment on the agent's behalf.
@@ -57,6 +57,8 @@ The page shows:
 - **Daily**: the same per UTC day, as charts;
 - **Facilitators**: activity per facilitator, from a registry of known facilitator accounts;
 - **Snapshots**: a signed snapshot per day, verifiable like a report.
+
+Only confirmed payments are counted. A relayed transfer whose submitter isn't a listed facilitator, or a payment through an MPP channel contract that isn't a verified build, is listed separately as **possible** and never added to the figures. If no confirmed payment is found, the page says how many ledgers it checked and how many possible payments it saw.
 
 :::limit Attribution depends on the registry
 A payment counts as an agent payment when it matches a known facilitator or protocol pattern. Agent payments made outside known facilitators are not counted, and the registry grows over time. Each snapshot records which registry version it used.
