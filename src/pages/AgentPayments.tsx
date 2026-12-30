@@ -30,6 +30,8 @@ export interface AgentSummary {
   to_day?: string;
   /** What the figures do and don't include. */
   notes?: string[];
+  /** Payments that match an agent-payment pattern but can't be confirmed. */
+  figures?: { mpp_channel_possible?: number; mpp_charge_possible?: number };
   coverage?: { ledgers_scanned: number; ledgers_in_range: number; first_ledger?: number | null; last_ledger?: number | null; first_day?: string | null };
 }
 
@@ -65,6 +67,18 @@ type Load = { state: "loading" } | { state: "unavailable" } | { state: "error"; 
 
 const WINDOWS = [7, 30, 90] as const;
 const day = (d: string) => d.slice(5, 10);
+
+/** One sentence on possible (unconfirmed) MPP payments, or null when there are none. */
+function possibleLine(s: AgentSummary): string | null {
+  const ch = s.figures?.mpp_channel_possible ?? 0;
+  const cg = s.figures?.mpp_charge_possible ?? 0;
+  if (ch + cg === 0) return null;
+  const parts = [
+    ch ? `${ch.toLocaleString()} through payment-channel contracts that aren't a verified build` : "",
+    cg ? `${cg.toLocaleString()} relayed transfers whose submitter isn't a listed facilitator` : "",
+  ].filter(Boolean);
+  return `Possible MPP payments, not confirmed: ${(ch + cg).toLocaleString()} (${parts.join("; ")}). They are left out of the figures above.`;
+}
 
 export default function AgentPayments() {
   const [days, setDays] = useState<(typeof WINDOWS)[number]>(30);
@@ -162,6 +176,7 @@ function Body({ data }: { data: Data }) {
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [facilitators]);
   const maxVol = Math.max(1, ...facilitators.map((f) => f.volume));
+  const possible = possibleLine(s);
 
   if (s.payments === 0 && daily.length === 0) {
     return (
@@ -176,6 +191,7 @@ function Body({ data }: { data: Data }) {
             {s.last_snapshot
               ? `Last signed snapshot: ${s.last_snapshot}. Try a longer window.`
               : "Each finished UTC day gets a signed snapshot; the first is written after 00:00 UTC."}
+            {possible && <span className="mt-3 block font-medium text-foreground">{possible}</span>}
             {s.notes?.length ? (
               <span className="mt-3 block space-y-1 text-left text-[12px]">
                 {s.notes.map((n) => <span key={n} className="block">• {n}</span>)}
@@ -288,7 +304,7 @@ function Body({ data }: { data: Data }) {
         </Plot>
       </Visual>
 
-      {(s.notes?.length || s.coverage) && (
+      {(s.notes?.length || s.coverage || possible) && (
         <Visual title="What these figures count" description={s.from_day && s.to_day ? `${s.from_day} – ${s.to_day} (UTC)${s.network ? ` · ${s.network}` : ""}` : undefined}>
           <ul className="list-disc space-y-1 pl-5 text-[13px] text-muted-foreground">
             {s.coverage && s.coverage.ledgers_in_range > 0 && (
@@ -297,6 +313,7 @@ function Body({ data }: { data: Data }) {
                 {s.coverage.first_ledger && s.coverage.last_ledger ? ` (${s.coverage.first_ledger.toLocaleString()}–${s.coverage.last_ledger.toLocaleString()})` : ""}.
               </li>
             )}
+            {possible && <li className="text-foreground">{possible}</li>}
             {s.notes?.map((n) => <li key={n}>{n}</li>)}
           </ul>
         </Visual>
