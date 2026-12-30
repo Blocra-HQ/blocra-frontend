@@ -13,7 +13,7 @@ This chapter collects the rules in one place. If a figure in BlocRA surprises yo
 
 These are the rules traction reports state in their own methodology section.
 
-- **Source.** Every Stellar ledger, read from Horizon by BlocRA's collector and stored with its transactions and operations. Contract events come from Stellar RPC.
+- **Source.** Stellar ledgers, read from Horizon by BlocRA's collector as they close and stored with their transactions and operations. Each report says how many ledgers of its period it covers. Contract events come from Stellar RPC.
 - **Days.** UTC calendar days. The latest day may be partial.
 - **A contract call** is one `invoke_host_function` operation targeting the contract. Its account is the first account (`G…`) or smart wallet (`C…`) that signed an authorization entry for it, so calls sent through relayers, fee sponsors or fee bumps count for the user. Calls without authorization entries count for the operation's source. Failed calls are included in calls and counted in failed.
 - **Declared relayers** are left out of account counts, concentration and retention; calls they sent without user authorization are reported separately.
