@@ -43,7 +43,7 @@ BlocRA only knows ledgers it has collected. When the service first starts it bac
 :::
 
 :::limit Gaps when the server falls behind
-If the collector falls more than 120 ledgers behind (a Horizon outage, or the hosted server sleeping), it skips ahead to stay current and logs the gap. Skipped ledgers are missing from every table until they are fetched again, and some never are. The `collected_days` table records how many ledgers each day actually has, and reports show coverage from it.
+If the collector falls more than 120 ledgers behind (a Horizon outage, or the hosted server sleeping), it skips ahead to stay current and logs the gap. Skipped ledgers are missing from every table. The `collected_days` table records how many ledgers each day actually has, and reports show coverage from it.
 :::
 
 :::limit Events can be missing for a ledger

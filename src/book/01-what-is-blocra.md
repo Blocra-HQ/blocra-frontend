@@ -7,7 +7,7 @@ summary: Analytics you can check: what BlocRA does, who uses it, and how this Bo
 
 # What BlocRA is and who it's for
 
-BlocRA is an analytics service for the Stellar network whose numbers you can check. It reads the ledgers the network closes, stores what happened in tables you can query with SQL, and turns that data into reports that BlocRA signs. Anyone who receives a report can confirm, without trusting the sender, that BlocRA produced it and that not a single figure was changed.
+BlocRA is an analytics service for the Stellar network whose numbers you can check. It reads every ledger the network closes, stores what happened in tables you can query with SQL, and turns that data into reports that BlocRA signs. Anyone who receives a report can confirm, without trusting the sender, that BlocRA produced it and that not a single figure was changed.
 
 ## The problem it solves
 

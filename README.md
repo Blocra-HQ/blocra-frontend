@@ -6,7 +6,7 @@
 
 The web app for **BlocRA**, a blockchain analytics platform built for Stellar.
 
-React · TypeScript · Vite · Tailwind CSS · Stellar SDK · Varial wallet
+React · TypeScript · Vite · Tailwind CSS · Stellar SDK · Freighter
 
 </div>
 
@@ -16,68 +16,67 @@ React · TypeScript · Vite · Tailwind CSS · Stellar SDK · Varial wallet
 
 BlocRA is Stellar analytics: explore network activity, analyze Soroban contracts, query collected
 ledger data with SQL, build dashboards, and produce traction reports that can be verified on Stellar.
-The backend collects Stellar ledgers as they close, and reports say how many ledgers they cover.
-
-Live: https://blocra-app.vercel.app (the API runs on a free plan, so the first load can take about a minute).
-The live site shows Stellar only. Code for 35 other chains (Solana, 31 EVM networks and three Cosmos SDK
-chains) is loaded only when `VITE_ENABLED_CHAINS` lists them and the backend is a multichain build.
+The backend collects every Stellar ledger, so dashboards, SQL and reports run on complete Stellar
+data. For comparison, the network dashboard and contract analysis also cover 35 other chains:
+Solana, 31 EVM networks (Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain,
+Avalanche and others) and three Cosmos SDK chains (Axelar, Celer, Saga).
 
 This repository is the browser app. It works with:
 
 | Repo | Role |
 |------|------|
-| [blocra-backend](https://github.com/Blocra-HQ/blocra-backend) | Rust API: ledger collector, SQL, reports, sign-in, projects |
+| [blocra-backend](https://github.com/Blocra-HQ/blocra-backend) | Rust API: network stats, AI analyst, Stellar sign-in, saved queries |
 | [blocra-contracts](https://github.com/Blocra-HQ/blocra-contracts) | Soroban report registry contract |
-| [blocra-cli](https://github.com/Blocra-HQ/blocra-cli), [blocra-sdk](https://github.com/Blocra-HQ/blocra-sdk) | The same report checks in a terminal and in your own code |
-| [blocra-research](https://github.com/Blocra-HQ/blocra-research) | Verified chain and RPC registry the app's chain lists come from |
+| [blocra-research](https://github.com/Blocra-HQ/blocra-research) | Verified chain and RPC registry the app's chain list is generated from |
 
 ## Features
 
 | Page | Route | What it does |
 |------|-------|--------------|
-| Overview | `/app` | The network now, your projects and where to go next. `/` is the landing page. |
-| Network | `/app/network` | Live figures for the latest ledger from the backend: transactions, active users, operations, fees, success rate and operation types. Charts start from the last 60 stored ledgers. Figures the backend cannot read exactly show as a dash with a note. |
-| Agent payments | `/app/agent-payments` | x402 and MPP payments found in the collected ledgers, with the range they were read from. |
-| Contract analysis | `/app/contracts` | A Soroban contract's events and activity: event mix, users, transfer volume, top callers and timelines, with CSV, JSON and image export, and a written summary as PDF or DOCX (by the AI analyst, or a statistical one labelled as such when no AI is set up). |
-| Reports | `/app/reports` | Verifiable traction report for a Soroban contract or an asset (see [Reports](#reports)). |
-| Projects | `/app/projects` | Your contracts, assets, APIs, databases, files and app events; ownership checks, API keys and Proof Reports. Needs an account. |
-| Shared Proof Report | `/r/:token` | A Proof Report opened from a share link. |
-| Verified reports | `/verified` | Reports published to the on-chain registry. |
-| Verify | `/verify` | Checks a report file in the browser (it is never uploaded) against BlocRA's signature and the on-chain registry. See [Verify](#verify). |
-| Query editor | `/app/query` | SQL over the stored ledgers, transactions, operations, events and daily tables, with schema, data coverage, sample queries, CSV export and SQL from a question by the AI analyst. |
-| Data explorer | `/app/explorer` | Page through stored ledgers, transactions and operations. |
-| Dashboard builder | `/app/builder` | Charts, tables and numbers from SQL queries, exported as PNG or JSON. Saved to your account, or in the browser when signed out. |
-| Library | `/app/library` | Saved queries and dashboards. |
-| Book | `/book` | The documentation, with an API reference at `/book/api`. |
-| Settings, profile, admin | `/app/settings`, `/app/profile`, `/app/admin` | Your account, linked wallet, and the admin pages. |
-
-Old addresses such as `/reports`, `/query` and `/verify-report` redirect to these.
-
-Sign-in is through Google or GitHub. The Varial wallet can be linked to an account and signs report
-publications; it is not a way to sign in. The AI analyst needs a signed-in user and an AI provider on the
-backend.
+| Dashboard | `/` | Live stats for the selected chain's latest ledger or block, from the backend: transactions, active users, gas (compute units on Solana, operations on Stellar), fees in the chain's fee token, success rate, and transaction, message or operation types. EVM chains also show transfers vs contract calls and block utilization. Figures the backend cannot read exactly show as "—" with a note. Charts start from the blocks the backend has stored (the last 60) and add new ones as they arrive; a line above them says what they cover. |
+| Contract Analysis | `/contract-events-eda` | Fetches a contract's events and activity: Soroban contracts through Stellar RPC `getEvents` (and, for comparison, EVM contracts through logs). Shows event mix, users, transfer volume, top callers and timelines, with CSV/JSON/image export. Not yet available for Cosmos chains. |
+| Reports | `/reports` | Verifiable Stellar traction report for a Soroban contract or an asset (see [Reports](#reports)). Stellar contracts in Contract Analysis link here. |
+| Event summary | in Contract Analysis (non-Stellar chains) | A written summary of the loaded events by the backend AI analyst, or a statistical summary labelled as such when no AI is configured. Download as PDF or DOCX. |
+| Publish and verify | `/verify-report` | Checks a report file in the browser (it is never uploaded): a `.md` or `.json` traction report against BlocRA's Ed25519 signature, the same check as `blocra verify`, and any file (including PDF/DOCX) against the on-chain report registry. "Publish on Stellar" records an exported file's sha256 in that registry, signed with Freighter. See [Verify](#verify). |
+| Query editor | `/query` | SQL over the backend's analytics store (stored Stellar ledgers, transactions and operations; sampled blocks of other chains), with schema and data coverage, sample queries, CSV export and natural-language-to-SQL from the AI analyst. |
+| Dashboard builder | `/builder` | Charts, tables and numbers from SQL queries, arranged on a canvas; saved to your account, exported as PNG or JSON, imported from JSON. |
+| Library | `/library` | Saved queries and dashboards. |
+| AI analyst chat | floating button | Conversation with the backend AI, aware of the selected chain. |
+| Wallet sign-in | header | Connect Freighter and sign a one-time challenge (SEP-53) to get a session from the backend. |
 
 ## How data flows
 
 ```
-   browser ── same origin: /api ──► blocra-backend ──► Horizon and Stellar RPC (ledgers, events)
-      │                             (collector, SQL,   └─► AI provider (optional)
-      │                              reports, accounts)
-      ├── JSON-RPC ──► Stellar RPC (contract events, report registry)
-      └── sign ──────► Varial wallet
+                       ┌───────────────────────────────┐
+                       │          blocra-frontend       │
+                       └───┬──────────────┬─────────┬───┘
+         REST (VITE_BACKEND_URL)          │         │ sign
+                           │              │         ▼
+                           ▼              │     Freighter
+                  ┌─────────────────┐     │    (Stellar wallet)
+                  │ blocra-backend  │     │
+                  │ Stellar ledger  │     │ JSON-RPC from the browser
+                  │ collector, SQL, │     │
+                  │ reports, AI,    │     ▼
+                  │ auth            │   Soroban RPC (contract events,
+                  └───┬─────────┬───┘   report registry); EVM
+                      │         │       and Solana RPCs for comparison
+                Horizon (every  AI provider
+                ledger); other  (gpt-oss)
+                chains' RPCs
 ```
 
-- **Backend:** collects Stellar ledgers into its analytics store and serves the network dashboard and its
-  history, SQL, reports, the AI analyst, sign-in, projects, saved queries and dashboards. `/api` is proxied
-  to it (by `vercel.json` in production, by Vite in development), so the session cookie stays first-party.
+- **Backend:** collects every Stellar ledger into its analytics store and serves the network dashboard
+  and its history, SQL, traction reports, the AI analyst, Stellar wallet sign-in, saved queries and
+  dashboards.
 - **Directly from the browser:** contract events and the report registry are read from public RPCs.
-  The endpoints in `src/config/` were checked for a live, current head block and a browser CORS preflight
+  Every endpoint in `src/config/chains.ts` was checked for a live, current head block and a browser CORS preflight
   in [blocra-research](https://github.com/Blocra-HQ/blocra-research).
-- **Varial:** signs the message that links a wallet and the report-registry transactions. Keys never leave the wallet.
+- **Freighter:** signs the sign-in challenge and report-registry transactions. Keys never leave the wallet.
 
 ## Reports
 
-`/app/reports` produces a **Stellar traction report**: independent usage figures for a Soroban contract
+`/reports` produces a **Stellar traction report**: independent usage figures for a Soroban contract
 or a Stellar asset, for teams proving traction to grant reviewers and investors, issuers tracking
 holders and flows, and investors comparing projects. The backend computes every figure from the
 mainnet ledgers it has collected and **signs** the report with BlocRA's Ed25519 key
@@ -91,7 +90,7 @@ a report exported here passes `blocra verify`, and one written by `blocra report
   pasting an id.
 - **Pick a period:** Today, 7 days, 30 days, 90 days, 1 year, All time, or Custom UTC dates (both
   days included). Reports cover whole UTC days. Links of the form
-  `/app/reports?subject=<id>&range=30d` (or `&from=2026-11-01&to=2026-11-16`, or the older `&days=7`;
+  `/reports?subject=<id>&range=30d` (or `&from=2026-11-01&to=2026-11-16`, or the older `&days=7`;
   optionally `&relayers=G…`) open a report directly.
 - **Declared relayers (contracts, optional):** comma-separated `G…` accounts your project uses to
   submit transactions for users, sent as `relayers=` (the CLI's `--relayer`). Users who sign their own
@@ -113,11 +112,11 @@ a report exported here passes `blocra verify`, and one written by `blocra report
 
   Each file is built once, and the same bytes are downloaded, hashed and published.
 - **Unsigned servers:** if the backend has no signing key (`503` on `signed=true`) the unsigned report
-  is shown with a visible notice that this server does not sign reports, and its exports cannot
+  is shown with a visible "unsigned — this server doesn't sign reports" notice, and its exports cannot
   be verified.
-- **Publish:** records the last exported file's sha256 in the report registry with Varial
+- **Publish:** records the last exported file's sha256 in the report registry with Freighter
   (title `Traction report: <subject> <from>–<to>`, chain `stellar`), an extra check on top of the
-  signature; anyone with that exact file can look it up at `/verify`.
+  signature; anyone with that exact file can look it up at `/verify-report`.
 - **AI summary (optional):** "Add AI summary" asks the backend AI analyst to summarise the figures; it
   is shown in a labelled box and included in the PDF only. The signed .md/.json never contain it.
 
@@ -144,7 +143,7 @@ tampered signed number or another key.
 
 ## Verify
 
-`/verify` checks a file in the browser, the way `blocra verify` does:
+`/verify-report` checks a file in the browser, the way `blocra verify` does:
 
 1. **BlocRA signature** (`.md` or `.json`): reads the signed envelope (embedded in the Markdown, or the
    JSON itself), checks the Ed25519 signature over `report_json` with WebCrypto
@@ -159,8 +158,8 @@ tampered signed number or another key.
 
 ## Query editor and dashboards
 
-The backend keeps an analytics database of the Stellar ledgers it has collected, with their transactions,
-operations and contract events. The Query Editor and the
+The backend keeps an analytics database: every Stellar ledger with its transactions and operations,
+and a block of any other chain each time its dashboard stats are fetched. The Query Editor and the
 Dashboard Builder query it through the backend (`POST /api/query/run`); nothing runs against chain
 RPCs from the browser.
 
@@ -168,9 +167,7 @@ RPCs from the browser.
 |-------|-------------|--------------|
 | `blocks` | stored block or ledger | `chain`, `block_number`, `timestamp` (unix s), `transaction_count`, `successful_txs`, `failed_txs`, `unique_senders`, `operation_count`, `total_fees`, `fee_unit`, `gas_used` |
 | `transactions` | transaction (Stellar) | `chain`, `block_number`, `timestamp`, `hash`, `sender`, `fee`, `operation_count`, `successful` (0/1) |
-| `operations` | operation (Stellar) | `chain`, `block_number`, `timestamp`, `id`, `tx_hash`, `type`, `source`, `contract`, `function`, `user_account`, `asset`, `amount` |
-| `events`, `token_transfers` | contract event, token movement | see the editor's sidebar or [the Book](https://blocra-app.vercel.app/book) |
-| `event_daily`, `token_flow_daily`, `contract_reach_daily` | contract and UTC day | daily totals, kept longer than the raw rows |
+| `operations` | operation (Stellar) | `chain`, `block_number`, `timestamp`, `id`, `tx_hash`, `type`, `source` |
 
 - **SQL:** SQLite, read-only (`SELECT` or `WITH`), up to 1000 rows per query; results say when they
   were truncated. Group by time with `strftime('%H:%M', timestamp, 'unixepoch')` (UTC).
@@ -195,9 +192,9 @@ GROUP BY minute ORDER BY minute;
 
 ### Prerequisites
 
-- Node.js 22 and npm
+- Node.js 20 or newer and npm
 - A running [blocra-backend](https://github.com/Blocra-HQ/blocra-backend) (defaults to `http://localhost:5000`)
-- The [Varial](https://varialwallet.com/) browser extension, only for linking a wallet and publishing reports
+- The [Freighter](https://www.freighter.app/) browser extension, for sign-in and publishing reports
 
 ### Install and run
 
@@ -205,7 +202,7 @@ GROUP BY minute ORDER BY minute;
 git clone https://github.com/Blocra-HQ/blocra-frontend.git
 cd blocra-frontend
 npm ci
-BACKEND_PROXY_TARGET=http://127.0.0.1:5000 npm run dev   # http://localhost:8080
+VITE_BACKEND_URL=http://localhost:5000 npm run dev   # http://localhost:8080
 ```
 
 ### Environment variables
@@ -214,13 +211,14 @@ Vite reads these at build time (`.env`, `.env.production`, or your host's settin
 
 | Variable | Default | Used for |
 |----------|---------|----------|
-| `BACKEND_PROXY_TARGET` | `http://127.0.0.1:5000` | Development and preview only: where Vite sends `/api` and `/uploads`. The build itself needs no backend address. |
-| `VITE_ENABLED_CHAINS` | `stellar` | Chains shown, comma-separated. Others need a multichain backend. |
-| `VITE_STELLAR_NETWORK` | `testnet` | Network passphrase for wallet signing and the explorer links (`mainnet` or `testnet`). Match it to where the report registry is deployed. |
+| `VITE_BACKEND_URL` | `http://localhost:5000` in development | Base URL of blocra-backend, without `/api`. **Required in production**: the build refuses to start without it. |
+| `VITE_STELLAR_NETWORK` | `testnet` | Network passphrase for Freighter signing and the explorer links (`mainnet` or `testnet`). Match it to where the report registry is deployed. |
 | `VITE_STELLAR_RPC_URL` | `soroban-testnet.stellar.org` (testnet) | Soroban RPC for report-registry reads and writes. |
 | `VITE_REPORT_REGISTRY_CONTRACT_ID` | testnet registry `CD7UABTK…5CPW` | Report registry contract to publish to and verify against. |
+| `VITE_GOOGLE_CLIENT_ID` | none | Google sign-in button, if enabled. |
 
-Contract events and dashboards use the RPC lists in `src/config/`; Stellar's are mainnet endpoints.
+Contract events and dashboards use each chain's RPC list in `src/config/chains.ts` (Stellar mainnet
+Soroban RPCs for the Stellar chain).
 
 ### Scripts
 
@@ -230,11 +228,6 @@ Contract events and dashboards use the RPC lists in `src/config/`; Stellar's are
 | `npm run build` | Production build to `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | ESLint |
-| `npx tsc -p tsconfig.app.json --noEmit` | Type-check |
-| `npm run check:book` | Book links and API paths exist |
-| `npm run check:layout` | Pages fill the width |
-| `npm run test:book-sql` | Runs the Book's SQL examples against a backend |
-| `npm run test:e2e` | Browser checks, see [e2e/README.md](e2e/README.md) |
 | `npm run check:blocra` | Check the website renderer and keys against `../blocra-cli` |
 | `npm run test:reports` | Report tests and the web/CLI verification cross-check |
 
@@ -270,30 +263,32 @@ Any static host works: serve `dist/` with a fallback to `index.html` for client-
 
 ```
 src/
-├── App.tsx                 routes, and redirects from old addresses
-├── pages/                  Landing, Overview, Index (network), ContractEventsEDA, Reports, VerifyReport,
-│                           AgentPayments, QueryEditor, DashboardBuilder, projects/, proof/, Book, ...
-├── book/                   the documentation (Markdown) and generated API reference
-├── components/             layout, brand, charts, proof, reports, query, ai, ui (shadcn/ui)
+├── App.tsx                 routes
+├── pages/                  Index (dashboard), ContractEventsEDA, Reports, VerifyReport, QueryEditor,
+│                           DashboardBuilder, LibraryPage, Settings, Profile, ...
+├── components/             layout, ai (chat), reports, query, dashboard, data-explorer, ui (shadcn/ui)
 ├── lib/tractionReport*.ts  traction report formatting for the page, PDF rendering
 ├── lib/blocra/             report renderer (kept identical to blocra-cli), browser verifier, export files
 ├── config/
-│   ├── chains.ts           Stellar and the chain settings
-│   ├── chains-multichain.ts  the other chains (generated from blocra-research)
+│   ├── chains.ts           supported chains and verified RPCs (generated from blocra-research)
 │   └── api.ts              backend URL handling
-├── contexts/               chain selection, wallet (Varial), auth, theme, preferences
-├── integrations/           network settings, wallet-signed contract calls, report registry
-├── services/               API clients, UniversalEventFetcher (contract events), PDFReportService, ...
-└── hooks/
+├── contexts/               chain selection, Stellar wallet (Freighter), auth, theme
+├── integrations/
+│   ├── stellar-network.ts  network passphrase, Soroban RPC, explorer
+│   ├── soroban.ts          simulated reads and Freighter-signed contract calls
+│   └── report-registry.ts  publish and verify report hashes
+├── services/               AIService (backend AI client), UniversalEventFetcher (events per
+│                           chain type), MultiChainRPCService, PDFReportService, ...
+└── hooks/                  useRpcEndpoint (header RPC status), use-wallet, ...
 ```
 
 ## Maintaining chains and RPCs
 
-The chain lists come from `chains.json` in [blocra-research](https://github.com/Blocra-HQ/blocra-research).
-To add a chain or change an RPC, edit `chains.json` there and run `scripts/check_rpcs.py` to confirm every
-endpoint is alive, current and browser-callable. Then regenerate `src/config/chains-multichain.ts` with
-`scripts/gen_chains_ts.py`, or edit the Stellar entry in `src/config/chains.ts` by hand, and run the script
-with `--check`. blocra-research runs that check every week.
+`src/config/chains.ts` is generated from `chains.json` in
+[blocra-research](https://github.com/Blocra-HQ/blocra-research). To add a chain or change an RPC, edit
+`chains.json` there, run `scripts/check_rpcs.py` to confirm every endpoint is alive, current and
+browser-callable, then regenerate this file with `scripts/gen_chains_ts.py` (do not edit it by hand).
+Stellar stays first so it remains the default chain.
 
 ## Notes and known limitations
 
@@ -301,12 +296,11 @@ with `--check`. blocra-research runs that check every week.
   configured with; small local models can misdescribe a contract. Always review generated SQL.
 - **Event data has limits.** Some figures (success rate, gas price) show `n/a` in Contract Analysis because
   they can't be measured from events alone; nothing is estimated.
-- **Coverage.** Ledgers the backend skipped while it was behind are missing until they are fetched again, and
-  some never are. Reports and activity pages show how many ledgers they cover.
+- **Network dashboard coverage.** The dashboard covers every chain in the registry, but it reads only
+  the latest block each time it refreshes, so trends cover the blocks observed while the page is open.
 - **Soroban event window.** Public Stellar RPCs keep about 7 days of events, so Soroban contract analysis
   covers that window.
-- **Traction report history.** Reports cover only the time since BlocRA's ledger collector started, and
-  on the free plan it starts again after every restart;
+- **Traction report history.** Reports cover only the time since BlocRA's ledger collector started;
   until a full period (and the one before it) is collected, reports say so and changes vs the previous
   period show as "—".
 
