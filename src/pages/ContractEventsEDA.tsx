@@ -40,9 +40,24 @@ const DASH_STR = '–';
 async function fetchRecordedCalls(contract: string, onProgress?: (message: string) => void) {
   try {
     onProgress?.('Reading the calls BlocRA recorded…');
+    // Hourly figures for a busy contract are rebuilt from raw rows and can take
+    // minutes on the hosted server; after 15 s use the daily figures instead.
+    const activityFetch = async () => {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 15_000);
+      try {
+        const r = await fetch(buildApiUrl(`contracts/${contract}/activity?range=24h`), { signal: ctl.signal });
+        if (r.ok) return r;
+      } catch {
+        /* timed out or failed: fall through to daily figures */
+      } finally {
+        clearTimeout(timer);
+      }
+      return fetch(buildApiUrl(`contracts/${contract}/activity?range=24h&interval=day`));
+    };
     const [callsRes, activityRes] = await Promise.all([
       fetch(buildApiUrl(`contracts/${contract}/calls?range=24h&limit=500`)),
-      fetch(buildApiUrl(`contracts/${contract}/activity?range=24h`)),
+      activityFetch(),
     ]);
     if (!callsRes.ok) return null;
     const { calls = [] } = await callsRes.json();
